@@ -2,6 +2,7 @@ import { initGalleries } from "./gallery.js";
 import { MODEL_FACTORIES, createProductStage } from "./models.js";
 
 export const PRODUCTS_CATALOG = [
+  /* NDT:region:products_catalog_js:start */
   {
     key: "jack",
     title: "جک‌های پارکینگی",
@@ -44,6 +45,7 @@ export const PRODUCTS_CATALOG = [
     summary: "پنل‌های عایق زیرسقفی بدون اشغال فضای جلوی ورودی",
     href: "sectional.html",
   },
+  /* NDT:region:products_catalog_js:end */
 ];
 
 const PRODUCTS_BY_KEY = new Map(PRODUCTS_CATALOG.map((item) => [item.key, item]));

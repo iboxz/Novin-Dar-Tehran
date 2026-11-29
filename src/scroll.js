@@ -39,10 +39,15 @@ export function initScroll() {
 
     const item = serviceItems[index];
     const key = item.dataset.service;
-    const models = { [key]: MODEL_FACTORIES[key]() };
+    const factory = MODEL_FACTORIES[key];
     const host = item.querySelector(".render-host");
-    state.stage = createProductStage(host, models);
-    state.stage?.select(key);
+    if (factory && host) {
+      const models = { [key]: factory() };
+      state.stage = createProductStage(host, models);
+      state.stage?.select(key);
+    } else {
+      state.stage = null;
+    }
 
     host?.addEventListener("gallery:activate", () => {
       state.stage?.refresh();

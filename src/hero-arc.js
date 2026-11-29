@@ -1,5 +1,6 @@
 // ▼ مسیر تصاویر خودتان را اینجا بنویسید (هر تعداد که خواستید)
 const IMAGES = [
+  /* NDT:region:hero_arc_images:start */
   "assets/projects-images/automatic-barriers.jpg",
   "assets/projects-images/automatic-glass-doors.png",
   "assets/projects-images/folding-doors.jpg",
@@ -14,7 +15,8 @@ const IMAGES = [
   "assets/projects-images/glass-balust-3.jpg",
   "assets/projects-images/sectional-doors-2.jpg",
   "assets/projects-images/transparent-roller-shutters.jpg",
-];
+  /* NDT:region:hero_arc_images:end */
+].map((src) => new URL(`../${src}`, import.meta.url).href);
 
 const splitWords = (node) => {
   [...node.childNodes].forEach((n) => {
@@ -210,12 +212,15 @@ export function initHeroArc() {
   if (!el) return;
 
   const ring = el.querySelector(".hero-arc__ring");
+  if (!ring) return;
+
   const list = IMAGES.length ? IMAGES : Array(8).fill(null); // بدون تصویر: کارت‌های جایگزین
   // کارت‌ها طوری تکرار می‌شوند که دایره کامل پر شود و چرخش بی‌نهایت و بدون پرش باشد
   const count = list.length * Math.max(1, Math.ceil(30 / list.length));
   const step = 360 / count;
   // با زیاد شدن تعداد کارت‌ها، شعاع و سرعت چرخش قوس متناسب بزرگ می‌شود تا کارت‌ها روی هم نیفتند
-  el.style.setProperty("--arc-k", Math.max(1, count / 30).toFixed(3));
+  const arcK = Math.max(1, count / 30);
+  el.style.setProperty("--arc-k", arcK.toFixed(3));
   const frag = document.createDocumentFragment();
 
   for (let i = 0; i < count; i++) {
@@ -227,7 +232,6 @@ export function initHeroArc() {
       const img = new Image();
       img.alt = "";
       img.decoding = "async";
-      img.loading = "lazy";
       img.draggable = false;
       img.onerror = () => {
         img.remove();
@@ -241,6 +245,59 @@ export function initHeroArc() {
     frag.append(card);
   }
   ring.append(frag);
+
+  ring.style.animation = "none";
+  let angle = 0;
+  let raf = 0;
+  let last = performance.now();
+  let isVisible = true;
+  const reducedMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  const isPaused = () =>
+    reducedMq.matches ||
+    document.documentElement.classList.contains("motion-paused");
+
+  const tick = (now) => {
+    raf = 0;
+    if (!isVisible || document.hidden || isPaused()) return;
+    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+    last = now;
+    const speedSec = (window.innerWidth < 768 ? 110 : 140) * arcK;
+    angle = (angle + (360 / speedSec) * dt) % 360;
+    ring.style.transform = `rotate(${angle.toFixed(4)}deg) translateZ(0)`;
+    raf = requestAnimationFrame(tick);
+  };
+
+  const syncRun = () => {
+    if (isVisible && !document.hidden && !isPaused()) {
+      if (!raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(tick);
+      }
+    } else if (raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  };
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      isVisible = entries[0]?.isIntersecting ?? true;
+      syncRun();
+    },
+    { rootMargin: "120px" }
+  );
+  io.observe(el);
+
+  const classObs = new MutationObserver(syncRun);
+  classObs.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+
+  document.addEventListener("visibilitychange", syncRun);
+  reducedMq.addEventListener?.("change", syncRun);
+  syncRun();
 
   const hero = document.getElementById("home");
   if (hero) hero.querySelectorAll("[data-split]").forEach(splitWords);

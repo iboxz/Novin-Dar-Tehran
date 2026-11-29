@@ -52,6 +52,10 @@ html.sp-hide-header-logo .site-header .logo {
   background: transparent;
 }
 
+html[dir="ltr"] #ndt-splash {
+  direction: ltr;
+}
+
 #ndt-splash.is-opening {
   pointer-events: none;
 }
@@ -111,6 +115,13 @@ html.sp-hide-header-logo .site-header .logo {
   font-weight: 900;
   font-size: clamp(2.75rem, 8.5vw, 9.5rem);
   letter-spacing: 0;
+}
+
+html[lang="en"] .ndt-wordmark-text {
+  font-family: "Bricolage Grotesque", "Manrope", system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.5rem, 5.4vw, 6.25rem);
+  letter-spacing: -0.025em;
 }
 
 .ndt-trace-rect {
@@ -175,6 +186,13 @@ html.sp-hide-header-logo .site-header .logo {
   letter-spacing: 0;
 }
 
+html[lang="en"] .ndt-brand-type {
+  font-family: "Bricolage Grotesque", "Manrope", system-ui, sans-serif;
+  font-weight: 800;
+  font-size: .92rem;
+  letter-spacing: -0.02em;
+}
+
 @media (max-width: 63.99em) {
   .ndt-splash-brand {
     gap: .5rem;
@@ -186,6 +204,9 @@ html.sp-hide-header-logo .site-header .logo {
   }
   .ndt-brand-type {
     font-size: .9rem;
+  }
+  html[lang="en"] .ndt-brand-type {
+    font-size: .78rem;
   }
 }
 
@@ -217,6 +238,15 @@ html.sp-hide-header-logo .site-header .logo {
   line-height: 1.5;
   color: var(--on-ink-muted, #cfd6cc);
   opacity: 0.72;
+}
+
+html[lang="en"] .ndt-splash-counter {
+  font-family: "Bricolage Grotesque", "Manrope", system-ui, sans-serif;
+  font-weight: 800;
+}
+
+html[lang="en"] .ndt-splash-label {
+  font-family: "Manrope", system-ui, sans-serif;
 }
 
 /* درهای دو‌لنگه با شتاب سخت‌افزاری (GPU transform فقط) */

@@ -1,51 +1,63 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>[PLACEHOLDER_URL]/index.html</loc>
-    <lastmod>2026-11-24</lastmod>
+    <loc>https://YOUR-DOMAIN.com/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://YOUR-DOMAIN.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://YOUR-DOMAIN.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://YOUR-DOMAIN.com/"/>
   </url>
   <url>
-    <loc>[PLACEHOLDER_URL]/products.html</loc>
-    <lastmod>2026-11-24</lastmod>
+    <loc>https://YOUR-DOMAIN.com/en/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://YOUR-DOMAIN.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://YOUR-DOMAIN.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://YOUR-DOMAIN.com/"/>
   </url>
   <url>
-    <loc>[PLACEHOLDER_URL]/articles.html</loc>
-    <lastmod>2026-11-24</lastmod>
+    <loc>https://YOUR-DOMAIN.com/products.html</loc>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
-    <loc>[PLACEHOLDER_URL]/articles/parking-jack-selection-guide.html</loc>
-    <lastmod>2026-11-24</lastmod>
+    <loc>https://YOUR-DOMAIN.com/products/jack.html</loc>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
-    <loc>[PLACEHOLDER_URL]/contact.html</loc>
-    <lastmod>2026-11-24</lastmod>
+    <loc>https://YOUR-DOMAIN.com/products/glass.html</loc>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
-    <loc>[PLACEHOLDER_URL]/products/jack.html</loc>
-    <lastmod>2026-11-24</lastmod>
+    <loc>https://YOUR-DOMAIN.com/products/shutter.html</loc>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
-    <loc>[PLACEHOLDER_URL]/products/glass.html</loc>
-    <lastmod>2026-11-24</lastmod>
+    <loc>https://YOUR-DOMAIN.com/products/barrier.html</loc>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
-    <loc>[PLACEHOLDER_URL]/products/shutter.html</loc>
-    <lastmod>2026-11-24</lastmod>
+    <loc>https://YOUR-DOMAIN.com/products/balcony.html</loc>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
-    <loc>[PLACEHOLDER_URL]/products/barrier.html</loc>
-    <lastmod>2026-11-24</lastmod>
+    <loc>https://YOUR-DOMAIN.com/products/folding.html</loc>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
-    <loc>[PLACEHOLDER_URL]/products/balcony.html</loc>
-    <lastmod>2026-11-24</lastmod>
+    <loc>https://YOUR-DOMAIN.com/products/sectional.html</loc>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
-    <loc>[PLACEHOLDER_URL]/products/folding.html</loc>
-    <lastmod>2026-11-24</lastmod>
+    <loc>https://YOUR-DOMAIN.com/articles.html</loc>
+    <lastmod>2026-11-29</lastmod>
   </url>
   <url>
-    <loc>[PLACEHOLDER_URL]/products/sectional.html</loc>
-    <lastmod>2026-11-24</lastmod>
+    <loc>https://YOUR-DOMAIN.com/articles/parking-jack-selection-guide.html</loc>
+    <lastmod>2026-11-29</lastmod>
+  </url>
+  <url>
+    <loc>https://YOUR-DOMAIN.com/contact.html</loc>
+    <lastmod>2026-11-29</lastmod>
   </url>
 </urlset>
+

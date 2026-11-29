@@ -15,6 +15,7 @@ function initVerifiedChannels() {
   const messengerUrl = parseHttpsUrl(CHROME_CONFIG.contact.messenger);
   const channels = [];
 
+  /* NDT:region:contact_channels:start */
   if (isValidIranPhone(normalizedPhone)) {
     channels.push({
       label: "تماس مستقیم",
@@ -32,6 +33,7 @@ function initVerifiedChannels() {
       external: true,
     });
   }
+  /* NDT:region:contact_channels:end */
 
   if (!channels.length) {
     container.hidden = true;
@@ -106,6 +108,7 @@ function initContactForm() {
     serviceSelect.value = preselectedService;
   }
 
+  /* NDT:region:contact_validation:start */
   const validateName = () => {
     const ok = Boolean(fullNameInput.value.trim());
     setFieldError(
@@ -140,6 +143,7 @@ function initContactForm() {
     );
     return ok;
   };
+  /* NDT:region:contact_validation:end */
 
   fullNameInput.addEventListener("blur", () => {
     if (fullNameInput.value || fullNameInput.getAttribute("aria-invalid") === "true") {
@@ -192,6 +196,7 @@ function initContactForm() {
     const district = districtInput?.value.trim() || "";
     const description = descriptionInput?.value.trim() || "";
 
+    /* NDT:region:contact_status:start */
     if (requestText) {
       requestText.value = [
         "درخواست مشاوره — نوین درب تهران",
@@ -229,6 +234,7 @@ function initContactForm() {
           "متن انتخاب شد؛ با گزینهٔ کپی دستگاه خود آن را کپی کنید.";
       }
     }
+    /* NDT:region:contact_status:end */
   });
 
   resetBtn?.addEventListener("click", () => {

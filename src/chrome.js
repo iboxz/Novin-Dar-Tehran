@@ -14,45 +14,53 @@ import {
 
 const SITE_ROOT_URL = new URL("../", import.meta.url);
 const DEFAULT_LOGO_URL = new URL("assets/logo/NDT-logo-mark.svg", SITE_ROOT_URL).href;
+const IS_EN =
+  typeof document !== "undefined" &&
+  document.documentElement.lang?.toLowerCase().startsWith("en");
 const RING_CIRCUMFERENCE = 2 * Math.PI * 20.5;
 const ARROW_PATH = '<path d="M5 19 19 5M5 5h14v14"/>';
+const GLOBE_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
 const PHONE_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
 const PRODUCTS_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
 const SLIDING_DOOR_SVG = '<svg class="door-slide-icon" viewBox="0 0 20 16" aria-hidden="true"><line class="door-slide-gap" x1="10" y1="3.5" x2="10" y2="12.5"/><rect class="door-slide-leaf door-slide-leaf--left" x="5.75" y="2" width="4" height="12" rx="1"/><rect class="door-slide-leaf door-slide-leaf--right" x="10.25" y="2" width="4" height="12" rx="1"/></svg>';
-const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
-const toPersianIndex = (n) =>
-  String(n)
-    .padStart(2, "0")
-    .replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)]);
 
-export const CHROME_CONFIG = {
+const CHROME_CONFIG_FA = {
   brand: {
+    /* NDT:region:chrome_brand_fa:start */
     name: "نوین درب تهران",
     homeAriaLabel: "نوین درب تهران، صفحهٔ اصلی",
     logoSrc: DEFAULT_LOGO_URL,
+    /* NDT:region:chrome_brand_fa:end */
   },
 
   contact: {
+    /* NDT:region:chrome_contact_fa:start */
     phone: "[PLACEHOLDER_PHONE]",
     messenger: "[PLACEHOLDER_MESSENGER]",
     hoursShort: "شنبه تا پنج‌شنبه، ۸ تا ۱۸",
     areaLabel: "تهران",
+    /* NDT:region:chrome_contact_fa:end */
   },
 
   nav: [
+    /* NDT:region:chrome_nav_fa:start */
     { id: "home", title: "صفحه اصلی", href: "index.html" },
     { id: "services", title: "محصولات و خدمات", href: "products.html" },
     { id: "articles", title: "مقالات", href: "articles.html" },
     { id: "contact", title: "ارتباط با ما", href: "contact.html" },
+    /* NDT:region:chrome_nav_fa:end */
   ],
 
   headerCta: {
+    /* NDT:region:chrome_header_cta_fa:start */
     label: "تماس بگیرید",
     href: "contact.html",
+    /* NDT:region:chrome_header_cta_fa:end */
   },
 
   footer: {
     cta: {
+      /* NDT:region:chrome_footer_cta_fa:start */
       eyebrow: "شروع همکاری",
       titleStart: "گفت‌وگو را ",
       titleAccent: "شروع کنیم.",
@@ -62,9 +70,13 @@ export const CHROME_CONFIG = {
       primaryHref: "contact.html",
       secondaryLabel: "مشاهدهٔ محصولات",
       secondaryHref: "products.html",
+      /* NDT:region:chrome_footer_cta_fa:end */
     },
+    /* NDT:region:chrome_footer_heading_fa:start */
     servicesHeading: "محصولات و خدمات",
+    /* NDT:region:chrome_footer_heading_fa:end */
     services: [
+      /* NDT:region:chrome_services_fa:start */
       { id: "jack", title: "جک‌های پارکینگی", href: "products/jack.html", img: "assets/projects-images/parking-gate-openers.png" },
       { id: "glass", title: "درب‌های شیشه‌ای اتوماتیک", href: "products/glass.html", img: "assets/projects-images/automatic-glass-doors.png" },
       { id: "shutter", title: "درب‌های کرکره‌ای", href: "products/shutter.html", img: "assets/projects-images/roller-shutters.jpg" },
@@ -72,12 +84,157 @@ export const CHROME_CONFIG = {
       { id: "balcony", title: "شیشهٔ بالکنی", href: "products/balcony.html", img: "assets/projects-images/glass-balustrade.jpg" },
       { id: "folding", title: "درب‌های فولدینگ", href: "products/folding.html", img: "assets/projects-images/folding-doors.jpg" },
       { id: "sectional", title: "درب‌های سکشنال", href: "products/sectional.html", img: "assets/projects-images/sectional-doors.jpg" },
+      /* NDT:region:chrome_services_fa:end */
     ],
+    /* NDT:region:chrome_footer_legal_fa:start */
     wordmark: "نوین درب تهران",
     legal: "© ۱۴۰۵ نوین درب تهران؛ تمامی حقوق محفوظ است.",
     toTopLabel: "بازگشت به بالا",
+    /* NDT:region:chrome_footer_legal_fa:end */
   },
 };
+
+const CHROME_CONFIG_EN = {
+  brand: {
+    /* NDT:region:chrome_brand_en:start */
+    name: "NDT - Novin Darb Tehran",
+    homeAriaLabel: "NDT - Novin Darb Tehran, home",
+    logoSrc: DEFAULT_LOGO_URL,
+    /* NDT:region:chrome_brand_en:end */
+  },
+
+  contact: {
+    /* NDT:region:chrome_contact_en:start */
+    phone: "[PLACEHOLDER_PHONE]",
+    messenger: "[PLACEHOLDER_MESSENGER]",
+    hoursShort: "Sat–Thu, 8:00 AM – 6:00 PM",
+    areaLabel: "Tehran",
+    /* NDT:region:chrome_contact_en:end */
+  },
+
+  nav: [
+    /* NDT:region:chrome_nav_en:start */
+    { id: "home", title: "Home", href: "#home" },
+    { id: "services", title: "Products & Services", href: "#services" },
+    { id: "about", title: "About", href: "#about" },
+    { id: "contact", title: "Contact", href: "#contact" },
+    /* NDT:region:chrome_nav_en:end */
+  ],
+
+  headerCta: {
+    /* NDT:region:chrome_header_cta_en:start */
+    label: "Contact Us",
+    href: "#contact",
+    /* NDT:region:chrome_header_cta_en:end */
+  },
+
+  footer: {
+    cta: {
+      /* NDT:region:chrome_footer_cta_en:start */
+      eyebrow: "Get in Touch",
+      titleStart: "Start Your ",
+      titleAccent: "Project.",
+      description:
+        "Whether you need system selection, installation, troubleshooting, or preventive servicing, share your opening requirements for clear engineering guidance.",
+      primaryLabel: "Contact Us",
+      primaryHref: "#contact",
+      secondaryLabel: "Explore Products",
+      secondaryHref: "#services",
+      /* NDT:region:chrome_footer_cta_en:end */
+    },
+    /* NDT:region:chrome_footer_heading_en:start */
+    servicesHeading: "Products & Services",
+    /* NDT:region:chrome_footer_heading_en:end */
+    services: [
+      /* NDT:region:chrome_services_en:start */
+      { id: "jack", title: "Parking Gate Openers", href: "#svc-jack", img: "assets/projects-images/parking-gate-openers.png" },
+      { id: "glass", title: "Automatic Glass Doors", href: "#svc-glass", img: "assets/projects-images/automatic-glass-doors.png" },
+      { id: "shutter", title: "Rolling Shutters", href: "#svc-shutter", img: "assets/projects-images/roller-shutters.jpg" },
+      { id: "barrier", title: "Automatic Boom Barriers", href: "#svc-barrier", img: "assets/projects-images/automatic-barriers.jpg" },
+      { id: "balcony", title: "Balcony Glass Systems", href: "#svc-balcony", img: "assets/projects-images/glass-balustrade.jpg" },
+      { id: "folding", title: "Folding Doors", href: "#svc-folding", img: "assets/projects-images/folding-doors.jpg" },
+      { id: "sectional", title: "Sectional Doors", href: "#svc-sectional", img: "assets/projects-images/sectional-doors.jpg" },
+      /* NDT:region:chrome_services_en:end */
+    ],
+    /* NDT:region:chrome_footer_legal_en:start */
+    wordmark: "NDT - Novin Darb Tehran",
+    legal: "© 2026 NDT - Novin Darb Tehran. All rights reserved.",
+    toTopLabel: "Back to top",
+    /* NDT:region:chrome_footer_legal_en:end */
+  },
+};
+
+export const CHROME_CONFIG = IS_EN ? CHROME_CONFIG_EN : CHROME_CONFIG_FA;
+
+const UI_TEXT = IS_EN
+  ? {
+      /* NDT:region:chrome_ui_en:start */
+      mainNavLabel: "Primary navigation",
+      phoneBtnLabel: "Call us",
+      openMenuLabel: "Open menu",
+      closeMenuLabel: "Close menu",
+      menuDialogLabel: "Site navigation menu",
+      sectionNavLabel: "Section navigation",
+      productsHeadingDesktop: "Products & Solutions",
+      productsHeadingMobile: "Products",
+      productsAriaLabel: "Products",
+      messengerLabel: "Messenger",
+      hoursLabel: "Hours",
+      areaLabel: "Service Area",
+      coverageText: (area) => `Technical inspection & service across ${area}`,
+      areaCoverageText: (area) => `Coverage: ${area}`,
+      viewProductHint: "View product",
+      mobileDockLabel: "Quick mobile actions",
+      dockConsultLabel: "Request Consultation",
+      dockProductsLabel: "Products",
+      footerLinksAriaLabel: "Quick navigation",
+      quickLinksHeading: "Quick Links",
+      hoursAndAreaHeading: "Hours & Coverage",
+      hoursMetaLabel: "Hours",
+      areaMetaLabel: "Service Area",
+      footerServicesAccLabel: "Products",
+      mobileContactHours: "Sat–Thu, 8:00 AM – 6:00 PM — Service Area: Tehran",
+      mobileContactOpenBtn: "Request Consultation & Site Visit",
+      mobileContactCloseBtn: "Hide Request Form",
+      langSwitchCode: "FA",
+      langSwitchLang: "fa",
+      langSwitchAria: "تغییر زبان به فارسی",
+      /* NDT:region:chrome_ui_en:end */
+    }
+  : {
+      /* NDT:region:chrome_ui_fa:start */
+      mainNavLabel: "ناوبری اصلی",
+      phoneBtnLabel: "تماس تلفنی",
+      openMenuLabel: "باز کردن منو",
+      closeMenuLabel: "بستن منو",
+      menuDialogLabel: "منوی ناوبری سایت",
+      sectionNavLabel: "ناوبری بخش‌ها",
+      productsHeadingDesktop: "محصولات و راهکارها",
+      productsHeadingMobile: "محصولات",
+      productsAriaLabel: "محصولات",
+      messengerLabel: "پیام‌رسان",
+      hoursLabel: "پاسخ‌گویی",
+      areaLabel: "محدوده",
+      coverageText: (area) => `مشاوره و بازدید تخصصی در ${area}`,
+      areaCoverageText: (area) => `محدودهٔ ${area}`,
+      viewProductHint: "مشاهدهٔ محصول",
+      mobileDockLabel: "دسترسی سریع موبایل",
+      dockConsultLabel: "درخواست مشاوره",
+      dockProductsLabel: "محصولات",
+      footerLinksAriaLabel: "لینک‌های اصلی",
+      quickLinksHeading: "دسترسی سریع",
+      hoursAndAreaHeading: "ساعات و محدوده",
+      hoursMetaLabel: "پاسخ‌گویی",
+      areaMetaLabel: "محدودهٔ خدمات",
+      footerServicesAccLabel: "محصولات",
+      mobileContactHours: "شنبه تا پنج‌شنبه، ۸ تا ۱۸ — محدودهٔ خدمات: تهران",
+      mobileContactOpenBtn: "ثبت درخواست مشاوره و بازدید",
+      mobileContactCloseBtn: "بستن فرم درخواست",
+      langSwitchCode: "EN",
+      langSwitchLang: "en",
+      langSwitchAria: "Switch language to English",
+      /* NDT:region:chrome_ui_fa:end */
+    };
 
 const qs = (selector, root = document) => root.querySelector(selector);
 const qsa = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -122,7 +279,10 @@ const isExternalOrSpecialHref = (href) =>
 
 const isHomePage = () => {
   const rootIndexPath = new URL("index.html", SITE_ROOT_URL).pathname;
-  return normalizePath(window.location.pathname) === rootIndexPath;
+  const enIndexPath = new URL("en/index.html", SITE_ROOT_URL).pathname;
+  const enDirPath = new URL("en", SITE_ROOT_URL).pathname;
+  const current = normalizePath(window.location.pathname);
+  return current === rootIndexPath || current === enIndexPath || current === enDirPath;
 };
 
 const isContactPage = () => {
@@ -194,10 +354,11 @@ function getVerifiedContact() {
 
 function renderHeaderMarkup() {
   const { brand, nav, headerCta } = CHROME_CONFIG;
-  const homeHref = resolveHref("index.html");
+  const homeHref = IS_EN ? "#home" : resolveHref("index.html");
   const ctaHref = resolveHref(headerCta.href);
   const { validPhone } = getVerifiedContact();
   const phoneBtnHref = validPhone ? validPhone.href : ctaHref;
+  const langHref = new URL(IS_EN ? "index.html" : "en/index.html", SITE_ROOT_URL).href;
 
   const navItemsHtml = nav
     .map((item) => {
@@ -222,13 +383,14 @@ function renderHeaderMarkup() {
       <span class="logo-mark" aria-hidden="true"><img src="${escapeHtml(resolveAssetUrl(brand.logoSrc))}" alt="" width="165.711" height="86.221"></span>
       <span class="logo-type">${escapeHtml(brand.name)}</span>
     </a>
-    <nav class="nav" aria-label="ناوبری اصلی">
+    <nav class="nav" aria-label="${escapeHtml(UI_TEXT.mainNavLabel)}">
       <ul>${navItemsHtml}</ul>
     </nav>
     <div class="header-actions">
+      <a class="lang-switch" href="${escapeHtml(langHref)}" lang="${escapeHtml(UI_TEXT.langSwitchLang)}" hreflang="${escapeHtml(UI_TEXT.langSwitchLang)}" aria-label="${escapeHtml(UI_TEXT.langSwitchAria)}">${GLOBE_ICON_SVG}<span>${escapeHtml(UI_TEXT.langSwitchCode)}</span></a>
       <a class="btn btn--primary header-cta" href="${escapeHtml(ctaHref)}" data-phone-link>${escapeHtml(headerCta.label)}</a>
-      <a class="header-phone-btn" href="${escapeHtml(phoneBtnHref)}" data-phone-link aria-label="تماس تلفنی">${PHONE_ICON_SVG}</a>
-      <button class="menu-btn" type="button" aria-label="باز کردن منو" aria-controls="door-menu" aria-expanded="false">
+      <a class="header-phone-btn" href="${escapeHtml(phoneBtnHref)}" data-phone-link aria-label="${escapeHtml(UI_TEXT.phoneBtnLabel)}">${PHONE_ICON_SVG}</a>
+      <button class="menu-btn" type="button" aria-label="${escapeHtml(UI_TEXT.openMenuLabel)}" aria-controls="door-menu" aria-expanded="false">
         <svg class="menu-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20.5"/></svg>
         <svg class="menu-door-icon" viewBox="0 0 24 24" aria-hidden="true">
           <line class="line-top" x1="4" y1="8.5" x2="20" y2="8.5"/>
@@ -246,7 +408,7 @@ function renderDoorMenuMarkup() {
   const { validPhone, messengerHref } = getVerifiedContact();
 
   const itemsHtml = nav
-    .map((item, idx) => {
+    .map((item) => {
       const href = resolveHref(item.href);
       const isPageActive = isCurrentPageLink(item.href, item.id);
       const currentAttr = isPageActive ? ' aria-current="page"' : "";
@@ -254,7 +416,6 @@ function renderDoorMenuMarkup() {
       return `
       <li class="door-menu-item">
         <a class="door-menu-link" href="${escapeHtml(href)}"${currentAttr}>
-          <span class="door-link-index" aria-hidden="true">${toPersianIndex(idx + 1)}</span>
           <span class="door-link-dot" aria-hidden="true"></span>
           <span class="roll-mask">
             <span class="roll-track">
@@ -310,7 +471,7 @@ function renderDoorMenuMarkup() {
     ? `<a class="door-contact-secondary" href="${escapeHtml(validPhone.href)}" dir="ltr">${escapeHtml(validPhone.display)}</a>`
     : "";
   const messengerLinkHtml = messengerHref
-    ? `<a class="door-contact-secondary" href="${escapeHtml(messengerHref)}" rel="noopener noreferrer">پیام‌رسان</a>`
+    ? `<a class="door-contact-secondary" href="${escapeHtml(messengerHref)}" rel="noopener noreferrer">${escapeHtml(UI_TEXT.messengerLabel)}</a>`
     : "";
 
   const activeImgUrl = resolveAssetUrl(activeSvc.img);
@@ -319,35 +480,35 @@ function renderDoorMenuMarkup() {
     : `data-preview-src="${escapeHtml(activeImgUrl)}"`;
 
   const sheetPhoneLine = validPhone
-    ? `<a class="door-sheet-phone" href="${escapeHtml(validPhone.href)}" dir="ltr" data-phone-link data-phone-label>${escapeHtml(validPhone.display)}</a> · محدودهٔ ${escapeHtml(contact.areaLabel)}`
-    : `مشاوره و بازدید تخصصی در ${escapeHtml(contact.areaLabel)}`;
+    ? `<a class="door-sheet-phone" href="${escapeHtml(validPhone.href)}" dir="ltr" data-phone-link data-phone-label>${escapeHtml(validPhone.display)}</a> · ${escapeHtml(UI_TEXT.areaCoverageText(contact.areaLabel))}`
+    : UI_TEXT.coverageText(contact.areaLabel);
 
   return `
-<aside id="door-menu" class="door-menu" role="dialog" aria-modal="true" aria-label="منوی ناوبری سایت" hidden>
+<aside id="door-menu" class="door-menu" role="dialog" aria-modal="true" aria-label="${escapeHtml(UI_TEXT.menuDialogLabel)}" hidden>
   <div class="door-backdrop" aria-hidden="true"></div>
   <div class="door-panel">
     <div class="door-sheet-top" aria-hidden="true"></div>
     <div class="door-panel-scroll">
       <div class="door-panel-grid">
-        <nav class="door-menu-nav" aria-label="ناوبری بخش‌ها">
+        <nav class="door-menu-nav" aria-label="${escapeHtml(UI_TEXT.sectionNavLabel)}">
           <ul class="door-menu-list">${itemsHtml}</ul>
         </nav>
 
         <div class="door-products-col">
-          <h2 class="door-products-title"><span class="door-products-title-desktop">محصولات و راهکارها</span><span class="door-products-title-mobile">محصولات</span></h2>
+          <h2 class="door-products-title"><span class="door-products-title-desktop">${escapeHtml(UI_TEXT.productsHeadingDesktop)}</span><span class="door-products-title-mobile">${escapeHtml(UI_TEXT.productsHeadingMobile)}</span></h2>
           <div class="door-products-links">
             <span class="door-product-indicator" aria-hidden="true"></span>
             ${productRowsHtml}
           </div>
-          <div class="door-mobile-carousel" aria-label="محصولات">
+          <div class="door-mobile-carousel" aria-label="${escapeHtml(UI_TEXT.productsAriaLabel)}">
             ${mobileCardsHtml}
           </div>
         </div>
 
         <div class="door-contact-card">
           <div class="door-contact-meta">
-            <span><strong>پاسخ‌گویی:</strong> ${escapeHtml(contact.hoursShort)}</span>
-            <span><strong>محدوده:</strong> ${escapeHtml(contact.areaLabel)}</span>
+            <span><strong>${escapeHtml(UI_TEXT.hoursLabel)}:</strong> ${escapeHtml(contact.hoursShort)}</span>
+            <span><strong>${escapeHtml(UI_TEXT.areaLabel)}:</strong> ${escapeHtml(contact.areaLabel)}</span>
           </div>
           <div class="door-contact-actions">
             <a class="btn btn--primary" href="${escapeHtml(ctaHref)}" data-phone-link>${escapeHtml(headerCta.label)}</a>
@@ -371,7 +532,7 @@ function renderDoorMenuMarkup() {
             <div class="door-preview-cap">
               <span class="door-preview-name">${escapeHtml(activeSvc.title)}</span>
               <span class="door-preview-action">
-                <span class="door-preview-hint">مشاهدهٔ محصول</span>
+                <span class="door-preview-hint">${escapeHtml(UI_TEXT.viewProductHint)}</span>
                 ${SLIDING_DOOR_SVG}
               </span>
             </div>
@@ -394,16 +555,17 @@ function renderDoorMenuMarkup() {
 function renderMobileDockMarkup() {
   const hasLocalContact = Boolean(qs("#contact, #quote-form"));
   const ctaHref = hasLocalContact ? "#contact" : resolveHref("contact.html");
-  const productsHref = resolveHref("products.html");
+  const productsHref = IS_EN ? "#services" : resolveHref("products.html");
   return `
-<nav class="mobile-dock" aria-label="دسترسی سریع موبایل">
-  <a class="mobile-dock-cta" href="${escapeHtml(ctaHref)}"${hasLocalContact ? " data-consult" : ""}>درخواست مشاوره</a>
-  <a class="mobile-dock-products" href="${escapeHtml(productsHref)}">${PRODUCTS_ICON_SVG}<span>محصولات</span></a>
+<nav class="mobile-dock" aria-label="${escapeHtml(UI_TEXT.mobileDockLabel)}">
+  <a class="mobile-dock-cta" href="${escapeHtml(ctaHref)}"${hasLocalContact ? " data-consult" : ""}>${escapeHtml(UI_TEXT.dockConsultLabel)}</a>
+  <a class="mobile-dock-products" href="${escapeHtml(productsHref)}">${PRODUCTS_ICON_SVG}<span>${escapeHtml(UI_TEXT.dockProductsLabel)}</span></a>
 </nav>`;
 }
 
 function injectSpeculationRules() {
   if (
+    IS_EN ||
     typeof document === "undefined" ||
     document.querySelector('script[type="speculationrules"][data-ndt-prefetch]')
   ) {
@@ -463,7 +625,7 @@ function renderFooterMarkup() {
     ? `<a class="footer-verified-link" href="${escapeHtml(validPhone.href)}" data-phone-link>${escapeHtml(validPhone.display)}</a>`
     : "";
   const messengerLineHtml = messengerHref
-    ? `<a class="footer-verified-link" href="${escapeHtml(messengerHref)}" data-messenger-link rel="noopener noreferrer">ارتباط در پیام‌رسان</a>`
+    ? `<a class="footer-verified-link" href="${escapeHtml(messengerHref)}" data-messenger-link rel="noopener noreferrer">${escapeHtml(UI_TEXT.messengerLabel)}</a>`
     : "";
 
   const verifiedLinksHtml =
@@ -492,17 +654,17 @@ function renderFooterMarkup() {
 
         <div class="footer-info-stack">
           <div class="footer-top-cols">
-            <nav aria-label="لینک‌های اصلی">
-              <h3 class="footer-heading">دسترسی سریع</h3>
+            <nav aria-label="${escapeHtml(UI_TEXT.footerLinksAriaLabel)}">
+              <h3 class="footer-heading">${escapeHtml(UI_TEXT.quickLinksHeading)}</h3>
               <ul class="footer-main-links">${mainLinksHtml}</ul>
             </nav>
 
             <div>
-              <h3 class="footer-heading">ساعات و محدوده</h3>
+              <h3 class="footer-heading">${escapeHtml(UI_TEXT.hoursAndAreaHeading)}</h3>
               <div class="footer-hours-block">
                 <div class="footer-hours-meta">
-                  <p><strong>پاسخ‌گویی:</strong> ${escapeHtml(contact.hoursShort)}</p>
-                  <p><strong>محدودهٔ خدمات:</strong> ${escapeHtml(contact.areaLabel)}</p>
+                  <p><strong>${escapeHtml(UI_TEXT.hoursMetaLabel)}:</strong> ${escapeHtml(contact.hoursShort)}</p>
+                  <p><strong>${escapeHtml(UI_TEXT.areaMetaLabel)}:</strong> ${escapeHtml(contact.areaLabel)}</p>
                 </div>
                 ${verifiedLinksHtml}
               </div>
@@ -512,7 +674,7 @@ function renderFooterMarkup() {
           <div>
             <h3 class="footer-heading footer-services-heading">${escapeHtml(footer.servicesHeading)}</h3>
             <details class="footer-services-acc">
-              <summary>محصولات</summary>
+              <summary>${escapeHtml(UI_TEXT.footerServicesAccLabel)}</summary>
               <div class="footer-services-list">${servicesHtml}</div>
             </details>
           </div>
@@ -632,7 +794,6 @@ function setupDoorMenuController() {
 
   const primaryLinks = qsa(".door-menu-link", menu);
   const mobileLinkMasks = qsa(".door-menu-link .roll-track", menu);
-  const mobileLinkIndices = qsa(".door-link-index", menu);
   const mobileLinkArrows = qsa(".door-link-arrow", menu);
   const productsTitle = qs(".door-products-title", menu);
   const productsWrap = qs(".door-products-links", menu);
@@ -1095,7 +1256,6 @@ function setupDoorMenuController() {
 
   const mobileRevealNodes = [
     ...mobileLinkMasks,
-    ...mobileLinkIndices,
     ...mobileLinkArrows,
     productsTitle,
     ...mobileCards,
@@ -1124,7 +1284,7 @@ function setupDoorMenuController() {
       mobileLinkMasks.forEach((el) => {
         el.style.willChange = active ? "transform" : "";
       });
-      [...mobileLinkIndices, ...mobileLinkArrows].forEach((el) => {
+      mobileLinkArrows.forEach((el) => {
         el.style.willChange = active ? "opacity" : "";
       });
       [productsTitle, ...mobileCards, sheetBottom].filter(Boolean).forEach((el) => {
@@ -1150,9 +1310,9 @@ function setupDoorMenuController() {
     if (mobile) {
       gsap.set(colEls, { clearProps: "opacity,transform" });
       gsap.set(mobileLinkMasks, { yPercent: 100 });
-      gsap.set([...mobileLinkIndices, ...mobileLinkArrows], { opacity: 0 });
+      gsap.set(mobileLinkArrows, { opacity: 0 });
       if (productsTitle) gsap.set(productsTitle, { y: 10, opacity: 0 });
-      gsap.set(mobileCards, { x: -28, opacity: 0 });
+      gsap.set(mobileCards, { x: IS_EN ? 28 : -28, opacity: 0 });
       if (sheetBottom) gsap.set(sheetBottom, { y: 22, opacity: 0 });
     } else {
       gsap.set(headerDropBg, { opacity: 0 });
@@ -1196,6 +1356,12 @@ function setupDoorMenuController() {
       clearProps: "opacity,clipPath,transform,scale,yPercent",
     });
 
+    if (menuTl && menuTl.duration() === 0) {
+      menuTl.kill();
+      menuTl = null;
+      builtForMobile = null;
+    }
+
     const smoother = ScrollSmoother.get();
     smoother?.paused(false);
     restoreScrollPosition();
@@ -1203,7 +1369,7 @@ function setupDoorMenuController() {
 
   const buildMenuTimeline = () => {
     const mobile = isMobileSheet();
-    if (menuTl && builtForMobile === mobile) return menuTl;
+    if (menuTl && builtForMobile === mobile && menuTl.duration() > 0) return menuTl;
 
     menuTl?.kill();
     builtForMobile = mobile;
@@ -1256,17 +1422,6 @@ function setupDoorMenuController() {
           0.245
         )
         .fromTo(
-          mobileLinkIndices,
-          { opacity: 0 },
-          {
-            opacity: (_, el) => (el.closest("[aria-current]") ? 1 : 0.72),
-            duration: 0.32,
-            stagger: 0.05,
-            ease: MOTION_EASE.reveal,
-          },
-          0.245
-        )
-        .fromTo(
           mobileLinkArrows,
           { opacity: 0 },
           {
@@ -1287,7 +1442,7 @@ function setupDoorMenuController() {
       }
       menuTl.fromTo(
         mobileCards,
-        { x: -28, opacity: 0 },
+        { x: IS_EN ? 28 : -28, opacity: 0 },
         {
           x: 0,
           opacity: 1,
@@ -1372,7 +1527,7 @@ function setupDoorMenuController() {
     header.classList.add("is-menu-active");
     header.classList.remove("is-hidden");
     menuBtn.setAttribute("aria-expanded", "true");
-    menuBtn.setAttribute("aria-label", "بستن منو");
+    menuBtn.setAttribute("aria-label", UI_TEXT.closeMenuLabel);
     setBackgroundInert(true);
     smoother?.paused(true);
     if (panelScroll) panelScroll.scrollTop = 0;
@@ -1434,7 +1589,7 @@ function setupDoorMenuController() {
     mobileCloseTl?.kill();
     mobileCloseTl = null;
     menuBtn.setAttribute("aria-expanded", "false");
-    menuBtn.setAttribute("aria-label", "باز کردن منو");
+    menuBtn.setAttribute("aria-label", UI_TEXT.openMenuLabel);
     if (!instant) {
       try { navigator.vibrate?.(8); } catch {}
     }
@@ -1442,13 +1597,17 @@ function setupDoorMenuController() {
     const mobile = isMobileSheet();
 
     if (instant || (isMotionReduced() && !mobile)) {
-      menuTl?.pause(0);
+      menuTl?.kill();
+      menuTl = null;
+      builtForMobile = null;
       gsap.killTweensOf(allAnimatedMenuNodes);
       gsap.set([backdrop, headerDropBg], { opacity: 0 });
       gsap.set(panel, { opacity: 0, clearProps: "clipPath" });
       finishClose();
     } else if (mobile && isMotionReduced()) {
-      menuTl?.pause(0);
+      menuTl?.kill();
+      menuTl = null;
+      builtForMobile = null;
       gsap.killTweensOf(allAnimatedMenuNodes);
       setLayersWillChange(true);
       mobileCloseTl = gsap.to([panel, backdrop].filter(Boolean), {
@@ -1478,7 +1637,7 @@ function setupDoorMenuController() {
           null,
           0.22
         );
-    } else if (menuTl) {
+    } else if (menuTl && menuTl.duration() > 0 && menuTl.time() > 0) {
       setLayersWillChange(true);
       const speed = Math.max(1, menuTl.duration() / 0.32);
       menuTl.timeScale(speed).reverse();
@@ -1936,21 +2095,21 @@ function initChromeMotion(menuController) {
                 if (reduced) {
                   gsap.set(headerCapsule, {
                     opacity: isPill ? 1 : 0,
-                    clipPath: isPill
-                      ? "inset(0 0% 0 0% round 999px)"
-                      : "inset(0 6% 0 6% round 999px)",
+                    scaleX: isPill ? 1 : 0.94,
                     y: isPill ? 0 : -4,
+                    clearProps: isPill ? "transform" : "",
                   });
                 } else {
                   gsap.to(headerCapsule, {
                     opacity: isPill ? 1 : 0,
-                    clipPath: isPill
-                      ? "inset(0 0% 0 0% round 999px)"
-                      : "inset(0 6% 0 6% round 999px)",
+                    scaleX: isPill ? 1 : 0.94,
                     y: isPill ? 0 : -4,
                     duration: MOTION_DUR.base,
                     ease: MOTION_EASE.door,
                     overwrite: "auto",
+                    onComplete: () => {
+                      if (isPill) gsap.set(headerCapsule, { clearProps: "transform" });
+                    },
                   });
                 }
               }
@@ -2156,7 +2315,7 @@ function initChromeMotion(menuController) {
             if (isDesktop && wordmarkSpan) {
               gsap.fromTo(
                 wordmarkSpan,
-                { xPercent: 5 },
+                { xPercent: IS_EN ? -5 : 5 },
                 {
                   xPercent: 0,
                   ease: "none",
@@ -2208,7 +2367,7 @@ function initMobileContactCollapse() {
 
   const box = document.createElement("div");
   box.className = "contact-mobile-trigger";
-  box.innerHTML = `<p class="contact-mobile-hours">شنبه تا پنج‌شنبه، ۸ تا ۱۸ — محدودهٔ خدمات: تهران</p><button class="btn btn--primary contact-toggle-btn" type="button" aria-expanded="false" aria-controls="quote-form">ثبت درخواست مشاوره و بازدید</button>`;
+  box.innerHTML = `<p class="contact-mobile-hours">${escapeHtml(UI_TEXT.mobileContactHours)}</p><button class="btn btn--primary contact-toggle-btn" type="button" aria-expanded="false" aria-controls="quote-form">${escapeHtml(UI_TEXT.mobileContactOpenBtn)}</button>`;
   head.after(box);
 
   const btn = qs(".contact-toggle-btn", box);
@@ -2217,7 +2376,9 @@ function initMobileContactCollapse() {
     btn.setAttribute("aria-expanded", String(open));
     btn.classList.toggle("btn--primary", !open);
     btn.classList.toggle("btn--secondary", open);
-    btn.textContent = open ? "بستن فرم درخواست" : "ثبت درخواست مشاوره و بازدید";
+    btn.textContent = open
+      ? UI_TEXT.mobileContactCloseBtn
+      : UI_TEXT.mobileContactOpenBtn;
   };
 
   setOpen(location.hash === "#contact");

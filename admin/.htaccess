@@ -1,0 +1,48 @@
+# Novin Darb Tehran - Admin Panel Security & Routing Rules
+Options -Indexes
+ServerSignature Off
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Force HTTPS (supports LiteSpeed/Apache & reverse proxy SSL termination)
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !^https$ [NC]
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$ [NC]
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+    # Block direct HTTP access to internal directories
+    RewriteRule ^(core|modules|views|storage)(/|$) - [F,L]
+</IfModule>
+
+# Block direct access to sensitive file extensions
+<FilesMatch "\.(db|sqlite|sqlite3|log|json|lock|md|sql|bak|token)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Security Headers & Search Engine Exclusion for /admin/
+<IfModule mod_headers.c>
+    Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=(), usb=()"
+    <If "%{QUERY_STRING} =~ /(?:^|&)p=content(?:&|$)/ && %{QUERY_STRING} =~ /(?:^|&)action=preview_iframe(?:&|$)/">
+        Header always set X-Frame-Options "SAMEORIGIN"
+        Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'"
+    </If>
+    <Else>
+        Header always set X-Frame-Options "DENY"
+        Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+    </Else>
+</IfModule>
+
+# Branded Error Pages inside /admin/
+ErrorDocument 403 /admin/index.php?p=error&code=403
+ErrorDocument 404 /admin/index.php?p=error&code=404
+ErrorDocument 500 /admin/index.php?p=error&code=500
