@@ -115,6 +115,34 @@
     hiddenBlocksInput.value = JSON.stringify(blocks);
   }
 
+  const articleId = Number(form.getAttribute('data-article-id') || 0);
+  const saveConfirmed = form.getAttribute('data-save-confirmed') === '1';
+  const hasOldPost = form.getAttribute('data-has-old-post') === '1';
+  const lsKey = 'ndt_article_canvas_draft_' + (articleId > 0 ? articleId : 'new');
+  let slugEditedManually = articleId > 0;
+  let slugSuggestTimer = 0;
+
+  function saveLocalBackup() {
+    try {
+      localStorage.setItem(
+        lsKey,
+        JSON.stringify({
+          ts: Date.now(),
+          snap: getDocSnapshot(),
+          meta: {
+            slug: slugIn?.value || '',
+            seoTitle: seoTitleIn?.value || '',
+            seoDesc: seoDescIn?.value || '',
+            cover: coverImgIn?.value || '',
+            coverAlt: coverAltIn?.value || '',
+          },
+        })
+      );
+    } catch {
+      // Ignore storage quota issues
+    }
+  }
+
   function markDirty(skipHistoryPush) {
     syncBlocksInput();
     dirty = true;
@@ -124,9 +152,10 @@
       history.push(getDocSnapshot());
       refreshUndoButtons();
     }
+    saveLocalBackup();
     updateLiveMetricsAndUi();
     window.clearTimeout(autosaveTimer);
-    if (Number(form.getAttribute('data-article-id') || 0) > 0) {
+    if (articleId > 0) {
       autosaveTimer = window.setTimeout(runAutosave, 2600);
     }
   }
@@ -194,9 +223,32 @@
       if (heroH1 && heroHiddenIn && !heroHiddenIn.value.trim()) {
         E.emMarkedToDom(heroH1, titleIn.value);
       }
+      if (articleId === 0 && !slugEditedManually && slugIn) {
+        window.clearTimeout(slugSuggestTimer);
+        slugSuggestTimer = window.setTimeout(async () => {
+          const url = form.getAttribute('data-slug-suggest-url') || '';
+          const t = titleIn.value.trim();
+          if (!t || !url || slugEditedManually) return;
+          try {
+            const res = await fetch(url + '&title=' + encodeURIComponent(t), { credentials: 'same-origin' });
+            const data = await res.json();
+            if (data && data.ok && data.slug && !slugEditedManually) {
+              slugIn.value = data.slug;
+              updateLiveMetricsAndUi();
+            }
+          } catch {
+            // Ignore transient lookup failures
+          }
+        }, 550);
+      }
       markDirty(false);
     });
   }
+
+  slugIn?.addEventListener('input', () => {
+    slugEditedManually = true;
+    updateLiveMetricsAndUi();
+  });
 
   if (leadP && leadHiddenIn) {
     leadP.addEventListener('input', () => {
@@ -219,7 +271,8 @@
     const src = (coverImgIn?.value || '').trim();
     if (coverPreviewImg && coverEmptyEl) {
       if (src) {
-        coverPreviewImg.src = '../assets/projects-images/' + src.split('/').pop();
+        const cleanFile = src.replace(/[?#].*$/, '').split('/').pop() || '';
+        coverPreviewImg.src = '../assets/projects-images/' + encodeURIComponent(cleanFile);
         coverPreviewImg.alt = coverAltIn?.value || titleIn?.value || '';
         coverPreviewImg.hidden = false;
         coverEmptyEl.hidden = true;
@@ -317,6 +370,26 @@
     mediaModal?.close();
   });
 
+  function prependMediaGridItem(fn, alt) {
+    if (!mediaGrid || !fn) return;
+    const clean = String(fn).replace(/[?#].*$/, '').split(/[\\/]/).pop() || '';
+    if (!clean) return;
+    if (mediaGrid.querySelector('[data-pick-filename="' + CSS.escape(clean) + '"]')) return;
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'media-pick-item';
+    item.setAttribute('data-pick-filename', clean);
+    item.setAttribute('data-pick-alt', alt || '');
+    const img = document.createElement('img');
+    img.src = '../assets/projects-images/' + encodeURIComponent(clean);
+    img.alt = alt || '';
+    const sp = document.createElement('span');
+    sp.className = 'mono';
+    sp.textContent = clean;
+    item.append(img, sp);
+    mediaGrid.prepend(item);
+  }
+
   const quickUploadBtn = qs('#quick-upload-btn');
   quickUploadBtn?.addEventListener('click', async () => {
     const fileIn = qs('#quick-upload-file');
@@ -349,6 +422,7 @@
         slugIn?.value || 'article'
       );
       if (res && res.ok && res.filename) {
+        prependMediaGridItem(res.filename, alt);
         if (typeof mediaCallback === 'function') mediaCallback(res.filename, alt);
         mediaModal?.close();
       } else if (errEl) {
@@ -822,8 +896,9 @@
       const frame = document.createElement('div');
       frame.className = 'article-inline-figure-frame ndt-cover-frame-wrap';
       if (b.src) {
+        const cleanSrc = String(b.src).replace(/[?#].*$/, '').split('/').pop() || '';
         const img = document.createElement('img');
-        img.src = '../assets/projects-images/' + String(b.src).split('/').pop();
+        img.src = '../assets/projects-images/' + encodeURIComponent(cleanSrc);
         img.alt = b.alt || '';
         frame.appendChild(img);
       } else {
@@ -888,8 +963,9 @@
         const card = document.createElement('div');
         card.className = 'ndt-gallery-edit-item';
         if (it.src) {
+          const cleanItemSrc = String(it.src).replace(/[?#].*$/, '').split('/').pop() || '';
           const img = document.createElement('img');
-          img.src = '../assets/projects-images/' + String(it.src).split('/').pop();
+          img.src = '../assets/projects-images/' + encodeURIComponent(cleanItemSrc);
           img.alt = it.alt || '';
           card.appendChild(img);
         }
@@ -1306,7 +1382,7 @@
     }
 
     if (type === 'cta') {
-      if (!Array.isArray(b.buttons)) b.buttons = [{ label: 'درخواست مشاوره', href: '/contact.html', variant: 'primary' }];
+      if (!Array.isArray(b.buttons)) b.buttons = [{ label: 'درخواست مشاوره', href: '/contact', variant: 'primary' }];
       const box = document.createElement('div');
       box.className = 'article-inline-cta';
       const tIn = document.createElement('input');
@@ -1348,7 +1424,7 @@
         hIn.dir = 'ltr';
         hIn.className = 'input mono';
         hIn.value = btnObj.href || '';
-        hIn.placeholder = '/contact.html';
+        hIn.placeholder = '/contact';
         hIn.addEventListener('input', () => {
           btnObj.href = hIn.value;
           markDirty(true);
@@ -1405,7 +1481,7 @@
       addB.className = 'btn btn--sm btn--secondary mt-xs';
       addB.textContent = '+ افزودن دکمه';
       addB.addEventListener('click', () => {
-        b.buttons.push({ label: 'تماس با ما', href: '/contact.html', variant: 'secondary' });
+        b.buttons.push({ label: 'تماس با ما', href: '/contact', variant: 'secondary' });
         renderCanvas();
         markDirty(false);
       });
@@ -1955,23 +2031,36 @@
   // ===== Drag & Drop + Clipboard Image Upload onto Canvas =====
   async function handleImageUploadDrop(file, insertAtIdx) {
     if (!file || !/^image\/(jpeg|png|webp)$/i.test(file.type)) return;
-    const alt = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
-    const res = await E.uploadImageFile(
-      file,
-      alt,
-      form.getAttribute('data-upload-url') || '?p=articles',
-      form.getAttribute('data-csrf') || '',
-      slugIn?.value || 'article'
-    );
-    if (res && res.ok && res.filename) {
-      const nb = cloneBlockDefaults('image');
-      nb.src = res.filename;
-      nb.alt = alt;
-      blocks.splice(insertAtIdx, 0, nb);
-      selectedBlockIdx = insertAtIdx;
-      renderCanvas();
-      renderInspector();
-      markDirty(false);
+    let alt = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
+    if (alt.length < 3) alt = 'تصویر مقاله';
+    const badge = qs('[data-autosave-status]');
+    if (badge) badge.textContent = 'در حال آپلود تصویر...';
+    try {
+      const res = await E.uploadImageFile(
+        file,
+        alt,
+        form.getAttribute('data-upload-url') || '?p=articles',
+        form.getAttribute('data-csrf') || '',
+        slugIn?.value || 'article'
+      );
+      if (res && res.ok && res.filename) {
+        prependMediaGridItem(res.filename, alt);
+        const nb = cloneBlockDefaults('image');
+        nb.src = res.filename;
+        nb.alt = alt;
+        nb.width = Number(res.width) || 1200;
+        nb.height = Number(res.height) || 896;
+        blocks.splice(insertAtIdx, 0, nb);
+        selectedBlockIdx = insertAtIdx;
+        renderCanvas();
+        renderInspector();
+        markDirty(false);
+        if (badge) badge.textContent = 'تصویر آپلود و اضافه شد';
+      } else if (badge) {
+        badge.textContent = (res && res.error) || 'خطا در آپلود تصویر';
+      }
+    } catch {
+      if (badge) badge.textContent = 'خطا در آپلود تصویر';
     }
   }
 
@@ -2340,6 +2429,11 @@
       const data = await res.json();
       if (data && data.ok) {
         dirty = false;
+        try {
+          localStorage.removeItem(lsKey);
+        } catch {
+          // Ignore
+        }
         const ver = qs('#article-version-input');
         if (ver && data.version) ver.value = String(data.version);
         if (badge) badge.textContent = 'ذخیرهٔ خودکار: ' + (data.saved_at || 'انجام شد');
@@ -2353,8 +2447,50 @@
     }
   }
 
-  form.addEventListener('submit', () => {
+  form.addEventListener(
+    'invalid',
+    (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (target.closest('#article-settings-drawer')) {
+        openSettingsDrawer();
+        const det = target.closest('details');
+        if (det instanceof HTMLDetailsElement) det.open = true;
+      }
+      submitting = false;
+    },
+    true
+  );
+
+  function syncAllBeforeSubmit() {
+    if (heroH1 && heroHiddenIn) {
+      heroHiddenIn.value = E.domToEmMarked(heroH1);
+    }
+    if (leadP && leadHiddenIn) {
+      leadHiddenIn.value = (leadP.textContent || '').trim();
+    }
     syncBlocksInput();
+  }
+
+  form.addEventListener('ndt:sync-before-submit', syncAllBeforeSubmit);
+
+  window.addEventListener('ndt:clear-dirty', () => {
+    submitting = true;
+    dirty = false;
+    window.clearTimeout(autosaveTimer);
+    try {
+      localStorage.removeItem(lsKey);
+    } catch {
+      // Ignore
+    }
+  });
+
+  form.addEventListener('submit', (e) => {
+    syncAllBeforeSubmit();
+    const isPreviewLive = e.submitter instanceof HTMLButtonElement && e.submitter.value === 'preview-live';
+    if (isPreviewLive) {
+      return;
+    }
     submitting = true;
     dirty = false;
     window.clearTimeout(autosaveTimer);
@@ -2367,7 +2503,13 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
       syncBlocksInput();
-      form.requestSubmit ? form.requestSubmit() : form.submit();
+      const saveBtn = qs('button[type="submit"][value="save"]', form);
+      if (form.requestSubmit) {
+        if (saveBtn) form.requestSubmit(saveBtn);
+        else form.requestSubmit();
+      } else {
+        form.submit();
+      }
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
       if (document.activeElement?.closest('.ndt-article-canvas')) {
         e.preventDefault();
@@ -2392,6 +2534,40 @@
   if (!blocks.length) blocks.push(cloneBlockDefaults('paragraph'));
   syncCoverPreview();
   renderCanvas();
+
+  if (saveConfirmed && !hasOldPost) {
+    try {
+      localStorage.removeItem(lsKey);
+    } catch {
+      // Ignore
+    }
+  } else if (!hasOldPost) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(lsKey) || 'null');
+      if (saved && saved.snap && saved.ts && Date.now() - saved.ts < 86400000) {
+        const shouldRestore = articleId === 0
+          ? !(titleIn?.value || '').trim() && !(slugIn?.value || '').trim()
+          : JSON.stringify(saved.snap) !== JSON.stringify(getDocSnapshot());
+        if (shouldRestore) {
+          if (saved.meta) {
+            if (slugIn && saved.meta.slug && !slugIn.value.trim()) slugIn.value = saved.meta.slug;
+            if (seoTitleIn && saved.meta.seoTitle) seoTitleIn.value = saved.meta.seoTitle;
+            if (seoDescIn && saved.meta.seoDesc) seoDescIn.value = saved.meta.seoDesc;
+            if (coverImgIn && saved.meta.cover) coverImgIn.value = saved.meta.cover;
+            if (coverAltIn && saved.meta.coverAlt) coverAltIn.value = saved.meta.coverAlt;
+            syncCoverPreview();
+          }
+          restoreSnapshot(saved.snap);
+          dirty = true;
+          const ind = qs('[data-dirty-indicator]');
+          if (ind) ind.textContent = 'پیش‌نویس محلی بازیابی شد';
+        }
+      }
+    } catch {
+      // Ignore invalid localStorage payload
+    }
+  }
+
   history.reset(getDocSnapshot());
   refreshUndoButtons();
   updateLiveMetricsAndUi();

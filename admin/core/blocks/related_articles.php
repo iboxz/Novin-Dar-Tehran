@@ -46,7 +46,7 @@ return [
                 continue;
             }
             $title = isset($artMap[$s]['title']) ? (string) $artMap[$s]['title'] : $s;
-            $links[] = $indent . '    <li><a href="./' . View::e($s) . '.html">' . View::e($title) . '</a></li>';
+            $links[] = $indent . '    <li><a href="./' . View::e($s) . '">' . View::e($title) . '</a></li>';
         }
         if ($links === []) {
             return '';

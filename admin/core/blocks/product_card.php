@@ -44,17 +44,17 @@ return [
 
         $out = [$indent . '<aside class="article-product-card">'];
         if ($cover !== '') {
-            $out[] = $indent . '  <a class="article-product-card-media" href="../products/' . View::e($ps) . '.html"><img src="../assets/projects-images/' . View::e($cover) . '" alt="' . View::e($title) . '" width="320" height="240" loading="lazy" decoding="async"></a>';
+            $out[] = $indent . '  <a class="article-product-card-media" href="../products/' . View::e($ps) . '"><img src="../assets/projects-images/' . View::e($cover) . '" alt="' . View::e($title) . '" width="320" height="240" loading="lazy" decoding="async"></a>';
         }
         $out[] = $indent . '  <div class="article-product-card-body">';
         $out[] = $indent . '    <span class="article-product-card-kicker">محصول پیشنهادی</span>';
-        $out[] = $indent . '    <h3 class="article-product-card-title"><a href="../products/' . View::e($ps) . '.html">' . View::e($title) . '</a></h3>';
+        $out[] = $indent . '    <h3 class="article-product-card-title"><a href="../products/' . View::e($ps) . '">' . View::e($title) . '</a></h3>';
         if ($desc !== '') {
             $out[] = $indent . '    <p>' . View::e($desc) . '</p>';
         }
         $out[] = $indent . '    <div class="article-inline-cta-actions">';
-        $out[] = $indent . '      <a class="btn btn--primary" href="../products/' . View::e($ps) . '.html">مشاهدهٔ مشخصات <svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>';
-        $out[] = $indent . '      <a class="btn btn--secondary" href="../contact.html?service=' . View::e($ps) . '">استعلام قیمت</a>';
+        $out[] = $indent . '      <a class="btn btn--primary" href="../products/' . View::e($ps) . '">مشاهدهٔ مشخصات <svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>';
+        $out[] = $indent . '      <a class="btn btn--secondary" href="../contact?service=' . View::e($ps) . '">استعلام قیمت</a>';
         $out[] = $indent . '    </div>';
         $out[] = $indent . '  </div>';
         $out[] = $indent . '</aside>';

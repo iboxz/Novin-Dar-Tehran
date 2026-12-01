@@ -434,7 +434,7 @@ final class ProductStore implements ContentStoreInterface
         if (!$row) {
             return false;
         }
-        return $this->permanentlyDelete((int) $row['id'], '/products.html', $actorUserId, 'system');
+        return $this->permanentlyDelete((int) $row['id'], '/products', $actorUserId, 'system');
     }
 
     /**
@@ -452,18 +452,20 @@ final class ProductStore implements ContentStoreInterface
         $pdo->beginTransaction();
         try {
             if ($redirectTarget !== '' && str_starts_with($redirectTarget, '/')) {
-                $sourcePath = '/products/' . $slug . '.html';
                 $redir = $pdo->prepare(
                     'INSERT INTO redirects (source_path, target_path, status_code, reason, created_at)
                      VALUES (:src, :tgt, 301, :reason, :ts)
                      ON CONFLICT(source_path) DO UPDATE SET target_path = excluded.target_path, reason = excluded.reason, created_at = excluded.created_at'
                 );
-                $redir->execute([
-                    ':src' => $sourcePath,
-                    ':tgt' => $redirectTarget,
-                    ':reason' => 'حذف محصول ' . $row['title'],
-                    ':ts' => gmdate('Y-m-d\TH:i:s\Z'),
-                ]);
+                $nowTs = gmdate('Y-m-d\TH:i:s\Z');
+                foreach (['/products/' . $slug, '/products/' . $slug . '.html'] as $sourcePath) {
+                    $redir->execute([
+                        ':src' => $sourcePath,
+                        ':tgt' => $redirectTarget,
+                        ':reason' => 'حذف محصول ' . $row['title'],
+                        ':ts' => $nowTs,
+                    ]);
+                }
             }
 
             $del = $pdo->prepare('DELETE FROM products WHERE id = :id');
@@ -1028,7 +1030,7 @@ final class ProductStore implements ContentStoreInterface
         }
 
         $relSlugs = array_values(array_filter(array_map(
-            static fn ($s) => $this->normalizeSlug((string) $s),
+            fn ($s) => $this->normalizeSlug((string) $s),
             (array) ($d['related_slugs'] ?? ($prev['related_slugs'] ?? []))
         ), static fn ($s) => $s !== '' && $s !== $slug));
 
@@ -1070,7 +1072,7 @@ final class ProductStore implements ContentStoreInterface
             'layout_variant' => $layoutVariant,
             'hero_primary_cta_label' => $cleanNonEmpty($d['hero_primary_cta_label'] ?? null, (string) ($prev['hero_primary_cta_label'] ?? 'درخواست مشاوره و قیمت')),
             'hero_secondary_cta_label' => $cleanNonEmpty($d['hero_secondary_cta_label'] ?? null, (string) ($prev['hero_secondary_cta_label'] ?? 'بازگشت به لیست محصولات')),
-            'hero_secondary_cta_href' => $cleanNonEmpty($d['hero_secondary_cta_href'] ?? null, (string) ($prev['hero_secondary_cta_href'] ?? '../products.html')),
+            'hero_secondary_cta_href' => $cleanNonEmpty($d['hero_secondary_cta_href'] ?? null, (string) ($prev['hero_secondary_cta_href'] ?? '../products')),
             'card_summary_custom' => $cardCustom,
             'home_summary_fa' => $homeSum,
             'catalog_use_fa' => $catUse,
@@ -1146,7 +1148,7 @@ final class ProductStore implements ContentStoreInterface
                 'scrubber_label_fa' => (string) ($renderPrev['scrubber_label_fa'] ?? ''),
                 'noscript_footer_text_fa' => (string) ($renderPrev['noscript_footer_text_fa'] ?? ('نوین درب تهران — فروش، نصب، تعمیر و سرویس ' . $title . ' در تهران (شنبه تا پنج‌شنبه، ۸ تا ۱۸).')),
                 'noscript_footer_guide_label' => (string) ($renderPrev['noscript_footer_guide_label'] ?? 'مقالات'),
-                'noscript_footer_guide_href' => (string) ($renderPrev['noscript_footer_guide_href'] ?? '../articles.html'),
+                'noscript_footer_guide_href' => (string) ($renderPrev['noscript_footer_guide_href'] ?? '../articles'),
             ],
         ];
     }
@@ -1302,10 +1304,13 @@ final class ProductStore implements ContentStoreInterface
             return $cards;
         }
         $xpath = $this->createXPath($html);
+        if ($xpath === null) {
+            return $cards;
+        }
 
         // Parse ItemList descriptions from JSON-LD in products.html
         $jsonLdDescs = [];
-        foreach ($xpath->query('//script[@type="application/ld+json"]') as $sc) {
+        foreach ($xpath->query('//script[@type="application/ld+json"]') ?: [] as $sc) {
             $decoded = json_decode((string) $sc->textContent, true);
             if (!is_array($decoded) || empty($decoded['@graph'])) {
                 continue;
@@ -1314,7 +1319,7 @@ final class ProductStore implements ContentStoreInterface
                 if (($node['@type'] ?? '') === 'ItemList' && !empty($node['itemListElement'])) {
                     foreach ($node['itemListElement'] as $li) {
                         $url = (string) ($li['item']['url'] ?? '');
-                        if (preg_match('/\/products\/([a-z0-9-]+)\.html$/', $url, $um)) {
+                        if (preg_match('/\/products\/([a-z0-9-]+)(?:\.html)?$/', $url, $um)) {
                             $jsonLdDescs[$um[1]] = (string) ($li['item']['description'] ?? '');
                         }
                     }
@@ -1322,7 +1327,7 @@ final class ProductStore implements ContentStoreInterface
             }
         }
 
-        foreach ($xpath->query('//article[contains(@class,"product-card")]') as $article) {
+        foreach ($xpath->query('//article[contains(@class,"product-card")]') ?: [] as $article) {
             if (!$article instanceof DOMElement) {
                 continue;
             }
@@ -1331,7 +1336,7 @@ final class ProductStore implements ContentStoreInterface
             if ($linkNode instanceof DOMElement) {
                 $href = $linkNode->getAttribute('href');
             }
-            if (!preg_match('/([a-z0-9-]+)\.html$/', $href, $sm)) {
+            if (!preg_match('/([a-z0-9-]+)(?:\.html)?$/', $href, $sm)) {
                 $warnings[] = 'کارت محصول در products.html بدون لینک معتبر یافت شد.';
                 continue;
             }
@@ -1340,7 +1345,7 @@ final class ProductStore implements ContentStoreInterface
             $metaSpan = $xpath->query('.//*[contains(@class,"product-card-meta")]/span', $article)->item(0);
             $useNode = $xpath->query('.//*[contains(@class,"product-card-use")]', $article)->item(0);
             $features = [];
-            foreach ($xpath->query('.//*[contains(@class,"product-card-features")]/li', $article) as $li) {
+            foreach ($xpath->query('.//*[contains(@class,"product-card-features")]/li', $article) ?: [] as $li) {
                 $features[] = trim((string) $li->textContent);
             }
 
@@ -1370,9 +1375,12 @@ final class ProductStore implements ContentStoreInterface
             return $out;
         }
         $xpath = $this->createXPath($html);
+        if ($xpath === null) {
+            return $out;
+        }
 
         $jsonLdDescs = [];
-        foreach ($xpath->query('//script[@type="application/ld+json"]') as $sc) {
+        foreach ($xpath->query('//script[@type="application/ld+json"]') ?: [] as $sc) {
             $decoded = json_decode((string) $sc->textContent, true);
             if (!is_array($decoded) || empty($decoded['@graph'])) {
                 continue;
@@ -1383,7 +1391,7 @@ final class ProductStore implements ContentStoreInterface
                         $url = (string) ($li['item']['url'] ?? '');
                         if ($lang === 'en' && preg_match('/#svc-([a-z0-9-]+)$/', $url, $um)) {
                             $jsonLdDescs[$um[1]] = (string) ($li['item']['description'] ?? '');
-                        } elseif (preg_match('/\/products\/([a-z0-9-]+)\.html$/', $url, $um)) {
+                        } elseif (preg_match('/\/products\/([a-z0-9-]+)(?:\.html)?$/', $url, $um)) {
                             $jsonLdDescs[$um[1]] = (string) ($li['item']['description'] ?? '');
                         }
                     }
@@ -1391,7 +1399,7 @@ final class ProductStore implements ContentStoreInterface
             }
         }
 
-        foreach ($xpath->query('//article[contains(@class,"svc-item")]') as $article) {
+        foreach ($xpath->query('//article[contains(@class,"svc-item")]') ?: [] as $article) {
             if (!$article instanceof DOMElement) {
                 continue;
             }
@@ -1402,7 +1410,7 @@ final class ProductStore implements ContentStoreInterface
             $titleEl = $xpath->query('.//*[contains(@class,"svc-body")]//h3', $article)->item(0);
             $summaryEl = $xpath->query('.//*[contains(@class,"svc-body")]/p', $article)->item(0);
             $specs = [];
-            foreach ($xpath->query('.//*[contains(@class,"svc-specs")]/li', $article) as $li) {
+            foreach ($xpath->query('.//*[contains(@class,"svc-specs")]/li', $article) ?: [] as $li) {
                 $strongEl = $xpath->query('.//strong', $li)->item(0);
                 if ($strongEl) {
                     $label = rtrim(trim((string) $strongEl->textContent), ':');
@@ -1435,6 +1443,9 @@ final class ProductStore implements ContentStoreInterface
     private function parseProductDetailHtml(string $slug, string $raw): array
     {
         $xpath = $this->createXPath($raw);
+        if ($xpath === null) {
+            return [];
+        }
 
         $meta = static function (string $attrName, string $attrVal) use ($xpath): string {
             $node = $xpath->query("//head/meta[@{$attrName}=\"{$attrVal}\"]")->item(0);
@@ -1447,7 +1458,7 @@ final class ProductStore implements ContentStoreInterface
         // Service JSON-LD
         $serviceType = '';
         $serviceDesc = '';
-        foreach ($xpath->query('//script[@type="application/ld+json"]') as $sc) {
+        foreach ($xpath->query('//script[@type="application/ld+json"]') ?: [] as $sc) {
             $decoded = json_decode((string) $sc->textContent, true);
             if (is_array($decoded) && !empty($decoded['@graph'])) {
                 foreach ($decoded['@graph'] as $node) {
@@ -1504,7 +1515,7 @@ final class ProductStore implements ContentStoreInterface
             $ah = $xpath->query('.//h2[@id="audience-title"]', $audienceSec)->item(0);
             $audienceKicker = $ak ? trim((string) $ak->textContent) : '';
             $audienceHeading = self::domInnerToMarked($ah);
-            foreach ($xpath->query('.//article[contains(@class,"audience-item")]', $audienceSec) as $item) {
+            foreach ($xpath->query('.//article[contains(@class,"audience-item")]', $audienceSec) ?: [] as $item) {
                 $it = $xpath->query('./h3', $item)->item(0);
                 $ip = $xpath->query('./p', $item)->item(0);
                 $suitableSpaces[] = [
@@ -1523,7 +1534,7 @@ final class ProductStore implements ContentStoreInterface
             $ph = $xpath->query('.//h2[@id="desc-title"]', $descSec)->item(0);
             $proseKicker = $pk ? trim((string) $pk->textContent) : '';
             $proseHeading = self::domInnerToMarked($ph);
-            foreach ($xpath->query('.//div[contains(@class,"prose-slot")]/div[contains(@class,"open-slot")]', $descSec) as $slot) {
+            foreach ($xpath->query('.//div[contains(@class,"prose-slot")]/div[contains(@class,"open-slot")]', $descSec) ?: [] as $slot) {
                 $st = $xpath->query('.//*[contains(@class,"open-slot-title")]', $slot)->item(0);
                 $sp = $xpath->query('.//p', $slot)->item(0);
                 $proseBlocks[] = [
@@ -1542,7 +1553,7 @@ final class ProductStore implements ContentStoreInterface
             $sh = $xpath->query('.//h2[@id="specs-title"]', $specsSec)->item(0);
             $specsKicker = $sk ? trim((string) $sk->textContent) : '';
             $specsHeading = self::domInnerToMarked($sh);
-            foreach ($xpath->query('.//div[contains(@class,"specs-row")]', $specsSec) as $row) {
+            foreach ($xpath->query('.//div[contains(@class,"specs-row")]', $specsSec) ?: [] as $row) {
                 $dt = $xpath->query('./dt', $row)->item(0);
                 $dd = $xpath->query('./dd', $row)->item(0);
                 $specs[] = [
@@ -1561,7 +1572,7 @@ final class ProductStore implements ContentStoreInterface
             $sch = $xpath->query('.//h2[@id="scope-title"]', $scopeSec)->item(0);
             $scopeKicker = $sck ? trim((string) $sck->textContent) : '';
             $scopeHeading = self::domInnerToMarked($sch);
-            foreach ($xpath->query('.//article[contains(@class,"scope-card")]', $scopeSec) as $card) {
+            foreach ($xpath->query('.//article[contains(@class,"scope-card")]', $scopeSec) ?: [] as $card) {
                 $ct = $xpath->query('./h3', $card)->item(0);
                 $cp = $xpath->query('.//p', $card)->item(0);
                 $scopeItems[] = [
@@ -1580,7 +1591,7 @@ final class ProductStore implements ContentStoreInterface
             $fh = $xpath->query('.//h2[@id="faq-title"]', $faqSec)->item(0);
             $faqKicker = $fk ? trim((string) $fk->textContent) : '';
             $faqHeading = self::domInnerToMarked($fh);
-            foreach ($xpath->query('.//details[contains(@class,"faq-item")]', $faqSec) as $det) {
+            foreach ($xpath->query('.//details[contains(@class,"faq-item")]', $faqSec) ?: [] as $det) {
                 $q = $xpath->query('./summary', $det)->item(0);
                 $a = $xpath->query('./div[contains(@class,"faq-body")]', $det)->item(0);
                 $faqs[] = [
@@ -1616,11 +1627,11 @@ final class ProductStore implements ContentStoreInterface
                 $relatedMode = 'manual';
                 $relatedSlugs = array_values(array_filter(array_map('trim', explode(',', $rGrid->getAttribute('data-related-list')))));
             }
-            foreach ($xpath->query('.//a[contains(@class,"related-card")]', $relatedSec) as $rc) {
+            foreach ($xpath->query('.//a[contains(@class,"related-card")]', $relatedSec) ?: [] as $rc) {
                 if (!$rc instanceof DOMElement) {
                     continue;
                 }
-                if (preg_match('/([a-z0-9-]+)\.html$/', $rc->getAttribute('href'), $rm)) {
+                if (preg_match('/([a-z0-9-]+)(?:\.html)?$/', $rc->getAttribute('href'), $rm)) {
                     $rs = $rm[1];
                     if ($relatedMode !== 'manual') {
                         $relatedSlugs[] = $rs;
@@ -1636,7 +1647,7 @@ final class ProductStore implements ContentStoreInterface
         // Noscript footer
         $noscriptText = '';
         $guideLabel = 'مقالات';
-        $guideHref = '../articles.html';
+        $guideHref = '../articles';
         $nsP = $xpath->query('//noscript/footer/p')->item(0);
         if ($nsP) {
             $noscriptText = trim((string) $nsP->textContent);
@@ -1674,7 +1685,7 @@ final class ProductStore implements ContentStoreInterface
             'short_intro_fa' => $shortIntroText,
             'hero_primary_cta_label' => $ctaPrimary ? trim((string) $ctaPrimary->textContent) : 'درخواست مشاوره و قیمت',
             'hero_secondary_cta_label' => $ctaSecondary ? trim((string) $ctaSecondary->textContent) : 'بازگشت به لیست محصولات',
-            'hero_secondary_cta_href' => $ctaSecondary instanceof DOMElement ? $ctaSecondary->getAttribute('href') : '../products.html',
+            'hero_secondary_cta_href' => $ctaSecondary instanceof DOMElement ? $ctaSecondary->getAttribute('href') : '../products',
             'layout_variant' => $layoutVariant,
             'svg_viewbox' => $svgViewbox,
             'svg_inner' => $svgInner,
@@ -1709,8 +1720,11 @@ final class ProductStore implements ContentStoreInterface
         ];
     }
 
-    private function createXPath(string $html): DOMXPath
+    private function createXPath(string $html): ?DOMXPath
     {
+        if (!class_exists(DOMDocument::class) || !function_exists('libxml_use_internal_errors')) {
+            return null;
+        }
         $prev = libxml_use_internal_errors(true);
         $dom = new DOMDocument('1.0', 'UTF-8');
         $dom->loadHTML('<?xml encoding="utf-8" ?>' . $html, LIBXML_NOWARNING | LIBXML_NOERROR);

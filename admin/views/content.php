@@ -76,6 +76,9 @@ $articlesUrl = Router::url($config, 'articles');
   </div>
 
   <?php if ($activeTab === 'overview'): ?>
+    <div class="helper-banner" role="note">
+      <span><strong>نحوهٔ ویرایش صفحات:</strong> روی دکمهٔ «ویرایش محتوا» کنار هر صفحه بزنید، متن‌ها را تغییر دهید و ذخیره کنید؛ سپس دکمهٔ «انتشار این صفحه» یا «انتشار همگانی» را بزنید تا تغییرات روی سایت زنده دیده شوند.</span>
+    </div>
     <section class="stack-md">
       <h2 class="card-title">صفحات اصلی سایت (HTML)</h2>
       <div class="content-cards-grid">
@@ -350,7 +353,7 @@ $articlesUrl = Router::url($config, 'articles');
       </select>
 
       <?php if (!$isDetailLocked): ?>
-        <form method="post" action="<?= View::e($contentUrl) ?>" class="inline-form">
+        <form method="post" action="<?= View::e($contentUrl) ?>" class="inline-form" data-publish-open="1" data-flush-forms="#content-slots-form,#page-seo-form">
           <?= Csrf::field() ?>
           <input type="hidden" name="action" value="publish_page">
           <input type="hidden" name="page" value="<?= View::e($pagePath) ?>">
@@ -719,7 +722,14 @@ $articlesUrl = Router::url($config, 'articles');
         </div>
         <div class="card-body">
           <div class="serp-preview-box" dir="<?= $pagePath === 'en/index.html' ? 'ltr' : 'rtl' ?>">
-            <div class="serp-url mono"><?= View::e(rtrim($baseUrl, '/') . '/' . ($pagePath === 'index.html' ? '' : $pagePath)) ?></div>
+            <?php
+            $serpSuffix = match (true) {
+                $pagePath === 'index.html' => '',
+                $pagePath === 'en/index.html' => 'en/',
+                default => (string) preg_replace('/\.html$/', '', $pagePath),
+            };
+            ?>
+            <div class="serp-url mono"><?= View::e(rtrim($baseUrl, '/') . '/' . $serpSuffix) ?></div>
             <div class="serp-title" id="serp-live-title"><?= View::e($mTitle) ?></div>
             <div class="serp-desc" id="serp-live-desc"><?= View::e($mDesc) ?></div>
           </div>
@@ -840,7 +850,7 @@ $articlesUrl = Router::url($config, 'articles');
         <div class="card-head">
           <h2 class="card-title">بررسی ایمنی Round-Trip و پیش‌نمایش Diff</h2>
           <?php if (!$isDetailLocked): ?>
-            <form method="post" action="<?= View::e($contentUrl) ?>" class="inline-form">
+            <form method="post" action="<?= View::e($contentUrl) ?>" class="inline-form" data-publish-open="1">
               <?= Csrf::field() ?>
               <input type="hidden" name="action" value="publish_page">
               <input type="hidden" name="page" value="<?= View::e($pagePath) ?>">

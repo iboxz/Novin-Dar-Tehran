@@ -158,6 +158,25 @@ final class Validator
         return rtrim(trim($url), '/');
     }
 
+    public static function detectRequestBaseUrl(): string
+    {
+        $host = trim((string) ($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? ''));
+        if ($host === '' || str_contains(strtolower($host), 'your-domain.com')) {
+            return '';
+        }
+        // Strip unsafe characters while preserving host:port
+        $host = preg_replace('/[^a-zA-Z0-9.\-:\[\]]/', '', $host) ?? '';
+        if ($host === '') {
+            return '';
+        }
+        $isHttps = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')
+            || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)
+            || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower((string) $_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
+        $scheme = $isHttps ? 'https' : 'http';
+        $candidate = $scheme . '://' . $host;
+        return self::validateBaseUrl($candidate) === null ? $candidate : '';
+    }
+
     public static function validateTimezone(string $tz): ?string
     {
         $trimmed = trim($tz);

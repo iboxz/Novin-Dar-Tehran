@@ -84,35 +84,122 @@ final class ProductsController
         $uname = (string) ($user['username'] ?? 'admin');
 
         switch ($action) {
+            case '':
             case 'save':
             case 'save-and-publish': {
                 $id = isset($_POST['id']) && (int) $_POST['id'] > 0 ? (int) $_POST['id'] : null;
                 $payload = $this->extractProductPostPayload($_POST);
                 $publishAfter = ($action === 'save-and-publish');
+                $isAjaxPublish = $publishAfter && !empty($_POST['ajax_publish']);
+                $respondSavePublish = function (bool $ok, ?int $targetId, ?string $publishedUrl = null) use ($isAjaxPublish): never {
+                    $redirectUrl = ($targetId !== null && $targetId > 0)
+                        ? Router::url($this->app->config, 'products', ['action' => 'edit', 'id' => $targetId])
+                        : Router::url($this->app->config, 'products', ['action' => 'new']);
+                    if ($isAjaxPublish) {
+                        header('Content-Type: application/json; charset=utf-8');
+                        echo json_encode([
+                            'ok' => $ok,
+                            'published_url' => $publishedUrl,
+                            'redirect_url' => $redirectUrl,
+                        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{"ok":false}';
+                        exit;
+                    }
+                    $this->app->router->redirect($redirectUrl);
+                };
+
+                if ($publishAfter) {
+                    $payload['status'] = ProductStore::STATUS_PUBLISHED;
+                }
 
                 $res = $this->app->products->saveProduct($payload, $uid, $uname, $id, false);
                 if (!$res['ok']) {
+                    $_SESSION['_ndt_old_product_' . ($id ?? 0)] = $payload;
                     Flash::add('error', implode(' | ', $res['errors'] ?? ['خطا در ذخیرهٔ محصول.']));
-                    $this->redirectToEdit($id);
+                    $respondSavePublish(false, $id);
                 }
                 $savedId = (int) $res['id'];
+                unset($_SESSION['_ndt_old_product_' . ($id ?? 0)], $_SESSION['_ndt_old_product_' . $savedId]);
+                $_SESSION['_ndt_save_confirmed'] = true;
 
                 if ($publishAfter) {
-                    $this->app->products->setStatus($savedId, ProductStore::STATUS_PUBLISHED, $uid, $uname);
-                    $pub = $this->app->generator->publish(null, $uid, $uname, []);
+                    $pub = $this->app->publisher->publish(['products'], ['__auto_overwrite' => '1'], $uid, $uname);
                     if (empty($pub['ok'])) {
-                        Flash::add('warning', 'پیش‌نویس ذخیره شد اما انتشار با هشدار/توقف مواجه شد: ' . implode(' ', $pub['errors'] ?? []));
-                        $this->app->router->redirect(Router::url($this->app->config, 'products', ['tab' => 'publish']));
+                        Flash::add('warning', 'پیش‌نویس ذخیره شد اما انتشار عمومی با هشدار/توقف مواجه شد: ' . implode(' | ', (array) ($pub['errors'] ?? [])));
+                        $respondSavePublish(false, $savedId);
                     }
                     Flash::add('success', 'محصول ذخیره و در کل سایت و نقشهٔ سایت با موفقیت منتشر شد.');
                     if (!empty($pub['warning'])) {
                         Flash::add('warning', (string) $pub['warning']);
                     }
-                    $this->redirectToEdit($savedId);
+                    $savedRow = $this->app->products->findById($savedId);
+                    $savedSlug = trim((string) ($savedRow['slug'] ?? ($payload['slug'] ?? '')));
+                    $liveTarget = $savedSlug !== '' ? ('products/' . $savedSlug . '.html') : 'products.html';
+                    $respondSavePublish(true, $savedId, Router::publicPageUrl($this->app->config, $liveTarget));
                 }
 
-                Flash::add('success', 'پیش‌نویس محصول با موفقیت در پایگاه داده ذخیره شد. برای اعمال عمومی روی «انتشار یکپارچه» بزنید.');
+                Flash::add('success', 'پیش‌نویس محصول با موفقیت در پایگاه داده ذخیره شد. برای اعمال عمومی روی «انتشار آنی روی سایت» یا «ذخیره و انتشار» بزنید.');
                 $this->redirectToEdit($savedId);
+            }
+
+            case 'preview-live': {
+                $id = isset($_POST['id']) && (int) $_POST['id'] > 0 ? (int) $_POST['id'] : null;
+                $payload = $this->extractProductPostPayload($_POST);
+                $existing = $id !== null ? $this->app->products->findById($id) : null;
+                $baseData = is_array($existing['data'] ?? null) ? $existing['data'] : [];
+                $d = array_merge($baseData, $payload['data']);
+                if (isset($baseData['rendering']) && is_array($baseData['rendering'])) {
+                    $d['rendering'] = array_merge($baseData['rendering'], is_array($payload['data']['rendering'] ?? null) ? $payload['data']['rendering'] : []);
+                }
+                if (isset($baseData['en']) && is_array($baseData['en'])) {
+                    $d['en'] = array_merge($baseData['en'], is_array($payload['data']['en'] ?? null) ? $payload['data']['en'] : []);
+                }
+                if (trim((string) ($d['title_fa'] ?? '')) === '') {
+                    $d['title_fa'] = 'پیش‌نمایش محصول';
+                }
+                if (trim((string) ($d['hero_title_fa'] ?? '')) === '') {
+                    $d['hero_title_fa'] = (string) $d['title_fa'];
+                }
+                $slug = trim((string) ($payload['slug'] ?? ''));
+                if ($slug === '') {
+                    $slug = trim((string) ($existing['slug'] ?? '')) ?: (ArticleStore::transliterateSlug((string) $d['title_fa']) ?: 'preview-product');
+                }
+
+                $previewProduct = array_merge($existing ?? [], [
+                    'id' => $id ?? 0,
+                    'slug' => $slug,
+                    'status' => (string) ($payload['status'] ?? ProductStore::STATUS_DRAFT),
+                    'title' => (string) $d['title_fa'],
+                    'has_3d' => !empty($existing['has_3d']) || !empty($d['rendering']['has_3d']),
+                    'data' => $d,
+                    'draft_data' => $d,
+                ]);
+
+                $all = $this->app->products->all('product');
+                $previewList = [];
+                $seen = false;
+                foreach ($all as $item) {
+                    if ($id !== null && (int) $item['id'] === $id) {
+                        $previewList[] = $previewProduct;
+                        $seen = true;
+                    } elseif (($item['status'] ?? '') === ProductStore::STATUS_PUBLISHED) {
+                        $previewList[] = $item;
+                    }
+                }
+                if (!$seen) {
+                    $previewList[] = $previewProduct;
+                }
+
+                $baseUrl = $this->app->generator->effectiveBaseUrl();
+                $editUrl = $id !== null
+                    ? Router::url($this->app->config, 'products', ['action' => 'edit', 'id' => $id])
+                    : Router::url($this->app->config, 'products', ['action' => 'new']);
+
+                header('Content-Type: text/html; charset=utf-8');
+                header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+                header('Pragma: no-cache');
+                header('X-Robots-Tag: noindex, nofollow');
+                echo $this->app->generator->renderProductHtml($previewProduct, $previewList, $baseUrl, true, $editUrl);
+                exit;
             }
 
             case 'autosave': {
@@ -203,7 +290,7 @@ final class ProductsController
             case 'delete': {
                 $id = (int) ($_POST['id'] ?? 0);
                 $confirmTitle = trim((string) ($_POST['confirm_title'] ?? ''));
-                $redirectTarget = trim((string) ($_POST['redirect_target'] ?? '/products.html'));
+                $redirectTarget = trim((string) ($_POST['redirect_target'] ?? '/products'));
                 $pruneImages = !empty($_POST['prune_orphans']);
 
                 $product = $this->app->products->findById($id);
@@ -219,7 +306,7 @@ final class ProductsController
                 }
 
                 if ($redirectTarget === '' || !str_starts_with($redirectTarget, '/')) {
-                    $redirectTarget = '/products.html';
+                    $redirectTarget = '/products';
                 }
 
                 // Collect candidate images before removing product row
@@ -278,21 +365,37 @@ final class ProductsController
             }
 
             case 'publish': {
+                $isAjaxPublish = !empty($_POST['ajax_publish']);
                 $conflictChoices = is_array($_POST['conflict'] ?? null) ? $_POST['conflict'] : [];
-                $res = $this->app->generator->publish(null, $uid, $uname, $conflictChoices);
-                if (!empty($res['ok'])) {
+                $scopeRaw = (string) ($_POST['scope'] ?? 'products');
+                $scopes = $scopeRaw === 'all' ? \NdtAdmin\Core\Publisher::ALL_SCOPES : ['products'];
+                $res = $this->app->publisher->publish($scopes, $conflictChoices, $uid, $uname);
+                $ok = !empty($res['ok']);
+                if ($ok) {
                     Flash::add(
                         'success',
-                        'انتشار یکپارچه انجام شد (' . JalaliDate::toPersianDigits((int) $res['published_count']) . ' محصول، '
-                        . JalaliDate::toPersianDigits(count((array) ($res['written'] ?? []))) . ' فایل به‌روزرسانی‌شده).'
+                        'انتشار بخش محصولات با موفقیت انجام شد ('
+                        . JalaliDate::toPersianDigits(count((array) ($res['written'] ?? []))) . ' فایل به‌روزرسانی شد).'
                     );
                     if (!empty($res['warning'])) {
                         Flash::add('warning', (string) $res['warning']);
                     }
                 } else {
-                    Flash::add('error', implode(' | ', (array) ($res['errors'] ?? ['خطا در انتشار یکپارچه.'])));
+                    Flash::add('error', implode(' | ', (array) ($res['errors'] ?? ['خطا در انتشار محصولات.'])));
                 }
-                $this->app->router->redirect(Router::url($this->app->config, 'publish', ['scope' => 'products']));
+                $redirectUrl = (($_POST['return_to'] ?? '') === 'list')
+                    ? Router::url($this->app->config, 'products')
+                    : Router::url($this->app->config, 'publish', ['scopes' => ['products']]);
+                if ($isAjaxPublish) {
+                    header('Content-Type: application/json; charset=utf-8');
+                    echo json_encode([
+                        'ok' => $ok,
+                        'published_url' => $ok ? Router::publicPageUrl($this->app->config, 'products.html') : null,
+                        'redirect_url' => $redirectUrl,
+                    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{"ok":false}';
+                    exit;
+                }
+                $this->app->router->redirect($redirectUrl);
             }
 
             case 'rollback': {
@@ -303,7 +406,7 @@ final class ProductsController
                 } else {
                     Flash::add('error', (string) ($res['error'] ?? 'بازگردانی اسنپ‌شات ناموفق بود.'));
                 }
-                $this->app->router->redirect(Router::url($this->app->config, 'publish', ['scope' => 'products']));
+                $this->app->router->redirect(Router::url($this->app->config, 'publish', ['scopes' => ['products']]));
             }
 
             default:
@@ -319,7 +422,7 @@ final class ProductsController
             $this->app->router->redirect(Router::url($this->app->config, 'media'));
         }
         if ($tab === 'publish') {
-            $this->app->router->redirect(Router::url($this->app->config, 'publish', ['scope' => 'products']));
+            $this->app->router->redirect(Router::url($this->app->config, 'publish', ['scopes' => ['products']]));
         }
 
         $products = $this->app->products->all('product');
@@ -395,7 +498,7 @@ final class ProductsController
                     'layout_variant' => 'specs',
                     'hero_primary_cta_label' => 'درخواست مشاوره و قیمت',
                     'hero_secondary_cta_label' => 'بازگشت به لیست محصولات',
-                    'hero_secondary_cta_href' => '../products.html',
+                    'hero_secondary_cta_href' => '../products',
                     'home_summary_fa' => '',
                     'catalog_use_fa' => '',
                     'catalog_meta_label_fa' => '',
@@ -473,6 +576,24 @@ final class ProductsController
             $product['data'] = [];
         }
 
+        $oldKey = '_ndt_old_product_' . ($isNew ? 0 : (int) $product['id']);
+        if (!empty($_SESSION[$oldKey]) && is_array($_SESSION[$oldKey])) {
+            $oldPayload = $_SESSION[$oldKey];
+            unset($_SESSION[$oldKey]);
+            if (isset($oldPayload['slug']) && ($isNew || empty($product['published_at']))) {
+                $product['slug'] = (string) $oldPayload['slug'];
+            }
+            if (isset($oldPayload['status'])) {
+                $product['status'] = (string) $oldPayload['status'];
+            }
+            if (is_array($oldPayload['data'] ?? null)) {
+                $product['data'] = array_merge($product['data'], $oldPayload['data']);
+            }
+        }
+
+        $saveConfirmed = !empty($_SESSION['_ndt_save_confirmed']);
+        unset($_SESSION['_ndt_save_confirmed']);
+
         $timezone = $this->app->db->getSetting('timezone', 'Asia/Tehran') ?: 'Asia/Tehran';
         $editTitle = (string) (($product['data']['title_fa'] ?? '') !== '' ? $product['data']['title_fa'] : ($product['title'] ?? $product['slug']));
 
@@ -485,6 +606,7 @@ final class ProductsController
             'timezone' => $timezone,
             'isNew' => $isNew,
             'product' => $product,
+            'saveConfirmed' => $saveConfirmed,
             'allProducts' => $allProducts,
             'categories' => $categories,
             'mediaItems' => $mediaItems,
@@ -522,7 +644,11 @@ final class ProductsController
         }
 
         $baseUrl = $this->app->generator->effectiveBaseUrl();
-        $editUrl = 'index.php?p=products&action=edit&id=' . $id;
+        $editUrl = Router::url($this->app->config, 'products', ['action' => 'edit', 'id' => $id]);
+        header('Content-Type: text/html; charset=utf-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
+        header('X-Robots-Tag: noindex, nofollow');
         echo $this->app->generator->renderProductHtml($product, $previewList, $baseUrl, true, $editUrl);
         exit;
     }

@@ -213,54 +213,52 @@ use NdtAdmin\Core\View;
   $selfTestTotal = count($selfTests);
   $selfTestAllOk = $selfTestTotal > 0 && $selfTestPassed === $selfTestTotal;
   ?>
-  <section class="card">
-    <div class="card-head">
-      <h2 class="card-title">خودآزمون مسیرها و زیرساخت (فقط خواندنی)</h2>
-      <span class="badge <?= $selfTestAllOk ? 'badge--ok' : 'badge--err' ?>">
-        <?= View::faNum($selfTestPassed) ?> از <?= View::faNum($selfTestTotal) ?> مورد موفق
-      </span>
-    </div>
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>بخش</th>
-            <th>مورد بررسی</th>
-            <th>جزئیات</th>
-            <th>نتیجه</th>
-          </tr>
-        </thead>
-        <tbody>
-          <?php foreach ($selfTests as $stItem): ?>
+  <details class="adv-accordion"<?= !$selfTestAllOk ? ' open' : '' ?>>
+    <summary>خودآزمون مسیرها و زیرساخت (<?= View::faNum($selfTestPassed) ?> از <?= View::faNum($selfTestTotal) ?> مورد موفق)</summary>
+    <div class="adv-accordion-body">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
             <tr>
-              <td><?= View::e((string) ($stItem['group'] ?? '')) ?></td>
-              <td class="mono"><strong><?= View::e((string) ($stItem['name'] ?? '')) ?></strong></td>
-              <td><?= View::e((string) ($stItem['detail'] ?? '')) ?></td>
-              <td>
-                <span class="badge <?= !empty($stItem['ok']) ? 'badge--ok' : 'badge--err' ?>">
-                  <?= !empty($stItem['ok']) ? 'سالم' : 'خطا' ?>
-                </span>
-              </td>
+              <th>بخش</th>
+              <th>مورد بررسی</th>
+              <th>جزئیات</th>
+              <th>نتیجه</th>
             </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            <?php foreach ($selfTests as $stItem): ?>
+              <tr>
+                <td><?= View::e((string) ($stItem['group'] ?? '')) ?></td>
+                <td class="mono"><strong><?= View::e((string) ($stItem['name'] ?? '')) ?></strong></td>
+                <td><?= View::e((string) ($stItem['detail'] ?? '')) ?></td>
+                <td>
+                  <span class="badge <?= !empty($stItem['ok']) ? 'badge--ok' : 'badge--err' ?>">
+                    <?= !empty($stItem['ok']) ? 'سالم' : 'خطا' ?>
+                  </span>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
     </div>
-  </section>
+  </details>
 
   <?php
   $logInfo = is_array($logInfo ?? null) ? $logInfo : ['path' => '', 'exists' => false, 'readable' => false, 'lines' => []];
   $logLines = is_array($logInfo['lines'] ?? null) ? $logInfo['lines'] : [];
   $logPath = (string) ($logInfo['path'] ?? '');
   ?>
-  <section class="card">
-    <div class="card-head">
-      <h2 class="card-title">فایل لاگ پنل (۵۰ خط آخر)</h2>
-      <?php if ($logPath !== ''): ?>
-        <button type="button" class="btn btn--sm btn--secondary" data-copy-text="<?= View::e($logPath) ?>">کپی مسیر لاگ</button>
-      <?php endif; ?>
-    </div>
-    <div class="card-body form-grid">
+  <details class="adv-accordion">
+    <summary>فایل لاگ پنل (۵۰ خط آخر) و اطلاعات محیط اجرا</summary>
+    <div class="adv-accordion-body stack-md">
+      <div class="row-actions row-actions--between">
+        <h2 class="card-title">فایل لاگ پنل</h2>
+        <?php if ($logPath !== ''): ?>
+          <button type="button" class="btn btn--sm btn--secondary" data-copy-text="<?= View::e($logPath) ?>">کپی مسیر لاگ</button>
+        <?php endif; ?>
+      </div>
       <div>
         <span class="field-hint">مسیر دقیق فایل لاگ امروز:</span>
         <div class="mono mt-xs break-all"><?= View::e($logPath) ?></div>
@@ -275,14 +273,7 @@ use NdtAdmin\Core\View;
       <?php else: ?>
         <pre class="code-box" dir="ltr"><?= View::e(implode("\n", $logLines)) ?></pre>
       <?php endif; ?>
-    </div>
-  </section>
 
-  <section class="card">
-    <div class="card-head">
-      <h2 class="card-title">اطلاعات محیط اجرا</h2>
-    </div>
-    <div class="card-body">
       <table class="data-table">
         <tbody>
           <tr>
@@ -304,5 +295,5 @@ use NdtAdmin\Core\View;
         </tbody>
       </table>
     </div>
-  </section>
+  </details>
 <?php endif; ?>

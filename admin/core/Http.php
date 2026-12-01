@@ -60,6 +60,27 @@ final class Router
         return $config->adminBaseUrl . '/index.php?' . http_build_query($query);
     }
 
+    public static function publicPageUrl(Config $config, string $relPath = 'index.html'): string
+    {
+        $base = rtrim($config->siteBaseUrlPath, '/');
+        $clean = ltrim(str_replace('\\', '/', trim($relPath)), '/');
+        $clean = (string) preg_replace('/[?#].*$/', '', $clean);
+
+        if ($clean === '' || $clean === 'index.html') {
+            $path = ($base !== '' ? $base : '') . '/';
+        } elseif ($clean === 'en/index.html' || $clean === 'en' || $clean === 'en/') {
+            $path = $base . '/en/';
+        } elseif (str_ends_with($clean, '.html')) {
+            $path = $base . '/' . substr($clean, 0, -5);
+        } elseif (preg_match('/^(products|articles)\/[a-z0-9-]+$/i', $clean)) {
+            $path = $base . '/' . $clean;
+        } else {
+            $path = ($base !== '' ? $base : '') . '/';
+        }
+
+        return $path . '?_pub=' . time();
+    }
+
     public function dispatch(): void
     {
         $route = trim((string) ($_GET['p'] ?? ''));

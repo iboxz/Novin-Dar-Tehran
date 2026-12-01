@@ -49,6 +49,10 @@ $scoreBadgeClass = $score >= 85 ? 'badge--ok' : ($score >= 60 ? 'badge--warn' : 
   </div>
 </div>
 
+<div class="helper-banner" role="note">
+  <span><strong>بررسی سلامت سایت:</strong> این صفحه لینک‌های شکسته، تصاویر حجیم و تنظیمات سئو را بررسی می‌کند تا پیش از انتشار مطمئن باشید سایت بدون خطاست.</span>
+</div>
+
 <?php if ($stubSkipped): ?>
   <div class="alert alert--info">
     فایل <code>index.html</code> در محیط توسعه استاب Vite است و از ممیزی HTML کنار گذاشته شد؛ در هاست اصلی cPanel صفحهٔ اصلی نیز به‌طور کامل ممیزی می‌شود.
@@ -289,13 +293,13 @@ $scoreBadgeClass = $score >= 85 ? 'badge--ok' : ($score >= 60 ? 'badge--warn' : 
         <input type="hidden" name="action" value="add_redirect">
 
         <div class="field">
-          <label for="redir-source">مسیر مبدأ (مثلاً <code>/old-door.html</code>)</label>
-          <input class="input mono" id="redir-source" name="source_path" type="text" required placeholder="/old-page.html" dir="ltr">
+          <label for="redir-source">مسیر مبدأ (مثلاً <code>/old-door</code>)</label>
+          <input class="input mono" id="redir-source" name="source_path" type="text" required placeholder="/old-page" dir="ltr">
         </div>
 
         <div class="field">
-          <label for="redir-target">مسیر مقصد (مثلاً <code>/products/jack.html</code>)</label>
-          <input class="input mono" id="redir-target" name="target_path" type="text" required placeholder="/products.html" dir="ltr">
+          <label for="redir-target">مسیر مقصد (مثلاً <code>/products/jack</code>)</label>
+          <input class="input mono" id="redir-target" name="target_path" type="text" required placeholder="/products" dir="ltr">
         </div>
 
         <div class="field">

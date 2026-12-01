@@ -285,7 +285,7 @@ final class Registry
                 $title = trim((string) $titleNode->textContent);
             }
 
-            foreach ($xpath->query('//head/meta') as $metaNode) {
+            foreach ($xpath->query('//head/meta') ?: [] as $metaNode) {
                 if (!$metaNode instanceof \DOMElement) {
                     continue;
                 }
@@ -302,7 +302,7 @@ final class Registry
                 }
             }
 
-            foreach ($xpath->query('//head/link') as $linkNode) {
+            foreach ($xpath->query('//head/link') ?: [] as $linkNode) {
                 if (!$linkNode instanceof \DOMElement) {
                     continue;
                 }
@@ -358,13 +358,17 @@ final class Registry
 
     public static function pathToUrlPath(string $relPath): string
     {
-        if ($relPath === 'index.html') {
+        $clean = ltrim(str_replace('\\', '/', $relPath), '/');
+        if ($clean === '' || $clean === 'index.html') {
             return '/';
         }
-        if (str_ends_with($relPath, '/index.html')) {
-            return '/' . substr($relPath, 0, -strlen('index.html'));
+        if (str_ends_with($clean, '/index.html')) {
+            return '/' . substr($clean, 0, -strlen('index.html'));
         }
-        return '/' . ltrim($relPath, '/');
+        if (str_ends_with($clean, '.html') && $clean !== '404.html') {
+            return '/' . substr($clean, 0, -5);
+        }
+        return '/' . $clean;
     }
 
     private static function extractUrlPath(string $href): string

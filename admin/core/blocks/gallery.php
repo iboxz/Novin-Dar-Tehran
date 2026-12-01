@@ -36,7 +36,8 @@ return [
             if (!is_array($it)) {
                 continue;
             }
-            $src = basename(trim((string) ($it['src'] ?? '')));
+            $rawSrc = (string) preg_replace('/[?#].*$/', '', trim((string) ($it['src'] ?? '')));
+            $src = basename($rawSrc);
             if ($src === '') {
                 continue;
             }
@@ -81,7 +82,8 @@ return [
             if (!is_array($it)) {
                 continue;
             }
-            $src = basename(trim((string) ($it['src'] ?? '')));
+            $rawSrc = (string) preg_replace('/[?#].*$/', '', trim((string) ($it['src'] ?? '')));
+            $src = basename($rawSrc);
             if ($src === '') {
                 continue;
             }
@@ -90,7 +92,7 @@ return [
             $w = max(120, (int) ($it['width'] ?? 1200));
             $h = max(120, (int) ($it['height'] ?? 896));
             $capHtml = $cap !== '' ? ('<figcaption class="article-figcaption">' . View::e($cap) . '</figcaption>') : '';
-            $cards[] = $indent . '  <figure class="article-gallery-item"><div class="article-inline-figure-frame"><img src="../assets/projects-images/' . View::e($src) . '" alt="' . View::e($alt) . '" width="' . $w . '" height="' . $h . '" loading="lazy" decoding="async"></div>' . $capHtml . '</figure>';
+            $cards[] = $indent . '  <figure class="article-gallery-item"><div class="article-inline-figure-frame"><img src="../assets/projects-images/' . View::e(rawurlencode($src)) . '" alt="' . View::e($alt) . '" width="' . $w . '" height="' . $h . '" loading="lazy" decoding="async"></div>' . $capHtml . '</figure>';
         }
         if ($cards === []) {
             return '';

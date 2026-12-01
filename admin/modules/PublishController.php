@@ -111,8 +111,10 @@ final class PublishController
             }
         }
 
+        $isAjaxPublish = !empty($_POST['ajax_publish']);
         $res = $this->app->publisher->publish($scopes, $conflictChoices, $uid, $uname);
-        if (!empty($res['ok'])) {
+        $ok = !empty($res['ok']);
+        if ($ok) {
             $writtenCount = count((array) ($res['written'] ?? []));
             $deletedCount = count((array) ($res['deleted'] ?? []));
             $msg = "انتشار یکپارچه با موفقیت انجام شد ({$writtenCount} فایل به‌روزرسانی و {$deletedCount} فایل حذف شد).";
@@ -125,7 +127,24 @@ final class PublishController
             Flash::add('error', implode(' | ', $errs));
         }
 
-        $this->app->router->redirect(Router::url($this->app->config, 'publish', ['scopes' => $scopes]));
+        $redirectUrl = Router::url($this->app->config, 'publish', ['scopes' => $scopes]);
+        if ($isAjaxPublish) {
+            $targetRel = 'index.html';
+            if ($scopes === ['products']) {
+                $targetRel = 'products.html';
+            } elseif ($scopes === ['articles']) {
+                $targetRel = 'articles.html';
+            }
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode([
+                'ok' => $ok,
+                'published_url' => $ok ? Router::publicPageUrl($this->app->config, $targetRel) : null,
+                'redirect_url' => $redirectUrl,
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{"ok":false}';
+            exit;
+        }
+
+        $this->app->router->redirect($redirectUrl);
     }
 
     // =========================================================================

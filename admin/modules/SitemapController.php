@@ -26,6 +26,9 @@ final class SitemapController
 
         $user = $this->app->auth->currentUser();
         $baseUrl = Validator::normalizeBaseUrl((string) $this->app->db->getSetting('base_url', ''));
+        if ($baseUrl === '' || Validator::validateBaseUrl($baseUrl) !== null) {
+            $baseUrl = Validator::detectRequestBaseUrl();
+        }
         $timezone = $this->app->db->getSetting('timezone', 'Asia/Tehran') ?: 'Asia/Tehran';
         $currentRobots = $this->app->writer->readSiteFile('robots.txt') ?? '';
         $robotsDraft = $currentRobots;

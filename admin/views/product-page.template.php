@@ -22,7 +22,7 @@ $seo = is_array($data['seo'] ?? null) ? $data['seo'] : [];
 $render = is_array($data['rendering'] ?? null) ? $data['rendering'] : [];
 $isPreview = !empty($isPreview);
 $normalizedBase = rtrim($baseUrl !== '' ? $baseUrl : 'https://YOUR-DOMAIN.com', '/');
-$pageUrl = $normalizedBase . '/products/' . $slug . '.html';
+$pageUrl = $normalizedBase . '/products/' . $slug;
 
 $titleFa = trim((string) ($data['title_fa'] ?? '')) !== '' ? (string) $data['title_fa'] : $slug;
 $heroTitleMarked = trim((string) ($data['hero_title_fa'] ?? '')) !== '' ? (string) $data['hero_title_fa'] : $titleFa;
@@ -33,8 +33,8 @@ $ogImgCandidate = trim((string) ($seo['og_image'] ?? ''));
 if ($ogImgCandidate === '') {
     $ogImgCandidate = trim((string) ($data['cover_image'] ?? ''));
 }
-$ogImgFile = $ogImgCandidate !== '' ? basename($ogImgCandidate) : '';
-$ogImgUrl = $ogImgFile !== '' ? ($normalizedBase . '/assets/projects-images/' . $ogImgFile) : ($normalizedBase . '/assets/logo/NDT-logo-white-bg.png');
+$ogImgFile = $ogImgCandidate !== '' ? basename((string) preg_replace('/[?#].*$/', '', $ogImgCandidate)) : '';
+$ogImgUrl = $ogImgFile !== '' ? ($normalizedBase . '/assets/projects-images/' . rawurlencode($ogImgFile)) : ($normalizedBase . '/assets/logo/NDT-logo-white-bg.png');
 $ogW = (int) ($seo['og_image_width'] ?? ($data['cover_width'] ?? 1200));
 $ogH = (int) ($seo['og_image_height'] ?? ($data['cover_height'] ?? 896));
 $ogAlt = trim((string) ($seo['og_image_alt'] ?? '')) !== '' ? (string) $seo['og_image_alt'] : ((string) ($data['cover_alt'] ?? '') !== '' ? (string) $data['cover_alt'] : $titleFa);
@@ -109,7 +109,7 @@ $graph = [
         '@id' => $pageUrl . '#breadcrumb',
         'itemListElement' => [
             ['@type' => 'ListItem', 'position' => 1, 'name' => 'صفحه اصلی', 'item' => $normalizedBase . '/'],
-            ['@type' => 'ListItem', 'position' => 2, 'name' => 'محصولات و خدمات', 'item' => $normalizedBase . '/products.html'],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => 'محصولات و خدمات', 'item' => $normalizedBase . '/products'],
             ['@type' => 'ListItem', 'position' => 3, 'name' => $titleFa, 'item' => $pageUrl],
         ],
     ],
@@ -176,7 +176,7 @@ $coverSrc = trim((string) ($data['cover_image'] ?? ''));
 if ($coverSrc === '' && is_array($imagesFa[0] ?? null)) {
     $coverSrc = trim((string) ($imagesFa[0]['src'] ?? ''));
 }
-$coverSrc = $coverSrc !== '' ? basename($coverSrc) : '';
+$coverSrc = $coverSrc !== '' ? basename((string) preg_replace('/[?#].*$/', '', $coverSrc)) : '';
 $coverAlt = trim((string) ($data['cover_alt'] ?? '')) !== ''
     ? (string) $data['cover_alt']
     : (is_array($imagesFa[0] ?? null) && trim((string) ($imagesFa[0]['alt'] ?? '')) !== '' ? (string) $imagesFa[0]['alt'] : $titleFa);
@@ -252,11 +252,11 @@ $assetPrefix = $isPreview ? '../' : '../';
 <noscript>
   <header>
     <nav aria-label="ناوبری اصلی">
-      <a href="../index.html">صفحه اصلی</a> |
-      <a href="../products.html" aria-current="page">محصولات و خدمات</a> |
-      <a href="../articles.html">مقالات</a> |
-      <a href="../contact.html">ارتباط با ما</a> |
-      <a href="../en/index.html" lang="en" hreflang="en">English</a>
+      <a href="../">صفحه اصلی</a> |
+      <a href="../products" aria-current="page">محصولات و خدمات</a> |
+      <a href="../articles">مقالات</a> |
+      <a href="../contact">ارتباط با ما</a> |
+      <a href="../en/" lang="en" hreflang="en">English</a>
     </nav>
   </header>
 </noscript>
@@ -267,7 +267,7 @@ $assetPrefix = $isPreview ? '../' : '../';
     <div class="wrap">
       <div class="open-slot open-slot--subtle">
         <span class="open-slot-title">حالت پیش‌نمایش امضاشده (منتشر نشده)</span>
-        <p>این صفحه پیش‌نمایش نسخهٔ ذخیره شده در پیش‌نویس است و هنوز روی فایل‌های عمومی سایت منتشر نشده است. برای بازگشت به ویرایشگر یا انتشار، به پنل مدیریت برگردید: <a class="btn btn--secondary" href="/admin/<?= View::e($editHref) ?>">بازگشت به ویرایش محصول</a></p>
+        <p>این صفحه پیش‌نمایش نسخهٔ ذخیره شده در پیش‌نویس است و هنوز روی فایل‌های عمومی سایت منتشر نشده است. برای بازگشت به ویرایشگر یا انتشار، به پنل مدیریت برگردید: <a class="btn btn--secondary" href="<?= View::e($editHref) ?>">بازگشت به ویرایش محصول</a></p>
       </div>
     </div>
   </section>
@@ -276,9 +276,9 @@ $assetPrefix = $isPreview ? '../' : '../';
   <section class="product-hero" aria-labelledby="product-title">
     <div class="wrap">
       <nav class="breadcrumb" aria-label="مسیر صفحه">
-        <a href="../index.html">صفحه اصلی</a>
+        <a href="../">صفحه اصلی</a>
         <span class="breadcrumb-sep" aria-hidden="true">/</span>
-        <a href="../products.html">محصولات و خدمات</a>
+        <a href="../products">محصولات و خدمات</a>
         <span class="breadcrumb-sep" aria-hidden="true">/</span>
         <span aria-current="page"><?= View::e($titleFa) ?></span>
       </nav>
@@ -296,8 +296,8 @@ $assetPrefix = $isPreview ? '../' : '../';
           </div>
 <?php endif; ?>
           <div class="product-hero-actions">
-            <a class="btn btn--primary" href="../contact.html?service=<?= View::e($slug) ?>"><?= View::e((string) ($data['hero_primary_cta_label'] ?? 'درخواست مشاوره و قیمت')) ?></a>
-            <a class="btn btn--secondary" href="<?= View::e((string) ($data['hero_secondary_cta_href'] ?? '../products.html')) ?>"><?= View::e((string) ($data['hero_secondary_cta_label'] ?? 'بازگشت به لیست محصولات')) ?></a>
+            <a class="btn btn--primary" href="../contact?service=<?= View::e($slug) ?>"><?= View::e((string) ($data['hero_primary_cta_label'] ?? 'درخواست مشاوره و قیمت')) ?></a>
+            <a class="btn btn--secondary" href="<?= View::e(preg_replace('/^(.*?)(?:index)?\.html(?=[?#]|$)/', '$1', (string) ($data['hero_secondary_cta_href'] ?? '../products')) ?? '../products') ?>"><?= View::e((string) ($data['hero_secondary_cta_label'] ?? 'بازگشت به لیست محصولات')) ?></a>
           </div>
         </div>
 
@@ -331,7 +331,7 @@ $assetPrefix = $isPreview ? '../' : '../';
           <p class="vh" role="status" aria-live="polite" data-gallery-live></p>
 <?php if ($coverSrc !== ''): ?>
           <noscript>
-            <img src="../assets/projects-images/<?= View::e($coverSrc) ?>" alt="<?= View::e($coverAlt) ?>" width="<?= (string) $coverW ?>" height="<?= (string) $coverH ?>" loading="eager" fetchpriority="high">
+            <img src="../assets/projects-images/<?= View::e(rawurlencode($coverSrc)) ?>" alt="<?= View::e($coverAlt) ?>" width="<?= (string) $coverW ?>" height="<?= (string) $coverH ?>" loading="eager" fetchpriority="high">
           </noscript>
 <?php endif; ?>
         </div>
@@ -349,12 +349,12 @@ $slideCount = count($photoSlides);
             <div class="gallery-track" data-gallery-track>
 <?php foreach ($photoSlides as $idx => $img): ?>
 <?php
-    $slideSrc = basename((string) ($img['src'] ?? ''));
+    $slideSrc = basename((string) preg_replace('/[?#].*$/', '', trim((string) ($img['src'] ?? ''))));
     $slideTitle = trim((string) ($img['title'] ?? '')) !== '' ? (string) $img['title'] : $titleFa;
     $slideAlt = trim((string) ($img['alt'] ?? '')) !== '' ? (string) $img['alt'] : ($coverAlt !== '' ? $coverAlt : $titleFa);
 ?>
               <figure class="gallery-slide gallery-slide--photo<?= $idx === 0 ? ' is-active' : '' ?>" role="group" aria-roledescription="اسلاید" aria-label="<?= View::e(($idx + 1) . ' از ' . $slideCount . ': ' . $slideTitle) ?>">
-                <img src="../assets/projects-images/<?= View::e($slideSrc) ?>" alt="<?= View::e($slideAlt) ?>" loading="<?= $idx === 0 ? 'eager' : 'lazy' ?>"<?= $idx === 0 ? ' fetchpriority="high"' : '' ?> decoding="async">
+                <img src="../assets/projects-images/<?= View::e(rawurlencode($slideSrc)) ?>" alt="<?= View::e($slideAlt) ?>" loading="<?= $idx === 0 ? 'eager' : 'lazy' ?>"<?= $idx === 0 ? ' fetchpriority="high"' : '' ?> decoding="async">
               </figure>
 <?php endforeach; ?>
             </div>
@@ -372,7 +372,7 @@ $slideCount = count($photoSlides);
 <?php endif; ?>
 <?php if ($coverSrc !== ''): ?>
           <noscript>
-            <img src="../assets/projects-images/<?= View::e($coverSrc) ?>" alt="<?= View::e($coverAlt) ?>" width="<?= (string) $coverW ?>" height="<?= (string) $coverH ?>" loading="eager" fetchpriority="high">
+            <img src="../assets/projects-images/<?= View::e(rawurlencode($coverSrc)) ?>" alt="<?= View::e($coverAlt) ?>" width="<?= (string) $coverW ?>" height="<?= (string) $coverH ?>" loading="eager" fetchpriority="high">
           </noscript>
 <?php endif; ?>
         </div>
@@ -454,7 +454,7 @@ $slideCount = count($photoSlides);
         <h2 id="final-cta-title"><?= View::e((string) $data['final_cta_title']) ?></h2>
         <p><?= View::e((string) ($data['final_cta_text'] ?? '')) ?></p>
       </div>
-      <a class="btn btn--primary" href="../contact.html?service=<?= View::e($slug) ?>"><?= View::e((string) ($data['final_cta_button'] ?? 'درخواست مشاوره')) ?></a>
+      <a class="btn btn--primary" href="../contact?service=<?= View::e($slug) ?>"><?= View::e((string) ($data['final_cta_button'] ?? 'درخواست مشاوره')) ?></a>
     </div>
   </section>
 <?php endif; ?>
@@ -542,7 +542,7 @@ $slideCount = count($photoSlides);
     <div class="wrap">
       <div class="related-head">
         <h2 id="related-title"><?= View::e((string) ($data['related_title'] ?? 'سایر محصولات نوین درب تهران')) ?></h2>
-        <a class="btn btn--secondary" href="../products.html">مشاهده همهٔ محصولات</a>
+        <a class="btn btn--secondary" href="../products">مشاهده همهٔ محصولات</a>
       </div>
       <div class="related-grid"<?= $relatedMode === 'manual' ? ' data-related-products="' . View::e($slug) . '" data-related-list="' . View::e(implode(',', array_map(static fn ($r) => (string) $r['slug'], $resolvedRelated))) . '"' : '' ?>>
 <?php foreach ($resolvedRelated as $rel): ?>
@@ -552,7 +552,7 @@ $slideCount = count($photoSlides);
     $rTitle = (string) ($rData['title_fa'] ?? ($rel['title'] ?? $rSlug));
     $rNote = (string) ($relatedNotes[$rSlug] ?? ($rData['products_js_summary'] ?? ($rData['home_summary_fa'] ?? ($rData['catalog_use_fa'] ?? ''))));
 ?>
-        <a class="related-card" href="./<?= View::e($rSlug) ?>.html">
+        <a class="related-card" href="./<?= View::e($rSlug) ?>">
           <span class="related-card-title"><?= View::e($rTitle) ?></span>
           <span class="related-card-note"><?= View::e($rNote) ?></span>
         </a>
@@ -567,10 +567,10 @@ $slideCount = count($photoSlides);
   <footer>
     <p><?= View::e((string) ($render['noscript_footer_text_fa'] ?? ('نوین درب تهران — فروش، نصب، تعمیر و سرویس ' . $titleFa . ' در تهران (شنبه تا پنج‌شنبه، ۸ تا ۱۸).'))) ?></p>
     <nav aria-label="دسترسی سریع فوتر">
-      <a href="../index.html">صفحه اصلی</a> |
-      <a href="../products.html">محصولات و خدمات</a> |
-      <a href="<?= View::e((string) ($render['noscript_footer_guide_href'] ?? '../articles.html')) ?>"><?= View::e((string) ($render['noscript_footer_guide_label'] ?? 'مقالات')) ?></a> |
-      <a href="../contact.html?service=<?= View::e($slug) ?>">درخواست مشاوره</a>
+      <a href="../">صفحه اصلی</a> |
+      <a href="../products">محصولات و خدمات</a> |
+      <a href="<?= View::e(preg_replace('/^(.*?)(?:index)?\.html(?=[?#]|$)/', '$1', (string) ($render['noscript_footer_guide_href'] ?? '../articles')) ?? '../articles') ?>"><?= View::e((string) ($render['noscript_footer_guide_label'] ?? 'مقالات')) ?></a> |
+      <a href="../contact?service=<?= View::e($slug) ?>">درخواست مشاوره</a>
     </nav>
   </footer>
 </noscript>

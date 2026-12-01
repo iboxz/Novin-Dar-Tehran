@@ -35,8 +35,8 @@ const CHROME_CONFIG_FA = {
 
   contact: {
     /* NDT:region:chrome_contact_fa:start */
-    phone: "[PLACEHOLDER_PHONE]",
-    messenger: "[PLACEHOLDER_MESSENGER]",
+    phone: "",
+    messenger: "",
     hoursShort: "شنبه تا پنج‌شنبه، ۸ تا ۱۸",
     areaLabel: "تهران",
     /* NDT:region:chrome_contact_fa:end */
@@ -44,17 +44,17 @@ const CHROME_CONFIG_FA = {
 
   nav: [
     /* NDT:region:chrome_nav_fa:start */
-    { id: "home", title: "صفحه اصلی", href: "index.html" },
-    { id: "services", title: "محصولات و خدمات", href: "products.html" },
-    { id: "articles", title: "مقالات", href: "articles.html" },
-    { id: "contact", title: "ارتباط با ما", href: "contact.html" },
+    { id: "home", title: "صفحه اصلی", href: "./" },
+    { id: "services", title: "محصولات و خدمات", href: "products" },
+    { id: "articles", title: "مقالات", href: "articles" },
+    { id: "contact", title: "ارتباط با ما", href: "contact" },
     /* NDT:region:chrome_nav_fa:end */
   ],
 
   headerCta: {
     /* NDT:region:chrome_header_cta_fa:start */
     label: "تماس بگیرید",
-    href: "contact.html",
+    href: "contact",
     /* NDT:region:chrome_header_cta_fa:end */
   },
 
@@ -67,9 +67,9 @@ const CHROME_CONFIG_FA = {
       description:
         "برای انتخاب، نصب، تعمیر یا سرویس دوره‌ای درب، نیازتان را بگویید تا راهکار دقیق و هزینهٔ شفاف مشخص شود.",
       primaryLabel: "تماس بگیرید",
-      primaryHref: "contact.html",
+      primaryHref: "contact",
       secondaryLabel: "مشاهدهٔ محصولات",
-      secondaryHref: "products.html",
+      secondaryHref: "products",
       /* NDT:region:chrome_footer_cta_fa:end */
     },
     /* NDT:region:chrome_footer_heading_fa:start */
@@ -77,13 +77,13 @@ const CHROME_CONFIG_FA = {
     /* NDT:region:chrome_footer_heading_fa:end */
     services: [
       /* NDT:region:chrome_services_fa:start */
-      { id: "jack", title: "جک‌های پارکینگی", href: "products/jack.html", img: "assets/projects-images/parking-gate-openers.png" },
-      { id: "glass", title: "درب‌های شیشه‌ای اتوماتیک", href: "products/glass.html", img: "assets/projects-images/automatic-glass-doors.png" },
-      { id: "shutter", title: "درب‌های کرکره‌ای", href: "products/shutter.html", img: "assets/projects-images/roller-shutters.jpg" },
-      { id: "barrier", title: "راهبندهای اتوماتیک", href: "products/barrier.html", img: "assets/projects-images/automatic-barriers.jpg" },
-      { id: "balcony", title: "شیشهٔ بالکنی", href: "products/balcony.html", img: "assets/projects-images/glass-balustrade.jpg" },
-      { id: "folding", title: "درب‌های فولدینگ", href: "products/folding.html", img: "assets/projects-images/folding-doors.jpg" },
-      { id: "sectional", title: "درب‌های سکشنال", href: "products/sectional.html", img: "assets/projects-images/sectional-doors.jpg" },
+      { id: "jack", title: "جک‌های پارکینگی", href: "products/jack", img: "assets/projects-images/parking-gate-openers.png" },
+      { id: "glass", title: "درب‌های شیشه‌ای اتوماتیک", href: "products/glass", img: "assets/projects-images/automatic-glass-doors.png" },
+      { id: "shutter", title: "درب‌های کرکره‌ای", href: "products/shutter", img: "assets/projects-images/roller-shutters.jpg" },
+      { id: "barrier", title: "راهبندهای اتوماتیک", href: "products/barrier", img: "assets/projects-images/automatic-barriers.jpg" },
+      { id: "balcony", title: "شیشهٔ بالکنی", href: "products/balcony", img: "assets/projects-images/glass-balustrade.jpg" },
+      { id: "folding", title: "درب‌های فولدینگ", href: "products/folding", img: "assets/projects-images/folding-doors.jpg" },
+      { id: "sectional", title: "درب‌های سکشنال", href: "products/sectional", img: "assets/projects-images/sectional-doors.jpg" },
       /* NDT:region:chrome_services_fa:end */
     ],
     /* NDT:region:chrome_footer_legal_fa:start */
@@ -105,8 +105,8 @@ const CHROME_CONFIG_EN = {
 
   contact: {
     /* NDT:region:chrome_contact_en:start */
-    phone: "[PLACEHOLDER_PHONE]",
-    messenger: "[PLACEHOLDER_MESSENGER]",
+    phone: "",
+    messenger: "",
     hoursShort: "Sat–Thu, 8:00 AM – 6:00 PM",
     areaLabel: "Tehran",
     /* NDT:region:chrome_contact_en:end */
@@ -270,7 +270,9 @@ export const parseHttpsUrl = (value) => {
 };
 
 const normalizePath = (pathname) =>
-  pathname.endsWith("/") ? `${pathname}index.html` : pathname;
+  String(pathname || "/")
+    .replace(/(?:\/index)?\.html$/i, "")
+    .replace(/\/+$/, "") || "/";
 
 const isExternalOrSpecialHref = (href) =>
   !href ||
@@ -278,15 +280,14 @@ const isExternalOrSpecialHref = (href) =>
   /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href);
 
 const isHomePage = () => {
-  const rootIndexPath = new URL("index.html", SITE_ROOT_URL).pathname;
-  const enIndexPath = new URL("en/index.html", SITE_ROOT_URL).pathname;
-  const enDirPath = new URL("en", SITE_ROOT_URL).pathname;
+  const rootPath = normalizePath(new URL("./", SITE_ROOT_URL).pathname);
+  const enPath = normalizePath(new URL("en/", SITE_ROOT_URL).pathname);
   const current = normalizePath(window.location.pathname);
-  return current === rootIndexPath || current === enIndexPath || current === enDirPath;
+  return current === rootPath || current === enPath;
 };
 
 const isContactPage = () => {
-  const contactPath = new URL("contact.html", SITE_ROOT_URL).pathname;
+  const contactPath = normalizePath(new URL("contact", SITE_ROOT_URL).pathname);
   return normalizePath(window.location.pathname) === contactPath;
 };
 
@@ -354,11 +355,11 @@ function getVerifiedContact() {
 
 function renderHeaderMarkup() {
   const { brand, nav, headerCta } = CHROME_CONFIG;
-  const homeHref = IS_EN ? "#home" : resolveHref("index.html");
+  const homeHref = IS_EN ? "#home" : resolveHref("./");
   const ctaHref = resolveHref(headerCta.href);
   const { validPhone } = getVerifiedContact();
   const phoneBtnHref = validPhone ? validPhone.href : ctaHref;
-  const langHref = new URL(IS_EN ? "index.html" : "en/index.html", SITE_ROOT_URL).href;
+  const langHref = new URL(IS_EN ? "./" : "en/", SITE_ROOT_URL).href;
 
   const navItemsHtml = nav
     .map((item) => {
@@ -554,8 +555,8 @@ function renderDoorMenuMarkup() {
 
 function renderMobileDockMarkup() {
   const hasLocalContact = Boolean(qs("#contact, #quote-form"));
-  const ctaHref = hasLocalContact ? "#contact" : resolveHref("contact.html");
-  const productsHref = IS_EN ? "#services" : resolveHref("products.html");
+  const ctaHref = hasLocalContact ? "#contact" : resolveHref("contact");
+  const productsHref = IS_EN ? "#services" : resolveHref("products");
   return `
 <nav class="mobile-dock" aria-label="${escapeHtml(UI_TEXT.mobileDockLabel)}">
   <a class="mobile-dock-cta" href="${escapeHtml(ctaHref)}"${hasLocalContact ? " data-consult" : ""}>${escapeHtml(UI_TEXT.dockConsultLabel)}</a>

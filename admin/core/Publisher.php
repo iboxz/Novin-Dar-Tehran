@@ -412,10 +412,10 @@ final class Publisher
             ];
         }
 
-        // Check Sitemap preview diff when base_url is configured
+        // Check Sitemap preview diff when base_url is configured or auto-detected
         $sitemapPreview = null;
-        $baseUrl = Validator::normalizeBaseUrl((string) $this->db->getSetting('base_url', ''));
-        if ($baseUrl !== '' && Validator::validateBaseUrl($baseUrl) === null) {
+        $baseUrl = $this->generator->effectiveBaseUrl();
+        if ($baseUrl !== '' && !str_contains($baseUrl, 'YOUR-DOMAIN.com') && Validator::validateBaseUrl($baseUrl) === null) {
             $sitemapPreview = $this->sitemap->generate($baseUrl, false);
         }
 
@@ -524,9 +524,9 @@ final class Publisher
             // Refresh Registry & Rebuild Sitemap
             $this->registry->scan();
             $warnings = $plan['warnings'];
-            $baseUrl = Validator::normalizeBaseUrl((string) $this->db->getSetting('base_url', ''));
+            $baseUrl = $this->generator->effectiveBaseUrl();
             $changedUrls = [];
-            if ($baseUrl !== '' && Validator::validateBaseUrl($baseUrl) === null) {
+            if ($baseUrl !== '' && !str_contains($baseUrl, 'YOUR-DOMAIN.com') && Validator::validateBaseUrl($baseUrl) === null) {
                 $sRes = $this->sitemap->generate($baseUrl, true, $actorUserId, $actorUsername);
                 if (empty($sRes['ok'])) {
                     $warnings[] = 'انتشار فایل‌ها انجام شد اما بازسازی sitemap.xml با خطا روبه‌رو شد: ' . implode(' ', $sRes['errors'] ?? []);
@@ -625,8 +625,8 @@ final class Publisher
             $restored = $this->generator->restoreSnapshotFiles($snapshotId);
             $this->generator->syncRegionBaselines();
             $this->registry->scan();
-            $baseUrl = Validator::normalizeBaseUrl((string) $this->db->getSetting('base_url', ''));
-            if ($baseUrl !== '' && Validator::validateBaseUrl($baseUrl) === null) {
+            $baseUrl = $this->generator->effectiveBaseUrl();
+            if ($baseUrl !== '' && !str_contains($baseUrl, 'YOUR-DOMAIN.com') && Validator::validateBaseUrl($baseUrl) === null) {
                 $this->sitemap->generate($baseUrl, true, $actorUserId, $actorUsername);
             }
             $stmt = $this->db->pdo()->prepare('UPDATE publish_log SET action = :act WHERE snapshot_id = :sid');
@@ -714,7 +714,9 @@ final class Publisher
             $genConflicts = $this->generator->checkConflicts($genScope);
             foreach ($genConflicts as $gc) {
                 $id = 'region:' . $gc['id'];
-                $choice = $conflictChoices[$id] ?? ($conflictChoices[$gc['id']] ?? 'abort');
+                $choice = ($conflictChoices['__auto_overwrite'] ?? '') === '1'
+                    ? 'overwrite'
+                    : ($conflictChoices[$id] ?? ($conflictChoices[$gc['id']] ?? 'abort'));
                 if ($choice === 'keep') {
                     $skipRegions[$gc['id']] = true;
                 } elseif ($choice !== 'overwrite') {
@@ -761,7 +763,9 @@ final class Publisher
                 if (str_ends_with($rp, '.html') && $this->textSlots->isStarterStubHtml($baseRaw)) {
                     continue;
                 }
-                $slotChoice = $conflictChoices['slots:' . $rp] ?? 'abort';
+                $slotChoice = ($conflictChoices['__auto_overwrite'] ?? '') === '1'
+                    ? 'overwrite'
+                    : ($conflictChoices['slots:' . $rp] ?? 'abort');
                 $ignoreSlotConflict = $slotChoice === 'overwrite';
 
                 $built = $this->textSlots->buildUpdatedContentFromRaw(

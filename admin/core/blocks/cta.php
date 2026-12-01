@@ -18,7 +18,7 @@ return [
         'text' => '',
         'runs' => [],
         'buttons' => [
-            ['label' => 'درخواست مشاوره و قیمت', 'href' => '/contact.html', 'variant' => 'primary'],
+            ['label' => 'درخواست مشاوره و قیمت', 'href' => '/contact', 'variant' => 'primary'],
         ],
     ],
     'inspector' => [],

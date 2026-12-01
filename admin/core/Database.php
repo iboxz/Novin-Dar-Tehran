@@ -21,6 +21,11 @@ final class Database
     {
     }
 
+    public function config(): Config
+    {
+        return $this->config;
+    }
+
     public function pdo(): PDO
     {
         if ($this->pdo instanceof PDO) {
@@ -103,8 +108,8 @@ final class Database
 // ============================================================================
 
 /**
- * Versioned SQLite schema migrator.
- * Future phases (2-5) append migrations here without modifying Phase 1 tables.
+ * Versioned SQLite schema & data migrator.
+ * Appends migrations without altering earlier phase schemas destructively.
  */
 final class Migrator
 {
@@ -131,10 +136,18 @@ final class Migrator
             if (isset($appliedSet[$version])) {
                 continue;
             }
+            if ($version === 6) {
+                $this->snapshotDatabasePreMigration($version, $pdo);
+            }
             $pdo->beginTransaction();
             try {
                 foreach ($migration['sql'] as $statement) {
                     $pdo->exec($statement);
+                }
+                if ($version === 6) {
+                    $this->runMigration6UxInlineRuns($pdo);
+                } elseif ($version === 7) {
+                    $this->runMigration7PurgeLegacyAndResetBaselines($pdo);
                 }
                 $stmt = $pdo->prepare('INSERT INTO migrations (version, name, applied_at) VALUES (:version, :name, :applied_at)');
                 $stmt->execute([
@@ -149,6 +162,128 @@ final class Migrator
                 }
                 throw $e;
             }
+        }
+    }
+
+    private function snapshotDatabasePreMigration(int $version, PDO $pdo): void
+    {
+        $dbPath = $this->db->config()->dbPath;
+        if (!is_file($dbPath) || (@filesize($dbPath) ?: 0) <= 0) {
+            return;
+        }
+
+        $baseSnaps = $this->db->config()->snapshotsPath;
+        $snapDir = $baseSnaps . DIRECTORY_SEPARATOR . 'pre_ux_migration_' . gmdate('Ymd_His');
+        if (!is_dir($snapDir) && !@mkdir($snapDir, 0750, true) && !is_dir($snapDir)) {
+            throw new RuntimeException('امکان ساخت پوشهٔ بکاپ پیش از مهاجرت وجود ندارد.');
+        }
+
+        $destPath = $snapDir . DIRECTORY_SEPARATOR . sprintf('ndt_pre_%03d.sqlite', $version);
+        if (is_file($destPath)) {
+            @unlink($destPath);
+        }
+
+        try {
+            $quoted = $pdo->quote($destPath);
+            $pdo->exec("VACUUM INTO {$quoted}");
+            if (is_file($destPath) && (@filesize($destPath) ?: 0) > 0) {
+                @chmod($destPath, 0640);
+                return;
+            }
+        } catch (\Throwable) {
+        }
+
+        $pdo->exec('PRAGMA wal_checkpoint(TRUNCATE)');
+        if (!@copy($dbPath, $destPath)) {
+            throw new RuntimeException('تهیهٔ بکاپ خودکار SQLite پیش از مهاجرت ناموفق بود.');
+        }
+        @chmod($destPath, 0640);
+    }
+
+    private function runMigration6UxInlineRuns(PDO $pdo): void
+    {
+        $stmt = $pdo->query('SELECT id, data_json, published_data_json, published_hash FROM articles');
+        $rows = $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
+        if ($rows === []) {
+            return;
+        }
+
+        $upd = $pdo->prepare('UPDATE articles SET data_json = :dj, published_data_json = :pdj, published_hash = :ph WHERE id = :id');
+        foreach ($rows as $row) {
+            $oldDraftJson = (string) ($row['data_json'] ?? '{}');
+            $oldPubHash = (string) ($row['published_hash'] ?? '');
+            $oldDraftHash = hash('sha256', $oldDraftJson);
+            $wasSynced = ($oldPubHash !== '' && hash_equals($oldPubHash, $oldDraftHash));
+
+            $draftArr = json_decode($oldDraftJson, true);
+            $newDraftJson = $oldDraftJson;
+            if (is_array($draftArr)) {
+                $migratedDraft = ArticleStore::migrateArticleToRuns($draftArr);
+                $encodedDraft = json_encode($migratedDraft, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                if (is_string($encodedDraft)) {
+                    $newDraftJson = $encodedDraft;
+                }
+            }
+
+            $oldPubJson = $row['published_data_json'] ?? null;
+            $newPubJson = $oldPubJson;
+            if (is_string($oldPubJson) && $oldPubJson !== '') {
+                $pubArr = json_decode($oldPubJson, true);
+                if (is_array($pubArr)) {
+                    $migratedPub = ArticleStore::migrateArticleToRuns($pubArr);
+                    $encodedPub = json_encode($migratedPub, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    if (is_string($encodedPub)) {
+                        $newPubJson = $encodedPub;
+                    }
+                }
+            }
+
+            $newPubHash = $wasSynced ? hash('sha256', $newDraftJson) : $oldPubHash;
+            if ($newDraftJson !== $oldDraftJson || $newPubJson !== $oldPubJson || $newPubHash !== $oldPubHash) {
+                $upd->execute([
+                    ':dj' => $newDraftJson,
+                    ':pdj' => $newPubJson,
+                    ':ph' => $newPubHash,
+                    ':id' => (int) $row['id'],
+                ]);
+            }
+        }
+    }
+
+    private function runMigration7PurgeLegacyAndResetBaselines(PDO $pdo): void
+    {
+        $pdo->exec("DELETE FROM articles WHERE status = 'legacy_card' AND is_sample = 1");
+        $pdo->exec("DELETE FROM region_state");
+
+        try {
+            $stmt = $pdo->prepare('SELECT value_json FROM global_settings WHERE key = :k LIMIT 1');
+            $stmt->execute([':k' => 'business_profile']);
+            $rawJson = $stmt->fetchColumn();
+            if (is_string($rawJson) && $rawJson !== '' && str_contains(strtoupper($rawJson), 'PLACEHOLDER')) {
+                $profile = json_decode($rawJson, true);
+                if (is_array($profile)) {
+                    if (isset($profile['phones']) && is_array($profile['phones'])) {
+                        $profile['phones'] = array_values(array_filter(
+                            $profile['phones'],
+                            static fn ($p): bool => !str_contains(strtoupper((string) $p), 'PLACEHOLDER')
+                        ));
+                    }
+                    if (isset($profile['messenger']) && str_contains(strtoupper((string) $profile['messenger']), 'PLACEHOLDER')) {
+                        $profile['messenger'] = '';
+                    }
+                    $encoded = json_encode($profile, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    if (is_string($encoded)) {
+                        $upd = $pdo->prepare('UPDATE global_settings SET value_json = :v, updated_at = :u WHERE key = :k');
+                        $upd->execute([
+                            ':v' => $encoded,
+                            ':u' => gmdate('Y-m-d\TH:i:s\Z'),
+                            ':k' => 'business_profile',
+                        ]);
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            // Safe fallback if global_settings is empty
         }
     }
 
@@ -397,6 +532,14 @@ final class Migrator
                     'ALTER TABLE users ADD COLUMN recovery_codes_json TEXT NULL',
                     'ALTER TABLE device_tokens ADD COLUMN trusted INTEGER NOT NULL DEFAULT 1',
                 ],
+            ],
+            6 => [
+                'name' => '006_phase6_ux_inline_runs',
+                'sql' => [],
+            ],
+            7 => [
+                'name' => '007_purge_sample_legacy_articles_and_sync_regions',
+                'sql' => [],
             ],
         ];
     }

@@ -94,6 +94,38 @@ $seoWarnings = count((array) ($siteAudit['warnings'] ?? []));
   </section>
 <?php endif; ?>
 
+<section class="quickstart-grid" aria-label="شروع سریع مدیریت سایت">
+  <article class="quickstart-card">
+    <span class="quickstart-step">۱</span>
+    <h2 class="card-title">محصولات و خدمات</h2>
+    <p class="helper-note">عنوان، قیمت مشاوره، مشخصات فنی و تصاویر محصولات را ساده و مستقیم ویرایش کنید.</p>
+    <div class="row-actions">
+      <a class="btn btn--sm btn--secondary" href="<?= View::e(Router::url($config, 'products')) ?>">لیست محصولات</a>
+      <a class="btn btn--sm btn--primary" href="<?= View::e(Router::url($config, 'products', ['action' => 'new'])) ?>">+ محصول جدید</a>
+    </div>
+  </article>
+
+  <article class="quickstart-card">
+    <span class="quickstart-step">۲</span>
+    <h2 class="card-title">مقالات و راهنماها</h2>
+    <p class="helper-note">مقالات آموزشی جدید بنویسید یا مطالب موجود را بدون نیاز به کدنویسی ویرایش کنید.</p>
+    <div class="row-actions">
+      <a class="btn btn--sm btn--secondary" href="<?= View::e(Router::url($config, 'articles')) ?>">لیست مقالات</a>
+      <a class="btn btn--sm btn--primary" href="<?= View::e(Router::url($config, 'articles', ['action' => 'new'])) ?>">+ مقالهٔ جدید</a>
+    </div>
+  </article>
+
+  <article class="quickstart-card">
+    <span class="quickstart-step">۳</span>
+    <h2 class="card-title">متن صفحات و انتشار</h2>
+    <p class="helper-note">متون صفحهٔ اصلی و تماس را تغییر دهید و با یک کلیک روی سایت عمومی منتشر کنید.</p>
+    <div class="row-actions">
+      <a class="btn btn--sm btn--secondary" href="<?= View::e(Router::url($config, 'content')) ?>">متن صفحات</a>
+      <a class="btn btn--sm btn--primary" href="<?= View::e(Router::url($config, 'publish')) ?>">انتشار روی سایت</a>
+    </div>
+  </article>
+</section>
+
 <section class="grid-stats" aria-label="آمار کلی">
   <article class="stat-card">
     <span class="stat-label">کل صفحات ثبت‌شده</span>
@@ -172,16 +204,15 @@ $seoWarnings = count((array) ($siteAudit['warnings'] ?? []));
   </article>
 </section>
 
-<section class="card" aria-label="چک‌لیست آماده‌سازی برای انتشار">
-  <div class="card-head">
-    <div>
-      <h2 class="card-title">چک‌لیست آماده‌سازی برای انتشار نهایی (Launch Checklist)</h2>
-      <p class="page-subtitle">بررسی خودکار پیش‌نیازهای دامنه، محتوا، سئو، بکاپ و امنیت پیش از معرفی سایت</p>
-    </div>
+<details class="adv-accordion" aria-label="چک‌لیست آماده‌سازی برای انتشار">
+  <summary>
+    <span>چک‌لیست فنی آماده‌سازی سایت (<?= View::faNum($launchReadyCount) ?> از <?= View::faNum($launchTotalCount) ?> مورد آماده)</span>
     <span class="badge <?= $launchReadyCount === $launchTotalCount ? 'badge--ok' : 'badge--warn' ?>">
-      <?= View::faNum($launchReadyCount) ?> از <?= View::faNum($launchTotalCount) ?> مورد آماده
+      <?= View::faNum($launchReadyCount) ?> / <?= View::faNum($launchTotalCount) ?>
     </span>
-  </div>
+  </summary>
+  <div class="adv-accordion-body">
+  <p class="page-subtitle m-0">بررسی خودکار پیش‌نیازهای دامنه، محتوا، سئو، بکاپ و امنیت پیش از معرفی سایت</p>
   <div class="table-wrap">
     <table class="data-table">
       <thead>
@@ -216,7 +247,8 @@ $seoWarnings = count((array) ($siteAudit['warnings'] ?? []));
       </tbody>
     </table>
   </div>
-</section>
+  </div>
+</details>
 
 <div class="grid-2">
   <section class="card">

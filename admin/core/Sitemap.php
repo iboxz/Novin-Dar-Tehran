@@ -52,6 +52,9 @@ final class Sitemap
         int $maxUrlsPerFile = self::MAX_URLS_PER_SITEMAP
     ): array {
         $resolvedBaseUrl = Validator::normalizeBaseUrl($baseUrl ?? (string) $this->db->getSetting('base_url', ''));
+        if ($resolvedBaseUrl === '') {
+            $resolvedBaseUrl = Validator::detectRequestBaseUrl();
+        }
         $urlError = Validator::validateBaseUrl($resolvedBaseUrl);
         if ($urlError !== null) {
             return [
@@ -146,6 +149,21 @@ final class Sitemap
         if (str_contains(strtoupper($xml), 'YOUR-DOMAIN.COM') || str_contains(strtoupper($xml), 'PLACEHOLDER')) {
             return 'در خروجی XML همچنان نشانی نمونه (YOUR-DOMAIN.com یا PLACEHOLDER) وجود دارد.';
         }
+        if (!class_exists(DOMDocument::class) || !function_exists('libxml_use_internal_errors')) {
+            if (!preg_match('/<(urlset|sitemapindex)\b/i', $xml)) {
+                return 'ریشهٔ XML باید urlset یا sitemapindex باشد.';
+            }
+            if ($expectedBaseUrl !== '' && preg_match_all('/<loc>([^<]+)<\/loc>/i', $xml, $locMatches)) {
+                foreach ($locMatches[1] as $rawLoc) {
+                    $val = trim(html_entity_decode($rawLoc, ENT_XML1 | ENT_QUOTES, 'UTF-8'));
+                    if (!str_starts_with($val, $expectedBaseUrl)) {
+                        return 'نشانی نامعتبر در تگ loc: ' . $val;
+                    }
+                }
+            }
+            return null;
+        }
+
         $prev = libxml_use_internal_errors(true);
         $dom = new DOMDocument('1.0', 'UTF-8');
         $loaded = $dom->loadXML($xml);
@@ -285,13 +303,13 @@ final class Sitemap
     {
         $map = [];
         try {
-            $rows = $this->db->pdo()->query("SELECT slug, data_json FROM contents WHERE type = 'product' AND status = 'published'")->fetchAll(\PDO::FETCH_ASSOC);
+            $rows = $this->db->pdo()->query("SELECT slug, data_json FROM products WHERE status = 'published'")->fetchAll(\PDO::FETCH_ASSOC);
             foreach ($rows as $r) {
                 $data = json_decode((string) ($r['data_json'] ?? '{}'), true);
                 if (is_array($data)) {
                     $cover = trim((string) ($data['cover_image'] ?? ($data['seo']['og_image'] ?? '')));
                     if ($cover !== '' && !str_contains(strtoupper($cover), 'PLACEHOLDER')) {
-                        $urlPath = '/products/' . $r['slug'] . '.html';
+                        $urlPath = '/products/' . $r['slug'];
                         $map[$urlPath] = $baseUrl . '/assets/projects-images/' . ltrim(basename($cover), '/');
                     }
                 }
@@ -302,7 +320,7 @@ final class Sitemap
                 if (is_array($data)) {
                     $cover = trim((string) ($data['cover_image'] ?? ($data['seo']['og_image'] ?? '')));
                     if ($cover !== '' && !str_contains(strtoupper($cover), 'PLACEHOLDER')) {
-                        $urlPath = '/articles/' . $ar['slug'] . '.html';
+                        $urlPath = '/articles/' . $ar['slug'];
                         $map[$urlPath] = $baseUrl . '/assets/projects-images/' . ltrim(basename($cover), '/');
                     }
                 }

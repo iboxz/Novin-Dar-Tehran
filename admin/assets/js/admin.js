@@ -7,6 +7,10 @@
   // 1. Theme persistence (auto / light / dark)
   function initTheme() {
     const root = document.documentElement;
+    if (root.getAttribute('data-dark-disabled') === '1') {
+      root.setAttribute('data-theme', 'light');
+      return;
+    }
     const saved = localStorage.getItem('ndt_admin_theme');
     if (saved === 'light' || saved === 'dark') {
       root.setAttribute('data-theme', saved);
@@ -168,6 +172,124 @@
     });
   }
 
+  function shouldPublishOpen(form, submitter) {
+    if (submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement) {
+      if (submitter.value === 'preview-live' || submitter.formTarget === '_blank') {
+        return false;
+      }
+      if (submitter.hasAttribute('data-publish-open')) {
+        return true;
+      }
+    }
+    return form.hasAttribute('data-publish-open');
+  }
+
+  function showInlineErrorToast(message) {
+    const stack = qs('.toast-stack');
+    if (!stack) return;
+    const toast = document.createElement('div');
+    toast.className = 'toast toast--error';
+    toast.setAttribute('role', 'alert');
+    const txt = document.createElement('span');
+    txt.textContent = message;
+    const cls = document.createElement('button');
+    cls.type = 'button';
+    cls.className = 'toast-close';
+    cls.textContent = '×';
+    cls.addEventListener('click', () => toast.remove());
+    toast.append(txt, cls);
+    stack.appendChild(toast);
+    window.setTimeout(() => toast.remove(), 6000);
+  }
+
+  async function runPublishAndOpen(form, submitter, preOpenedTab) {
+    const btn = submitter instanceof HTMLButtonElement ? submitter : qs('button[type="submit"]', form);
+    if (btn) {
+      if (!btn.dataset.originalText) {
+        btn.dataset.originalText = btn.textContent || '';
+      }
+      btn.disabled = true;
+      btn.textContent = 'در حال انتشار...';
+    }
+
+    try {
+      form.dispatchEvent(new CustomEvent('ndt:sync-before-submit'));
+
+      const flushSel = form.getAttribute('data-flush-forms') || '';
+      if (flushSel) {
+        for (const f of qsa(flushSel)) {
+          if (typeof f._ndtFlush === 'function') {
+            const flushed = await f._ndtFlush();
+            if (flushed === false) {
+              try {
+                if (preOpenedTab && !preOpenedTab.closed) preOpenedTab.close();
+              } catch {
+                // Ignore
+              }
+              if (btn) {
+                btn.disabled = false;
+                if (btn.dataset.originalText) btn.textContent = btn.dataset.originalText;
+              }
+              showInlineErrorToast('ابتدا خطاهای ذخیره‌سازی فرم را برطرف کنید.');
+              return;
+            }
+          }
+        }
+      }
+
+      const fd = new FormData(form);
+      if ((submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement) && submitter.name) {
+        fd.set(submitter.name, submitter.value || '');
+      }
+      fd.set('ajax_publish', '1');
+
+      const actionUrl = form.getAttribute('action') || window.location.href;
+      const res = await fetch(actionUrl, {
+        method: 'POST',
+        body: fd,
+        credentials: 'same-origin',
+      });
+      if (!res.ok) {
+        throw new Error('HTTP ' + res.status);
+      }
+      const data = await res.json();
+
+      if (data && data.ok && data.published_url) {
+        if (preOpenedTab && !preOpenedTab.closed) {
+          preOpenedTab.location.href = data.published_url;
+          try {
+            preOpenedTab.opener = null;
+          } catch {
+            // Ignore cross-origin opener guard
+          }
+        } else {
+          window.open(data.published_url, '_blank', 'noopener');
+        }
+      } else {
+        try {
+          if (preOpenedTab && !preOpenedTab.closed) preOpenedTab.close();
+        } catch {
+          // Ignore
+        }
+      }
+
+      window.dispatchEvent(new CustomEvent('ndt:clear-dirty', { detail: { form } }));
+      const nextUrl = (data && data.redirect_url) ? data.redirect_url : window.location.href;
+      window.location.href = nextUrl;
+    } catch {
+      try {
+        if (preOpenedTab && !preOpenedTab.closed) preOpenedTab.close();
+      } catch {
+        // Ignore
+      }
+      if (btn) {
+        btn.disabled = false;
+        if (btn.dataset.originalText) btn.textContent = btn.dataset.originalText;
+      }
+      showInlineErrorToast('خطا در برقراری ارتباط با سرور هنگام انتشار. لطفاً دوباره تلاش کنید.');
+    }
+  }
+
   // 6. Accessible Confirmation Modal (replaces window.confirm)
   function initConfirmModal() {
     const dialog = qs('#confirm-modal');
@@ -176,6 +298,7 @@
     const okBtn = qs('#confirm-modal-ok', dialog);
     const cancelBtn = qs('#confirm-modal-cancel', dialog);
     let pendingForm = null;
+    let pendingSubmitter = null;
 
     document.addEventListener('submit', (e) => {
       const form = e.target;
@@ -187,12 +310,7 @@
       }
       e.preventDefault();
       pendingForm = form;
-      if (submitter && submitter.name) {
-        form.dataset.pendingBtnName = submitter.name;
-        form.dataset.pendingBtnValue = submitter.value || '';
-      } else {
-        delete form.dataset.pendingBtnName;
-      }
+      pendingSubmitter = submitter instanceof HTMLElement ? submitter : null;
       if (msgEl) msgEl.textContent = msg;
       dialog.showModal();
       okBtn?.focus();
@@ -201,13 +319,29 @@
     okBtn?.addEventListener('click', () => {
       if (!pendingForm) return;
       const form = pendingForm;
+      const submitter = pendingSubmitter;
       pendingForm = null;
+      pendingSubmitter = null;
       dialog.close();
-      if (form.dataset.pendingBtnName) {
+
+      qsa('input[data-confirm-injected]', form).forEach((el) => el.remove());
+
+      if (shouldPublishOpen(form, submitter)) {
+        if (!form.checkValidity()) {
+          form.reportValidity?.();
+          return;
+        }
+        const liveTab = window.open('about:blank', '_blank');
+        runPublishAndOpen(form, submitter, liveTab);
+        return;
+      }
+
+      if ((submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement) && submitter.name) {
         const hidden = document.createElement('input');
         hidden.type = 'hidden';
-        hidden.name = form.dataset.pendingBtnName;
-        hidden.value = form.dataset.pendingBtnValue || '';
+        hidden.name = submitter.name;
+        hidden.value = submitter.value || '';
+        hidden.setAttribute('data-confirm-injected', '1');
         form.appendChild(hidden);
       }
       form.dataset.confirmed = '1';
@@ -215,7 +349,9 @@
     });
 
     cancelBtn?.addEventListener('click', () => {
+      if (pendingForm) delete pendingForm.dataset.confirmed;
       pendingForm = null;
+      pendingSubmitter = null;
       dialog.close();
     });
   }
@@ -328,16 +464,34 @@
       evaluate();
     });
 
-    // Save indicator on form submission
+    // Save indicator and publish new-tab flow on form submission
     document.addEventListener('submit', (e) => {
+      if (e.defaultPrevented) return;
       const form = e.target;
       if (!(form instanceof HTMLFormElement)) return;
-      if (form.getAttribute('data-confirm') && form.dataset.confirmed !== '1') return;
       const submitter = e.submitter;
-      if (submitter instanceof HTMLButtonElement && !submitter.hasAttribute('data-no-loading')) {
-        submitter.dataset.originalText = submitter.textContent || '';
-        submitter.disabled = true;
-        submitter.textContent = 'در حال انجام...';
+      const confirmMsg =
+        (submitter instanceof Element ? submitter.getAttribute('data-confirm') : null) ||
+        form.getAttribute('data-confirm');
+      if (confirmMsg && form.dataset.confirmed !== '1') return;
+
+      if (shouldPublishOpen(form, submitter)) {
+        e.preventDefault();
+        const liveTab = window.open('about:blank', '_blank');
+        runPublishAndOpen(form, submitter, liveTab);
+        return;
+      }
+
+      if (
+        submitter instanceof HTMLButtonElement &&
+        submitter.formTarget !== '_blank' &&
+        !submitter.hasAttribute('data-no-loading')
+      ) {
+        window.setTimeout(() => {
+          submitter.dataset.originalText = submitter.textContent || '';
+          submitter.disabled = true;
+          submitter.textContent = 'در حال انجام...';
+        }, 0);
       }
     });
   }
@@ -386,7 +540,7 @@
 
         if (idInput) idInput.value = pid;
         if (nameEl) nameEl.textContent = '«' + title + '»';
-        if (pathEl) pathEl.textContent = '/products/' + slug + '.html';
+        if (pathEl) pathEl.textContent = '/products/' + slug;
         if (confirmInput) {
           confirmInput.value = '';
           confirmInput.placeholder = title;
@@ -408,7 +562,7 @@
               const t = String(ra?.title || '');
               const s = String(ra?.slug || '');
               const r = String(ra?.reason || '');
-              li.textContent = t + (s ? ' (/articles/' + s + '.html)' : '') + (r ? ' — ' + r : '');
+              li.textContent = t + (s ? ' (/articles/' + s + ')' : '') + (r ? ' — ' + r : '');
               refListEl.appendChild(li);
             });
             refWarnBox.hidden = false;
@@ -418,12 +572,12 @@
         }
 
         if (targetSelect) {
-          const selfPath = '/products/' + slug + '.html';
+          const selfPath = '/products/' + slug;
           Array.from(targetSelect.options).forEach((opt) => {
-            opt.disabled = opt.value === selfPath;
+            opt.disabled = opt.value === selfPath || opt.value === selfPath + '.html';
           });
-          if (targetSelect.value === selfPath) {
-            targetSelect.value = '/products.html';
+          if (targetSelect.value === selfPath || targetSelect.value === selfPath + '.html') {
+            targetSelect.value = '/products';
           }
         }
 
@@ -1077,7 +1231,7 @@
 
         if (idInput) idInput.value = aid;
         if (nameEl) nameEl.textContent = '«' + title + '»';
-        if (pathEl) pathEl.textContent = '/articles/' + slug + '.html';
+        if (pathEl) pathEl.textContent = '/articles/' + slug;
         if (confirmInput) {
           confirmInput.value = '';
           confirmInput.placeholder = title;
@@ -1085,12 +1239,12 @@
         if (submitBtn) submitBtn.disabled = true;
 
         if (targetSelect) {
-          const selfPath = '/articles/' + slug + '.html';
+          const selfPath = '/articles/' + slug;
           Array.from(targetSelect.options).forEach((opt) => {
-            opt.disabled = opt.value === selfPath;
+            opt.disabled = opt.value === selfPath || opt.value === selfPath + '.html';
           });
-          if (targetSelect.value === selfPath) {
-            targetSelect.value = '/articles.html';
+          if (targetSelect.value === selfPath || targetSelect.value === selfPath + '.html') {
+            targetSelect.value = '/articles';
           }
         }
 
@@ -1111,17 +1265,18 @@
 
   // 19. Stage A: Kebab Action Menus (⋯)
   function initKebabMenus() {
-    const wraps = qsa('[data-kebab-menu]');
-    if (!wraps.length) return;
+    if (!qs('[data-kebab-menu]')) return;
 
     const closeAll = (exceptWrap = null) => {
-      wraps.forEach((wrap) => {
+      qsa('[data-kebab-menu]').forEach((wrap) => {
         if (wrap === exceptWrap) return;
         const btn = qs('[data-kebab-toggle]', wrap);
         const panel = qs('[data-kebab-panel]', wrap);
         if (panel) {
           panel.hidden = true;
           panel.classList.remove('kebab-dropdown--up');
+          panel.style.left = '';
+          panel.style.top = '';
         }
         btn?.setAttribute('aria-expanded', 'false');
         wrap.classList.remove('is-open');
@@ -1130,13 +1285,45 @@
       });
     };
 
-    wraps.forEach((wrap) => {
-      const btn = qs('[data-kebab-toggle]', wrap);
-      const panel = qs('[data-kebab-panel]', wrap);
-      if (!btn || !panel) return;
+    const positionPanel = (btn, panel) => {
+      const btnRect = btn.getBoundingClientRect();
+      const panelRect = panel.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const margin = 12;
 
-      btn.addEventListener('click', (e) => {
+      // Anchor inward from the button's left edge in RTL so edge-left menus never clip offscreen
+      let left = btnRect.left;
+      if (left + panelRect.width > vw - margin) {
+        left = vw - panelRect.width - margin;
+      }
+      if (left < margin) {
+        left = margin;
+      }
+
+      let top = btnRect.bottom + 4;
+      let openUp = false;
+      if (top + panelRect.height > vh - margin && btnRect.top - 4 - panelRect.height >= margin) {
+        top = btnRect.top - panelRect.height - 4;
+        openUp = true;
+      } else if (top + panelRect.height > vh - margin) {
+        top = Math.max(margin, vh - panelRect.height - margin);
+      }
+
+      panel.classList.toggle('kebab-dropdown--up', openUp);
+      panel.style.left = Math.round(left) + 'px';
+      panel.style.top = Math.round(top) + 'px';
+    };
+
+    document.addEventListener('click', (e) => {
+      const target = e.target instanceof Element ? e.target : null;
+      const toggleBtn = target?.closest('[data-kebab-toggle]');
+      if (toggleBtn) {
+        e.preventDefault();
         e.stopPropagation();
+        const wrap = toggleBtn.closest('[data-kebab-menu]');
+        const panel = wrap ? qs('[data-kebab-panel]', wrap) : null;
+        if (!wrap || !panel) return;
         const isOpening = panel.hidden;
         closeAll(wrap);
         if (!isOpening) {
@@ -1144,28 +1331,33 @@
           return;
         }
         panel.hidden = false;
-        btn.setAttribute('aria-expanded', 'true');
+        toggleBtn.setAttribute('aria-expanded', 'true');
         wrap.classList.add('is-open');
         wrap.closest('tr')?.classList.add('is-kebab-active');
         wrap.closest('.table-wrap')?.classList.add('has-kebab-open');
+        positionPanel(toggleBtn, panel);
+        return;
+      }
 
-        const rect = panel.getBoundingClientRect();
-        if (rect.bottom > window.innerHeight - 16) {
-          panel.classList.add('kebab-dropdown--up');
-        } else {
-          panel.classList.remove('kebab-dropdown--up');
-        }
-      });
-    });
-
-    document.addEventListener('click', (e) => {
-      if (e.target instanceof Element && e.target.closest('[data-kebab-menu]')) return;
+      if (target?.closest('[data-kebab-panel]')) {
+        return;
+      }
       closeAll();
     });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closeAll();
     });
+
+    window.addEventListener('resize', () => closeAll());
+    document.addEventListener(
+      'scroll',
+      (e) => {
+        if (e.target instanceof Element && e.target.closest('[data-kebab-panel]')) return;
+        closeAll();
+      },
+      true
+    );
   }
 
   // 20. Stage A: Clickable Table Rows

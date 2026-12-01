@@ -39,6 +39,10 @@ $sitemapUrl = $baseUrlValid ? ($baseUrl . '/sitemap.xml') : '';
   </div>
 </div>
 
+<div class="helper-banner" role="note">
+  <span><strong>نقشهٔ سایت خودکار:</strong> با هر «ذخیره و انتشار» محصول یا مقاله، فایل <span class="mono">sitemap.xml</span> نیز با آدرس‌های بدون پسوند (<span class="mono">.html</span>) خودکار به‌روز می‌شود.</span>
+</div>
+
 <nav class="tabs" aria-label="بخش‌های سئو">
   <a class="tab-btn" href="<?= View::e(Router::url($config, 'sitemap', ['tab' => 'sitemap'])) ?>" aria-selected="<?= $activeTab === 'sitemap' ? 'true' : 'false' ?>">
     نقشهٔ سایت (sitemap.xml)

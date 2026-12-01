@@ -27,7 +27,8 @@ return [
         ['key' => 'shadow', 'label' => 'افزودن سایهٔ ظریف به قاب', 'type' => 'checkbox'],
     ],
     'sanitize' => static function (array $block, array $context): ?array {
-        $src = basename(trim((string) ($block['src'] ?? '')));
+        $rawSrc = (string) preg_replace('/[?#].*$/', '', trim((string) ($block['src'] ?? '')));
+        $src = basename($rawSrc);
         if ($src === '') {
             return null;
         }
@@ -54,7 +55,8 @@ return [
         return [$capRuns !== [] ? BlockRegistry::runsToPlainText($capRuns) : (string) ($block['caption'] ?? '')];
     },
     'renderHtml' => static function (array $block, string $indent): string {
-        $src = basename(trim((string) ($block['src'] ?? '')));
+        $rawSrc = (string) preg_replace('/[?#].*$/', '', trim((string) ($block['src'] ?? '')));
+        $src = basename($rawSrc);
         if ($src === '') {
             return '';
         }
@@ -75,7 +77,7 @@ return [
             : '';
         return $indent . "<figure class=\"article-inline-figure\">\n"
             . $indent . "  <div class=\"{$frameCls}\">\n"
-            . $indent . '    <img src="../assets/projects-images/' . View::e($src) . '" alt="' . View::e($alt) . '" width="' . $w . '" height="' . $h . "\" sizes=\"(max-width: 63.99em) 100vw, 704px\" loading=\"lazy\" decoding=\"async\">\n"
+            . $indent . '    <img src="../assets/projects-images/' . View::e(rawurlencode($src)) . '" alt="' . View::e($alt) . '" width="' . $w . '" height="' . $h . "\" sizes=\"(max-width: 63.99em) 100vw, 704px\" loading=\"lazy\" decoding=\"async\">\n"
             . $indent . "  </div>{$capHtml}\n"
             . $indent . '</figure>';
     },

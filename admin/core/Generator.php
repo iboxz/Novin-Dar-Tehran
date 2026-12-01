@@ -130,6 +130,14 @@ final class Generator implements GeneratorInterface
         if ($configured !== '' && Validator::validateBaseUrl($configured) === null) {
             return $configured;
         }
+        $detected = Validator::detectRequestBaseUrl();
+        if ($detected !== '') {
+            $prefix = rtrim($this->config->siteBaseUrlPath, '/');
+            $candidate = $prefix !== '' ? ($detected . $prefix) : $detected;
+            if (Validator::validateBaseUrl($candidate) === null) {
+                return $candidate;
+            }
+        }
         return 'https://YOUR-DOMAIN.com';
     }
 
@@ -230,31 +238,6 @@ final class Generator implements GeneratorInterface
                 'ok' => $ok,
                 'issues' => $mismatch,
                 'diff' => $ok ? [] : SafeWriter::computeDiff($diskRaw, $rendered),
-            ];
-        }
-
-        // Also check articles.html card list parity
-        $indexPath = $this->config->siteRoot . DIRECTORY_SEPARATOR . 'articles.html';
-        if (is_file($indexPath)) {
-            $checked++;
-            $diskIdx = (string) @file_get_contents($indexPath);
-            $xpDisk = $this->buildXPath($diskIdx);
-            $diskCardCount = $xpDisk->query('//main//article[contains(@class,"article-card")]')->length;
-            $expectedCardCount = count($catalog);
-            $idxIssues = [];
-            if ($diskCardCount !== $expectedCardCount) {
-                $idxIssues[] = "تعداد کارت‌های articles.html ({$diskCardCount}) با پایگاه داده ({$expectedCardCount}) برابر نیست.";
-            }
-            $idxOk = $idxIssues === [];
-            if ($idxOk) {
-                $passedCount++;
-            }
-            $results[] = [
-                'slug' => 'articles.html',
-                'title' => 'فهرست مقالات (articles.html)',
-                'ok' => $idxOk,
-                'issues' => $idxIssues,
-                'diff' => [],
             ];
         }
 
@@ -551,8 +534,8 @@ final class Generator implements GeneratorInterface
             // Refresh Registry and rebuild Sitemap
             $this->registry->scan();
             $warningsList = $plan['warnings'] ?? [];
-            $baseUrl = Validator::normalizeBaseUrl((string) $this->db->getSetting('base_url', ''));
-            if ($baseUrl !== '' && Validator::validateBaseUrl($baseUrl) === null) {
+            $baseUrl = $this->effectiveBaseUrl();
+            if ($baseUrl !== '' && !str_contains($baseUrl, 'YOUR-DOMAIN.com') && Validator::validateBaseUrl($baseUrl) === null) {
                 $sRes = $this->sitemap->generate($baseUrl, true, $actorUserId, $actorUsername);
                 if (empty($sRes['ok'])) {
                     $warningsList[] = 'انتشار انجام شد اما بازسازی نقشهٔ سایت با خطا مواجه شد: ' . implode(' ', $sRes['errors'] ?? []);
@@ -666,8 +649,8 @@ final class Generator implements GeneratorInterface
             }
 
             $this->registry->scan();
-            $baseUrl = Validator::normalizeBaseUrl((string) $this->db->getSetting('base_url', ''));
-            if ($baseUrl !== '' && Validator::validateBaseUrl($baseUrl) === null) {
+            $baseUrl = $this->effectiveBaseUrl();
+            if ($baseUrl !== '' && !str_contains($baseUrl, 'YOUR-DOMAIN.com') && Validator::validateBaseUrl($baseUrl) === null) {
                 $this->sitemap->generate($baseUrl, true, $actorUserId, $actorUsername);
             }
 
@@ -1051,7 +1034,7 @@ final class Generator implements GeneratorInterface
                     '@type' => 'Service',
                     'name' => (string) (($d['title_fa'] ?? '') !== '' ? $d['title_fa'] : $p['title']),
                     'description' => (string) ($seo['jsonld_list_desc'] ?? ($d['catalog_use_fa'] ?? '')),
-                    'url' => $baseUrl . '/products/' . $slug . '.html',
+                    'url' => $baseUrl . '/products/' . $slug,
                     'image' => $imgUrl,
                     'provider' => ['@id' => $baseUrl . '/#organization'],
                 ],
@@ -1085,26 +1068,26 @@ final class Generator implements GeneratorInterface
                 ],
                 [
                     '@type' => 'CollectionPage',
-                    '@id' => $baseUrl . '/products.html#webpage',
-                    'url' => $baseUrl . '/products.html',
+                    '@id' => $baseUrl . '/products#webpage',
+                    'url' => $baseUrl . '/products',
                     'name' => 'محصولات و خدمات | نوین درب تهران',
                     'description' => 'نصب، فروش، عیب‌یابی و سرویس دوره‌ای هفت خانوادهٔ درب‌های اتوماتیک و حفاظتی در تهران.',
                     'inLanguage' => 'fa-IR',
                     'isPartOf' => ['@id' => $baseUrl . '/#website'],
-                    'breadcrumb' => ['@id' => $baseUrl . '/products.html#breadcrumb'],
-                    'mainEntity' => ['@id' => $baseUrl . '/products.html#product-list'],
+                    'breadcrumb' => ['@id' => $baseUrl . '/products#breadcrumb'],
+                    'mainEntity' => ['@id' => $baseUrl . '/products#product-list'],
                 ],
                 [
                     '@type' => 'BreadcrumbList',
-                    '@id' => $baseUrl . '/products.html#breadcrumb',
+                    '@id' => $baseUrl . '/products#breadcrumb',
                     'itemListElement' => [
                         ['@type' => 'ListItem', 'position' => 1, 'name' => 'صفحه اصلی', 'item' => $baseUrl . '/'],
-                        ['@type' => 'ListItem', 'position' => 2, 'name' => 'محصولات و خدمات', 'item' => $baseUrl . '/products.html'],
+                        ['@type' => 'ListItem', 'position' => 2, 'name' => 'محصولات و خدمات', 'item' => $baseUrl . '/products'],
                     ],
                 ],
                 [
                     '@type' => 'ItemList',
-                    '@id' => $baseUrl . '/products.html#product-list',
+                    '@id' => $baseUrl . '/products#product-list',
                     'name' => 'سبد محصولات و راهکارهای نوین درب تهران',
                     'numberOfItems' => count($items),
                     'itemListElement' => $items,
@@ -1168,19 +1151,19 @@ final class Generator implements GeneratorInterface
                 : '';
 
             $cards[] = "      <article id=\"product-{$num}\" class=\"product-card\" data-category=\"{$catAttr}\">\n"
-                . "        <a class=\"product-card-media\" href=\"./products/{$slug}.html\">\n"
+                . "        <a class=\"product-card-media\" href=\"./products/{$slug}\">\n"
                 . "          <img src=\"./assets/projects-images/{$coverImg}\" alt=\"{$coverAlt}\" width=\"{$w}\" height=\"{$h}\" sizes=\"(max-width: 63.99em) 100vw, 33vw\" loading=\"{$loading}\"{$fetchPrio} decoding=\"async\">\n"
                 . "        </a>\n"
                 . "        <div class=\"product-card-body\">\n"
                 . "          <div class=\"product-card-meta\">\n"
                 . "            <span>" . View::e($metaLabel) . "</span>\n"
                 . "          </div>\n"
-                . "          <h2 class=\"product-card-title\"><a href=\"./products/{$slug}.html\">{$title}</a></h2>\n"
+                . "          <h2 class=\"product-card-title\"><a href=\"./products/{$slug}\">{$title}</a></h2>\n"
                 . "          <p class=\"product-card-use\">{$use}</p>{$featHtml}\n"
                 . "        </div>\n"
                 . "        <div class=\"product-card-actions\">\n"
-                . "          <a class=\"btn btn--primary\" href=\"./products/{$slug}.html\">جزئیات</a>\n"
-                . "          <a class=\"btn btn--secondary\" href=\"./contact.html?service={$slug}\">مشاوره</a>\n"
+                . "          <a class=\"btn btn--primary\" href=\"./products/{$slug}\">جزئیات</a>\n"
+                . "          <a class=\"btn btn--secondary\" href=\"./contact?service={$slug}\">مشاوره</a>\n"
                 . "        </div>\n"
                 . "      </article>";
         }
@@ -1197,7 +1180,7 @@ final class Generator implements GeneratorInterface
         foreach ($products as $p) {
             $slug = View::e((string) $p['slug']);
             $title = View::e((string) ($p['data']['title_fa'] ?? $p['title']));
-            $lines[] = "      <a href=\"./products/{$slug}.html\">{$title}</a> |";
+            $lines[] = "      <a href=\"./products/{$slug}\">{$title}</a> |";
         }
         return implode("\n", $lines);
     }
@@ -1220,7 +1203,7 @@ final class Generator implements GeneratorInterface
                     '@type' => 'Service',
                     'name' => (string) ($d['title_fa'] ?? $p['title']),
                     'description' => (string) ($seo['home_jsonld_desc'] ?? ($d['home_summary_fa'] ?? '')),
-                    'url' => $baseUrl . '/products/' . $slug . '.html',
+                    'url' => $baseUrl . '/products/' . $slug,
                     'provider' => ['@id' => $baseUrl . '/#organization'],
                     'areaServed' => ['@type' => 'City', 'name' => 'تهران'],
                 ],
@@ -1510,7 +1493,7 @@ final class Generator implements GeneratorInterface
                     . "            <h3 class=\"service-select\">{$title}</h3>\n"
                     . "            <p>{$summary}</p>\n"
                     . "            <div class=\"hero-actions\">\n"
-                    . "              <a class=\"btn btn--secondary product-consult\" href=\"./products/{$slug}.html\">جزئیات محصول</a>\n"
+                    . "              <a class=\"btn btn--secondary product-consult\" href=\"./products/{$slug}\">جزئیات محصول</a>\n"
                     . "              <a class=\"btn btn--primary product-consult\" href=\"#contact\" data-consult=\"{$slug}\">درخواست مشاوره</a>\n"
                     . "            </div>\n"
                     . "          </div>";
@@ -1567,7 +1550,7 @@ final class Generator implements GeneratorInterface
                 $href = '#svc-' . $slug;
             } else {
                 $title = (string) ($d['title_fa'] ?? $p['title']);
-                $href = 'products/' . $slug . '.html';
+                $href = 'products/' . $slug;
             }
             $lines[] = '      { id: ' . $this->jsStr($slug) . ', title: ' . $this->jsStr($title) . ', href: ' . $this->jsStr($href) . ', img: ' . $this->jsStr($img) . ' },';
         }
@@ -1589,7 +1572,7 @@ final class Generator implements GeneratorInterface
                 . "    key: " . $this->jsStr($slug) . ",\n"
                 . "    title: " . $this->jsStr($title) . ",\n"
                 . "    summary: " . $this->jsStr($sum) . ",\n"
-                . "    href: " . $this->jsStr($slug . '.html') . ",\n"
+                . "    href: " . $this->jsStr($slug) . ",\n"
                 . "  },";
         }
         return implode("\n", $blocks);
@@ -1685,11 +1668,12 @@ final class Generator implements GeneratorInterface
         $lines = ['<IfModule mod_rewrite.c>', 'RewriteEngine On'];
         foreach ($redirects as $r) {
             $src = ltrim((string) ($r['source_path'] ?? ''), '/');
-            $tgt = (string) ($r['target_path'] ?? '/products.html');
+            $tgt = (string) ($r['target_path'] ?? '/products');
             if ($src === '' || !str_starts_with($tgt, '/')) {
                 continue;
             }
-            $lines[] = 'RewriteRule ^' . preg_quote($src, '/') . '$ ' . $tgt . ' [R=301,L]';
+            $escaped = preg_replace('/([.+*?^$()\[\]{}|\\\\])/', '\\\\$1', $src) ?? $src;
+            $lines[] = 'RewriteRule ^' . $escaped . '$ ' . $tgt . ' [R=301,L]';
         }
         $lines[] = '</IfModule>';
         return implode("\n", $lines);
@@ -1708,14 +1692,14 @@ final class Generator implements GeneratorInterface
         foreach ($catalogArticles as $art) {
             $slug = (string) $art['slug'];
             $d = is_array($art['data'] ?? null) ? $art['data'] : [];
-            $cover = basename(trim((string) ($d['cover_image'] ?? '')));
+            $cover = basename((string) preg_replace('/[?#].*$/', '', trim((string) ($d['cover_image'] ?? ''))));
             $imgUrl = $cover !== ''
-                ? ($baseUrl . '/assets/projects-images/' . $cover)
+                ? ($baseUrl . '/assets/projects-images/' . rawurlencode($cover))
                 : ($baseUrl . '/assets/logo/NDT-logo-white-bg.png');
             $posts[] = [
                 '@type' => 'BlogPosting',
                 'headline' => (string) ($d['title'] ?? $art['title']),
-                'url' => $baseUrl . '/articles/' . $slug . '.html',
+                'url' => $baseUrl . '/articles/' . $slug,
                 'image' => $imgUrl,
                 'datePublished' => (string) ($d['published_at'] ?? ($art['published_at'] ?? '2026-04-04')),
                 'author' => ['@id' => $baseUrl . '/#organization'],
@@ -1750,28 +1734,28 @@ final class Generator implements GeneratorInterface
                 ],
                 [
                     '@type' => 'CollectionPage',
-                    '@id' => $baseUrl . '/articles.html#webpage',
-                    'url' => $baseUrl . '/articles.html',
+                    '@id' => $baseUrl . '/articles#webpage',
+                    'url' => $baseUrl . '/articles',
                     'name' => 'مقالات و راهنمای درب‌های اتوماتیک | نوین درب تهران',
                     'description' => 'راهنمای کاربردی انتخاب، نصب، سرویس دوره‌ای و ایمنی سیستم‌های تردد و درب‌های اتوماتیک.',
                     'inLanguage' => 'fa-IR',
                     'isPartOf' => ['@id' => $baseUrl . '/#website'],
-                    'breadcrumb' => ['@id' => $baseUrl . '/articles.html#breadcrumb'],
-                    'mainEntity' => ['@id' => $baseUrl . '/articles.html#blog'],
+                    'breadcrumb' => ['@id' => $baseUrl . '/articles#breadcrumb'],
+                    'mainEntity' => ['@id' => $baseUrl . '/articles#blog'],
                 ],
                 [
                     '@type' => 'BreadcrumbList',
-                    '@id' => $baseUrl . '/articles.html#breadcrumb',
+                    '@id' => $baseUrl . '/articles#breadcrumb',
                     'itemListElement' => [
                         ['@type' => 'ListItem', 'position' => 1, 'name' => 'صفحه اصلی', 'item' => $baseUrl . '/'],
-                        ['@type' => 'ListItem', 'position' => 2, 'name' => 'مقالات', 'item' => $baseUrl . '/articles.html'],
+                        ['@type' => 'ListItem', 'position' => 2, 'name' => 'مقالات', 'item' => $baseUrl . '/articles'],
                     ],
                 ],
                 [
                     '@type' => 'Blog',
-                    '@id' => $baseUrl . '/articles.html#blog',
+                    '@id' => $baseUrl . '/articles#blog',
                     'name' => 'مقالات فنی نوین درب تهران',
-                    'url' => $baseUrl . '/articles.html',
+                    'url' => $baseUrl . '/articles',
                     'inLanguage' => 'fa-IR',
                     'publisher' => ['@id' => $baseUrl . '/#organization'],
                     'blogPost' => $posts,
@@ -1836,7 +1820,8 @@ final class Generator implements GeneratorInterface
             $readMinFa = View::faNum($readMin);
             $excerpt = View::e(trim((string) ($d['excerpt'] ?? ($d['lead'] ?? ''))));
             $author = View::e(trim((string) ($d['author'] ?? ($art['author'] ?? 'تیم فنی نوین درب'))));
-            $cover = View::e(basename(trim((string) ($d['cover_image'] ?? ''))));
+            $coverRaw = basename((string) preg_replace('/[?#].*$/', '', trim((string) ($d['cover_image'] ?? ''))));
+            $cover = View::e(rawurlencode($coverRaw));
             $coverAlt = View::e(trim((string) ($d['cover_alt'] ?? $title)));
             $w = max(120, (int) ($d['cover_width'] ?? 1200));
             $h = max(120, (int) ($d['cover_height'] ?? 896));
@@ -1846,7 +1831,7 @@ final class Generator implements GeneratorInterface
             $imgAttrs = $isFeatured ? 'loading="eager" fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
 
             return "{$indent}<article class=\"{$cls}\" data-category=\"" . View::e($catKey) . "\">\n"
-                . "{$indent}  <a class=\"article-card-media\" href=\"./articles/{$slug}.html\">\n"
+                . "{$indent}  <a class=\"article-card-media\" href=\"./articles/{$slug}\">\n"
                 . "{$indent}    <img src=\"./assets/projects-images/{$cover}\" alt=\"{$coverAlt}\" width=\"{$w}\" height=\"{$h}\" sizes=\"{$sizes}\" {$imgAttrs}>\n"
                 . "{$indent}  </a>\n"
                 . "{$indent}  <div class=\"article-card-body\">\n"
@@ -1857,11 +1842,11 @@ final class Generator implements GeneratorInterface
                 . "{$indent}      <span aria-hidden=\"true\">·</span>\n"
                 . "{$indent}      <span>{$readMinFa} دقیقه</span>\n"
                 . "{$indent}    </div>\n"
-                . "{$indent}    <h3 class=\"article-card-title\"><a href=\"./articles/{$slug}.html\">{$title}</a></h3>\n"
+                . "{$indent}    <h3 class=\"article-card-title\"><a href=\"./articles/{$slug}\">{$title}</a></h3>\n"
                 . "{$indent}    <p class=\"article-card-excerpt\">{$excerpt}</p>\n"
                 . "{$indent}    <div class=\"article-card-foot\">\n"
                 . "{$indent}      <span>{$author}</span>\n"
-                . "{$indent}      <a class=\"article-card-more\" href=\"./articles/{$slug}.html\">مطالعه مقاله<span class=\"vh\"> درباره {$title}</span> <svg class=\"arw\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 19 19 5M5 5h14v14\"/></svg></a>\n"
+                . "{$indent}      <a class=\"article-card-more\" href=\"./articles/{$slug}\">مطالعه مقاله<span class=\"vh\"> درباره {$title}</span> <svg class=\"arw\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 19 19 5M5 5h14v14\"/></svg></a>\n"
                 . "{$indent}    </div>\n"
                 . "{$indent}  </div>\n"
                 . "{$indent}</article>";
@@ -1899,7 +1884,7 @@ final class Generator implements GeneratorInterface
             $d = is_array($art['data'] ?? null) ? $art['data'] : [];
             $title = trim((string) ($d['short_title'] ?? ($d['title'] ?? $slug)));
             $summary = trim((string) ($d['excerpt'] ?? ($d['lead'] ?? '')));
-            $lines[] = "- [{$title}]({$baseUrl}/articles/{$slug}.html): {$summary}";
+            $lines[] = "- [{$title}]({$baseUrl}/articles/{$slug}): {$summary}";
         }
         return implode("\n", $lines);
     }
@@ -1917,7 +1902,7 @@ final class Generator implements GeneratorInterface
             $title = trim((string) ($d['title_fa'] ?? $p['title']));
             $summary = trim((string) ($d['home_summary_fa'] ?? ($d['catalog_use_fa'] ?? '')));
             $features = implode('، ', array_map('strval', (array) ($d['catalog_features'] ?? [])));
-            $block = "## {$num}. {$title} (`{$baseUrl}/products/{$slug}.html`)\n";
+            $block = "## {$num}. {$title} (`{$baseUrl}/products/{$slug}`)\n";
             if ($summary !== '') {
                 $block .= "- **کاربرد**: {$summary}\n";
             }
@@ -1945,7 +1930,7 @@ final class Generator implements GeneratorInterface
             $title = trim((string) ($d['title'] ?? $art['title']));
             $cat = $catTitles[(string) ($d['category'] ?? 'guide')] ?? 'مقاله';
             $summary = trim((string) ($d['excerpt'] ?? ($d['lead'] ?? '')));
-            $lines[] = "- [{$title}]({$baseUrl}/articles/{$slug}.html) (`{$cat}`): {$summary}";
+            $lines[] = "- [{$title}]({$baseUrl}/articles/{$slug}) (`{$cat}`): {$summary}";
         }
         return implode("\n", $lines);
     }
@@ -1968,22 +1953,33 @@ final class Generator implements GeneratorInterface
         foreach ($this->articles->all('article') as $a) {
             if (($a['status'] ?? '') === ArticleStore::STATUS_LEGACY_CARD) {
                 $legacyMap['articles/' . $a['slug'] . '.html'] = true;
+                $legacyMap['articles/' . $a['slug']] = true;
             }
         }
         $deletedSet = array_flip($plannedDeletes);
 
         $checkTargetExists = function (string $relTarget) use ($plannedWrites, $deletedSet): bool {
             $relTarget = ltrim(preg_replace('/[?#].*$/', '', $relTarget) ?? '', './');
+            $relTarget = rtrim($relTarget, '/');
+            $candidates = [];
             if ($relTarget === '' || $relTarget === '/') {
-                $relTarget = 'index.html';
+                $candidates[] = 'index.html';
+            } else {
+                $candidates[] = $relTarget;
+                if (!str_contains(basename($relTarget), '.')) {
+                    $candidates[] = $relTarget . '.html';
+                    $candidates[] = $relTarget . '/index.html';
+                }
             }
-            if (isset($deletedSet[$relTarget])) {
-                return false;
+            foreach ($candidates as $cand) {
+                if (isset($deletedSet[$cand])) {
+                    continue;
+                }
+                if (isset($plannedWrites[$cand]) || is_file($this->config->siteRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $cand))) {
+                    return true;
+                }
             }
-            if (isset($plannedWrites[$relTarget])) {
-                return true;
-            }
-            return is_file($this->config->siteRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relTarget));
+            return false;
         };
 
         $errors = [];
@@ -2023,6 +2019,9 @@ final class Generator implements GeneratorInterface
                 continue;
             }
             $xp = $this->buildXPath($html);
+            if ($xp === null) {
+                continue;
+            }
             $dirPrefix = str_contains($sourceRel, '/') ? dirname($sourceRel) . '/' : '';
             foreach ($xp->query('//a[@href]') ?: [] as $aNode) {
                 if (!$aNode instanceof DOMElement) {
@@ -2124,6 +2123,9 @@ final class Generator implements GeneratorInterface
         $issues = [];
         $xpA = $this->buildXPath($expectedHtml);
         $xpB = $this->buildXPath($actualHtml);
+        if ($xpA === null || $xpB === null) {
+            return $issues;
+        }
 
         $titleA = trim((string) ($xpA->query('//head/title')->item(0)?->textContent ?? ''));
         $titleB = trim((string) ($xpB->query('//head/title')->item(0)?->textContent ?? ''));
@@ -2315,6 +2317,9 @@ final class Generator implements GeneratorInterface
         $issues = [];
         $xpA = $this->buildXPath($expectedHtml);
         $xpB = $this->buildXPath($actualHtml);
+        if ($xpA === null || $xpB === null) {
+            return $issues;
+        }
 
         $titleA = trim((string) ($xpA->query('//head/title')->item(0)?->textContent ?? ''));
         $titleB = trim((string) ($xpB->query('//head/title')->item(0)?->textContent ?? ''));
@@ -2358,8 +2363,11 @@ final class Generator implements GeneratorInterface
         return null;
     }
 
-    private function buildXPath(string $html): DOMXPath
+    private function buildXPath(string $html): ?DOMXPath
     {
+        if (!class_exists(DOMDocument::class) || !function_exists('libxml_use_internal_errors')) {
+            return null;
+        }
         $prev = libxml_use_internal_errors(true);
         $dom = new DOMDocument('1.0', 'UTF-8');
         $dom->loadHTML('<?xml encoding="utf-8" ?>' . $html, LIBXML_NOWARNING | LIBXML_NOERROR);

@@ -4,15 +4,23 @@
   const qs = (sel, root = document) => root.querySelector(sel);
   const qsa = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
-  // 1. Page Quick Switcher
+  // 1. Page Quick Switcher (flush unsaved drafts before leaving)
   const switcher = qs('#page-quick-switch');
   if (switcher) {
-    switcher.addEventListener('change', () => {
+    switcher.addEventListener('change', async () => {
       const base = switcher.getAttribute('data-base-content-url') || '?p=content';
       const val = switcher.value;
-      if (val) {
-        window.location.href = base + '&page=' + encodeURIComponent(val);
+      if (!val) return;
+      const slotsForm = qs('#content-slots-form');
+      const seoForm = qs('#page-seo-form');
+      if (slotsForm && typeof slotsForm._ndtFlush === 'function') {
+        await slotsForm._ndtFlush();
       }
+      if (seoForm && typeof seoForm._ndtFlush === 'function') {
+        await seoForm._ndtFlush();
+      }
+      window.dispatchEvent(new CustomEvent('ndt:clear-dirty'));
+      window.location.href = base + '&page=' + encodeURIComponent(val);
     });
   }
 
@@ -194,6 +202,35 @@
       }
     };
 
+    form._ndtFlush = async () => {
+      window.clearTimeout(timer);
+      if (!dirty || !url) return true;
+      const fd = new FormData(form);
+      fd.set('action', 'save_slots');
+      fd.set('ajax', '1');
+      if (statusEl) statusEl.textContent = 'در حال ذخیرهٔ پیش‌نویس‌ها...';
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          body: fd,
+          credentials: 'same-origin',
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          setDirty(false);
+          if (statusEl) statusEl.textContent = 'ذخیرهٔ پیش‌نویس انجام شد';
+          return true;
+        }
+        if (statusEl) {
+          statusEl.textContent = (data && data.errors && data.errors[0]) || 'خطا در ذخیرهٔ پیش‌نویس';
+        }
+        return false;
+      } catch {
+        if (statusEl) statusEl.textContent = 'عدم ارتباط با سرور';
+        return false;
+      }
+    };
+
     form.addEventListener('input', (e) => {
       const card = e.target instanceof Element ? e.target.closest('[data-slot-card]') : null;
       if (card) card.classList.add('is-dirty-slot');
@@ -208,11 +245,23 @@
       dirty = false;
     });
 
+    window.addEventListener('ndt:clear-dirty', () => {
+      submitting = true;
+      window.clearTimeout(timer);
+      setDirty(false);
+    });
+
     document.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         window.clearTimeout(timer);
-        form.requestSubmit ? form.requestSubmit() : form.submit();
+        const saveBtn = qs('button[type="submit"][value="save_slots"]', form) || qs('button[type="submit"]', form);
+        if (form.requestSubmit) {
+          if (saveBtn) form.requestSubmit(saveBtn);
+          else form.requestSubmit();
+        } else {
+          form.submit();
+        }
       }
     });
 
@@ -221,6 +270,80 @@
         e.preventDefault();
         e.returnValue = '';
       }
+    });
+  }
+
+  function initSeoFlushAndTabs() {
+    const seoForm = qs('#page-seo-form');
+    if (seoForm) {
+      let seoDirty = false;
+      let seoSubmitting = false;
+
+      seoForm.addEventListener('input', () => {
+        seoDirty = true;
+      });
+      seoForm.addEventListener('change', () => {
+        seoDirty = true;
+      });
+      seoForm.addEventListener('submit', () => {
+        seoSubmitting = true;
+        seoDirty = false;
+      });
+
+      window.addEventListener('ndt:clear-dirty', () => {
+        seoSubmitting = true;
+        seoDirty = false;
+      });
+
+      seoForm._ndtFlush = async () => {
+        if (!seoDirty) return true;
+        const fd = new FormData(seoForm);
+        fd.set('action', 'save_page_meta');
+        fd.set('ajax', '1');
+        try {
+          const res = await fetch(seoForm.getAttribute('action') || '?p=content', {
+            method: 'POST',
+            body: fd,
+            credentials: 'same-origin',
+          });
+          const data = await res.json();
+          if (data && data.ok) {
+            seoDirty = false;
+            return true;
+          }
+          return false;
+        } catch {
+          return false;
+        }
+      };
+
+      window.addEventListener('beforeunload', (e) => {
+        if (seoDirty && !seoSubmitting) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
+    }
+
+    qsa('.tabs a.tab-btn[role="tab"]').forEach((tabLink) => {
+      tabLink.addEventListener('click', async (e) => {
+        const href = tabLink.getAttribute('href') || '';
+        if (!href) return;
+        const slotsForm = qs('#content-slots-form');
+        const hasFlush =
+          (slotsForm && typeof slotsForm._ndtFlush === 'function') ||
+          (seoForm && typeof seoForm._ndtFlush === 'function');
+        if (!hasFlush) return;
+        e.preventDefault();
+        if (slotsForm && typeof slotsForm._ndtFlush === 'function') {
+          await slotsForm._ndtFlush();
+        }
+        if (seoForm && typeof seoForm._ndtFlush === 'function') {
+          await seoForm._ndtFlush();
+        }
+        window.dispatchEvent(new CustomEvent('ndt:clear-dirty'));
+        window.location.href = href;
+      });
     });
   }
 
@@ -453,6 +576,7 @@
   initSlotFilters();
   initSlotTools();
   initContentAutosaveAndPreview();
+  initSeoFlushAndTabs();
   initSerpLive();
   initContentMediaPicker();
   initStructuralActions();

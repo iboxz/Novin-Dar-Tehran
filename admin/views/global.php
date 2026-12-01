@@ -49,6 +49,10 @@ $weekDays = [
   </div>
 </div>
 
+<div class="helper-banner" role="note">
+  <span><strong>تنظیم یک‌جا:</strong> با ویرایش شماره تماس، واتساپ، ساعات کاری یا منو در این بخش، هدر، فوتر، صفحهٔ تماس و فایل‌های <span class="mono">llms.txt</span> به‌صورت یکجا به‌روز می‌شوند.</span>
+</div>
+
 <div class="tabs" role="tablist" aria-label="تنظیمات سراسری سایت">
   <a class="tab-btn" role="tab" href="<?= View::e(Router::url($config, 'global', ['tab' => 'profile'])) ?>" aria-selected="<?= $activeTab === 'profile' ? 'true' : 'false' ?>">پروفایل کسب‌وکار و تماس</a>
   <a class="tab-btn" role="tab" href="<?= View::e(Router::url($config, 'global', ['tab' => 'nav'])) ?>" aria-selected="<?= $activeTab === 'nav' ? 'true' : 'false' ?>">منوهای ناوبری (FA / EN)</a>
@@ -277,7 +281,7 @@ $weekDays = [
   <section class="card">
     <div class="card-head">
       <h2 class="card-title">پیش‌نمایش فایل‌های تحت تأثیر و انتشار سراسری</h2>
-      <form method="post" action="<?= View::e($globalUrl) ?>" class="inline-form">
+      <form method="post" action="<?= View::e($globalUrl) ?>" class="inline-form" data-publish-open="1">
         <?= Csrf::field() ?>
         <input type="hidden" name="action" value="publish_global">
         <button type="submit" class="btn btn--primary"<?= !$hasPending ? ' disabled' : '' ?> data-confirm="آیا فایل‌های سراسری با اسنپ‌شات بازگشت به‌روزرسانی شوند؟">انتشار تغییرات سراسری</button>

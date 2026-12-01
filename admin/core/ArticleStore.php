@@ -475,13 +475,16 @@ final class ArticleStore implements ContentStoreInterface
                        reason = excluded.reason,
                        created_at = excluded.created_at'
                 );
-                $redir->execute([
-                    ':src' => '/articles/' . $oldSlug . '.html',
-                    ':tgt' => '/articles/' . $slug . '.html',
-                    ':reason' => 'تغییر اسلاگ مقاله «' . $title . '»',
-                    ':ts' => $now,
-                ]);
-                $warnings[] = 'به دلیل تغییر اسلاگ مقالهٔ منتشرشده، ریدایرکت ۳۰۱ از /articles/' . $oldSlug . '.html به /articles/' . $slug . '.html ثبت شد.';
+                $cleanTarget = '/articles/' . $slug;
+                foreach (['/articles/' . $oldSlug, '/articles/' . $oldSlug . '.html'] as $srcPath) {
+                    $redir->execute([
+                        ':src' => $srcPath,
+                        ':tgt' => $cleanTarget,
+                        ':reason' => 'تغییر اسلاگ مقاله «' . $title . '»',
+                        ':ts' => $now,
+                    ]);
+                }
+                $warnings[] = 'به دلیل تغییر اسلاگ مقالهٔ منتشرشده، ریدایرکت ۳۰۱ از /articles/' . $oldSlug . ' به /articles/' . $slug . ' ثبت شد.';
             }
 
             $stmt = $pdo->prepare(
@@ -629,8 +632,8 @@ final class ArticleStore implements ContentStoreInterface
             $title = (string) ($data['title'] ?? $row['title']);
             $lead = (string) ($data['lead'] ?? ($data['excerpt'] ?? ''));
             $prodKey = (string) ($data['related_product_key'] ?? '');
-            $ctaHref = $prodKey !== '' ? '/contact.html?service=' . $prodKey : '/contact.html';
-            $prodHref = $prodKey !== '' ? '/products/' . $prodKey . '.html' : '/products.html';
+            $ctaHref = $prodKey !== '' ? '/contact?service=' . $prodKey : '/contact';
+            $prodHref = $prodKey !== '' ? '/products/' . $prodKey : '/products';
 
             if (empty($data['blocks'])) {
                 $data['blocks'] = [
@@ -795,7 +798,7 @@ final class ArticleStore implements ContentStoreInterface
         if (!$row) {
             return false;
         }
-        return $this->permanentlyDelete((int) $row['id'], '/articles.html', $actorUserId, 'system');
+        return $this->permanentlyDelete((int) $row['id'], '/articles', $actorUserId, 'system');
     }
 
     /**
@@ -813,18 +816,20 @@ final class ArticleStore implements ContentStoreInterface
         $pdo->beginTransaction();
         try {
             if ($redirectTarget !== '' && str_starts_with($redirectTarget, '/')) {
-                $sourcePath = '/articles/' . $slug . '.html';
                 $redir = $pdo->prepare(
                     'INSERT INTO redirects (source_path, target_path, status_code, reason, created_at)
                      VALUES (:src, :tgt, 301, :reason, :ts)
                      ON CONFLICT(source_path) DO UPDATE SET target_path = excluded.target_path, reason = excluded.reason, created_at = excluded.created_at'
                 );
-                $redir->execute([
-                    ':src' => $sourcePath,
-                    ':tgt' => $redirectTarget,
-                    ':reason' => 'حذف مقاله «' . $row['title'] . '»',
-                    ':ts' => gmdate('Y-m-d\TH:i:s\Z'),
-                ]);
+                $nowTs = gmdate('Y-m-d\TH:i:s\Z');
+                foreach (['/articles/' . $slug, '/articles/' . $slug . '.html'] as $sourcePath) {
+                    $redir->execute([
+                        ':src' => $sourcePath,
+                        ':tgt' => $redirectTarget,
+                        ':reason' => 'حذف مقاله «' . $row['title'] . '»',
+                        ':ts' => $nowTs,
+                    ]);
+                }
             }
 
             $del = $pdo->prepare('DELETE FROM articles WHERE id = :id');
@@ -921,7 +926,7 @@ final class ArticleStore implements ContentStoreInterface
         }
         $all = $this->all('article');
         $refs = [];
-        $linkNeedle = '/products/' . $cleanSlug . '.html';
+        $linkNeedleClean = '/products/' . $cleanSlug;
         foreach ($all as $art) {
             if (($art['status'] ?? '') === self::STATUS_ARCHIVED) {
                 continue;
@@ -931,7 +936,7 @@ final class ArticleStore implements ContentStoreInterface
                 $reasons[] = 'محصول مرتبط مقاله';
             }
             $json = (string) ($art['data_json'] ?? '');
-            if (str_contains($json, $linkNeedle) || str_contains($json, 'service=' . $cleanSlug)) {
+            if (str_contains($json, $linkNeedleClean) || str_contains($json, 'service=' . $cleanSlug)) {
                 $reasons[] = 'لینک داخلی در متن/دکمه';
             }
             if ($reasons !== []) {
@@ -1157,11 +1162,13 @@ final class ArticleStore implements ContentStoreInterface
             return ['href' => $cleanTel, 'external' => false, 'is_tel' => true];
         }
 
-        // Canonical internal site paths (/products/..., /articles/..., /contact.html..., /index.html, /)
+        // Canonical internal site paths (/products/..., /articles/..., /contact..., /)
         if (str_starts_with($trimmed, '/')) {
             $rel = ltrim($trimmed, '/');
-            if ($rel === '') {
-                $rel = 'index.html';
+            $rel = preg_replace('/^(.*?)(?:index)?\.html(?=[?#]|$)/', '$1', $rel) ?? $rel;
+            if ($rel === '' || $rel === '/') {
+                $cleanRel = $context === 'detail' ? '../' : './';
+                return ['href' => $cleanRel, 'external' => false, 'is_tel' => false];
             }
             if ($context === 'detail') {
                 if (str_starts_with($rel, 'articles/')) {
@@ -1173,7 +1180,8 @@ final class ArticleStore implements ContentStoreInterface
         }
 
         if (str_starts_with($trimmed, './') || str_starts_with($trimmed, '../') || str_starts_with($trimmed, '#') || str_starts_with($trimmed, '?')) {
-            return ['href' => $trimmed, 'external' => false, 'is_tel' => false];
+            $cleanTrim = preg_replace('/^(\.\.?\/.*?)(?:index)?\.html(?=[?#]|$)/', '$1', $trimmed) ?? $trimmed;
+            return ['href' => $cleanTrim, 'external' => false, 'is_tel' => false];
         }
 
         $scheme = strtolower((string) parse_url($trimmed, PHP_URL_SCHEME));
@@ -1347,16 +1355,14 @@ final class ArticleStore implements ContentStoreInterface
             $absDetail = $detailFiles[$slug] ?? null;
             $hasDetailPage = $absDetail !== null && is_file($absDetail);
 
-            if ($hasDetailPage) {
-                $detailHtml = (string) file_get_contents($absDetail);
-                $payload = $this->parseDetailHtml($slug, $detailHtml, $card);
-                $status = self::STATUS_PUBLISHED;
-            } else {
-                $payload = $this->buildLegacyCardPayload($slug, $card ?? []);
-                $status = self::STATUS_LEGACY_CARD;
+            if (!$hasDetailPage) {
+                continue;
             }
 
-            $isSample = 1; // Initial 9 sample articles (1 sample detail + 8 legacy cards) marked clearly
+            $detailHtml = (string) file_get_contents($absDetail);
+            $payload = $this->parseDetailHtml($slug, $detailHtml, $card);
+            $status = self::STATUS_PUBLISHED;
+            $isSample = 0;
             $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             if ($json === false) {
                 $warnings[] = 'خطا در رمزگذاری دادهٔ مقاله ' . $slug;
@@ -1400,13 +1406,16 @@ final class ArticleStore implements ContentStoreInterface
             return [];
         }
         $xp = $this->buildXPath($html);
+        if ($xp === null) {
+            return [];
+        }
         $cards = [];
         foreach ($xp->query('//main//article[contains(@class,"article-card")]') ?: [] as $cardNode) {
             if (!$cardNode instanceof DOMElement) {
                 continue;
             }
             $href = trim((string) ($xp->query('.//h3//a/@href | .//a[contains(@class,"article-card-media")]/@href', $cardNode)->item(0)?->nodeValue ?? ''));
-            if (!preg_match('/articles\/([a-z0-9-]+)\.html$/', $href, $m)) {
+            if (!preg_match('/articles\/([a-z0-9-]+)(?:\.html)?$/', $href, $m)) {
                 continue;
             }
             $slug = $m[1];
@@ -1459,6 +1468,9 @@ final class ArticleStore implements ContentStoreInterface
     private function parseDetailHtml(string $slug, string $html, ?array $card): array
     {
         $xp = $this->buildXPath($html);
+        if ($xp === null) {
+            return [];
+        }
 
         $metaTitle = trim((string) ($xp->query('//head/title')->item(0)?->textContent ?? ''));
         $metaDesc = trim((string) ($xp->query('//meta[@name="description"]/@content')->item(0)?->nodeValue ?? ''));
@@ -1500,7 +1512,7 @@ final class ArticleStore implements ContentStoreInterface
         // Aside spec card & note
         $relatedProdHref = trim((string) ($xp->query('//div[contains(@class,"article-spec-card")]//a/@href')->item(0)?->nodeValue ?? ''));
         $relatedProdKey = '';
-        if (preg_match('/products\/([a-z0-9-]+)\.html/', $relatedProdHref, $pm)) {
+        if (preg_match('/products\/([a-z0-9-]+)(?:\.html)?/', $relatedProdHref, $pm)) {
             $relatedProdKey = $pm[1];
         }
         $audienceFa = 'مسکونی و اداری';
@@ -1515,12 +1527,12 @@ final class ArticleStore implements ContentStoreInterface
         $asideText = trim((string) ($xp->query('//div[contains(@class,"article-aside-note")]/p')->item(0)?->textContent ?? ''));
         $asideCtaNode = $xp->query('//div[contains(@class,"article-aside-note")]/a')->item(0);
         $asideCtaLabel = $asideCtaNode ? trim((string) $asideCtaNode->textContent) : 'ثبت درخواست مشاوره';
-        $asideCtaHref = $asideCtaNode instanceof DOMElement ? $this->publicHrefToCanonical((string) $asideCtaNode->getAttribute('href')) : '/contact.html';
+        $asideCtaHref = $asideCtaNode instanceof DOMElement ? $this->publicHrefToCanonical((string) $asideCtaNode->getAttribute('href')) : '/contact';
 
         // Related article slugs
         $relatedSlugs = [];
         foreach ($xp->query('//section[contains(@class,"article-related")]//article[contains(@class,"article-card")]//h3//a/@href') ?: [] as $relAttr) {
-            if (preg_match('/([a-z0-9-]+)\.html$/', (string) $relAttr->nodeValue, $rm)) {
+            if (preg_match('/([a-z0-9-]+)(?:\.html)?$/', (string) $relAttr->nodeValue, $rm)) {
                 $relatedSlugs[] = $rm[1];
             }
         }
@@ -1749,7 +1761,7 @@ final class ArticleStore implements ContentStoreInterface
             'aside_note_heading' => 'بررسی ورودی ساختمان',
             'aside_note_text' => 'برای تطبیق ابعاد دهانه و شرایط ستون با مدل مناسب، می‌توانید جزئیات ورودی را در صفحهٔ تماس ثبت کنید.',
             'aside_note_cta_label' => 'ثبت درخواست مشاوره',
-            'aside_note_cta_href' => $relatedProd !== '' ? '/contact.html?service=' . $relatedProd : '/contact.html',
+            'aside_note_cta_href' => $relatedProd !== '' ? '/contact?service=' . $relatedProd : '/contact',
             'related_mode' => 'auto',
             'related_slugs' => [],
             'noscript_footer_text_fa' => 'نوین درب تهران — راهنمای فنی انتخاب، نصب و سرویس درب‌های اتوماتیک در تهران.',
@@ -1943,14 +1955,14 @@ final class ArticleStore implements ContentStoreInterface
             $autoNum = !array_key_exists('auto_number_sections', $prev) || !empty($prev['auto_number_sections']);
         }
 
-        $coverImg = basename($cleanText($d['cover_image'] ?? null, (string) ($prev['cover_image'] ?? '')));
+        $coverImg = basename((string) preg_replace('/[?#].*$/', '', $cleanText($d['cover_image'] ?? null, (string) ($prev['cover_image'] ?? ''))));
         $coverAlt = $cleanText($d['cover_alt'] ?? null, (string) ($prev['cover_alt'] ?? $title));
         $coverCap = $cleanText($d['cover_caption'] ?? null, (string) ($prev['cover_caption'] ?? ''));
         [$cw, $ch] = $this->resolveImageDimensions($coverImg, (int) ($prev['cover_width'] ?? 1200), (int) ($prev['cover_height'] ?? 896));
 
         $seoIn = is_array($d['seo'] ?? null) ? $d['seo'] : [];
         $seoPrev = is_array($prev['seo'] ?? null) ? $prev['seo'] : [];
-        $ogImg = basename($cleanText($seoIn['og_image'] ?? null, (string) ($seoPrev['og_image'] ?? $coverImg)));
+        $ogImg = basename((string) preg_replace('/[?#].*$/', '', $cleanText($seoIn['og_image'] ?? null, (string) ($seoPrev['og_image'] ?? $coverImg))));
         if ($ogImg === '') {
             $ogImg = $coverImg;
         }
@@ -1986,7 +1998,7 @@ final class ArticleStore implements ContentStoreInterface
         $asideLbl = $cleanText($d['aside_note_cta_label'] ?? ($d['aside_cta_button'] ?? null), (string) ($prev['aside_note_cta_label'] ?? ($prev['aside_cta_button'] ?? 'ثبت درخواست مشاوره')));
         $asideCtaHref = trim((string) ($d['aside_note_cta_href'] ?? ($d['aside_cta_href'] ?? ($prev['aside_note_cta_href'] ?? ($prev['aside_cta_href'] ?? '')))));
         if ($asideCtaHref === '') {
-            $asideCtaHref = $relProd !== '' ? '/contact.html?service=' . $relProd : '/contact.html';
+            $asideCtaHref = $relProd !== '' ? '/contact?service=' . $relProd : '/contact';
         }
 
         $payload = [
@@ -2046,7 +2058,7 @@ final class ArticleStore implements ContentStoreInterface
      * @param array<string, string> $existingRawById
      * @return array<int, array<string, mixed>>
      */
-    private function normalizeBlocks(array $rawBlocks, array $existingRawById): array
+    public function normalizeBlocks(array $rawBlocks, array $existingRawById): array
     {
         $out = [];
         $n = 1;
@@ -2272,11 +2284,13 @@ final class ArticleStore implements ContentStoreInterface
     private function publicHrefToCanonical(string $href): string
     {
         $t = trim($href);
+        $t = preg_replace('/^(.*?)(?:index)?\.html(?=[?#]|$)/', '$1', $t) ?? $t;
         if (str_starts_with($t, '../')) {
-            return '/' . substr($t, 3);
+            return '/' . ltrim(substr($t, 3), '/');
         }
         if (str_starts_with($t, './')) {
-            return '/articles/' . substr($t, 2);
+            $rest = ltrim(substr($t, 2), '/');
+            return $rest === '' ? '/' : '/articles/' . $rest;
         }
         return $t;
     }
@@ -2323,8 +2337,11 @@ final class ArticleStore implements ContentStoreInterface
         return trim(preg_replace('/\s+/u', ' ', $out) ?? $out);
     }
 
-    private function buildXPath(string $html): DOMXPath
+    private function buildXPath(string $html): ?DOMXPath
     {
+        if (!class_exists(DOMDocument::class) || !function_exists('libxml_use_internal_errors')) {
+            return null;
+        }
         $prev = libxml_use_internal_errors(true);
         $dom = new DOMDocument('1.0', 'UTF-8');
         $dom->loadHTML('<?xml encoding="utf-8" ?>' . $html, LIBXML_NOWARNING | LIBXML_NOERROR);

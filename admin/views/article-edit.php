@@ -61,7 +61,7 @@ $coverCap = (string) ($d['cover_caption'] ?? '');
 $asideHeading = (string) ($d['aside_note_heading'] ?? ($d['aside_cta_title'] ?? 'بررسی ورودی ساختمان'));
 $asideText = (string) ($d['aside_note_text'] ?? ($d['aside_cta_text'] ?? ''));
 $asideBtnLabel = (string) ($d['aside_note_cta_label'] ?? ($d['aside_cta_button'] ?? 'ثبت درخواست مشاوره'));
-$asideBtnHref = (string) ($d['aside_note_cta_href'] ?? ($d['aside_cta_href'] ?? '/contact.html'));
+$asideBtnHref = (string) ($d['aside_note_cta_href'] ?? ($d['aside_cta_href'] ?? '/contact'));
 
 $seoMetaTitle = (string) ($seo['meta_title'] ?? ($seo['title'] ?? ''));
 $seoMetaDesc = (string) ($seo['meta_description'] ?? ($seo['description'] ?? ''));
@@ -81,10 +81,10 @@ $catLabel = $catMap[$catKey] ?? $catKey;
 
 $productsMeta = [];
 $internalTargets = [
-    ['group' => 'صفحات اصلی', 'label' => 'صفحهٔ همهٔ مقالات', 'href' => '/articles.html'],
-    ['group' => 'صفحات اصلی', 'label' => 'صفحهٔ همهٔ محصولات', 'href' => '/products.html'],
-    ['group' => 'صفحات اصلی', 'label' => 'تماس و درخواست مشاوره', 'href' => '/contact.html'],
-    ['group' => 'صفحات اصلی', 'label' => 'صفحهٔ اصلی سایت', 'href' => '/index.html'],
+    ['group' => 'صفحات اصلی', 'label' => 'صفحهٔ همهٔ مقالات', 'href' => '/articles'],
+    ['group' => 'صفحات اصلی', 'label' => 'صفحهٔ همهٔ محصولات', 'href' => '/products'],
+    ['group' => 'صفحات اصلی', 'label' => 'تماس و درخواست مشاوره', 'href' => '/contact'],
+    ['group' => 'صفحات اصلی', 'label' => 'صفحهٔ اصلی سایت', 'href' => '/'],
 ];
 foreach ($allProducts as $pr) {
     $ps = (string) ($pr['slug'] ?? '');
@@ -98,8 +98,8 @@ foreach ($allProducts as $pr) {
         'lead' => (string) ($pr['data']['lead_fa'] ?? ''),
         'cover_image' => basename((string) ($pr['data']['cover_image'] ?? '')),
     ];
-    $internalTargets[] = ['group' => 'محصولات', 'label' => $pt, 'href' => '/products/' . $ps . '.html'];
-    $internalTargets[] = ['group' => 'فرم مشاوره', 'label' => 'مشاوره: ' . $pt, 'href' => '/contact.html?service=' . $ps];
+    $internalTargets[] = ['group' => 'محصولات', 'label' => $pt, 'href' => '/products/' . $ps];
+    $internalTargets[] = ['group' => 'فرم مشاوره', 'label' => 'مشاوره: ' . $pt, 'href' => '/contact?service=' . $ps];
 }
 
 $articlesMeta = [];
@@ -115,7 +115,7 @@ foreach ($allArticles as $aa) {
         'status' => (string) ($aa['status'] ?? ''),
     ];
     $suffix = ($aa['status'] ?? '') === ArticleStore::STATUS_LEGACY_CARD ? ' (کارت قدیمی)' : '';
-    $internalTargets[] = ['group' => 'مقالات', 'label' => $at . $suffix, 'href' => '/articles/' . $as . '.html'];
+    $internalTargets[] = ['group' => 'مقالات', 'label' => $at . $suffix, 'href' => '/articles/' . $as];
 }
 
 $statusBadge = match ($status) {
@@ -147,6 +147,7 @@ $statusBadge = match ($status) {
   id="article-editor-form"
   class="ndt-canvas-shell"
   data-article-id="<?= $id ?>"
+  data-save-confirmed="<?= !empty($saveConfirmed) ? '1' : '0' ?>"
   data-autosave-url="<?= View::e($articlesUrl) ?>"
   data-slug-suggest-url="<?= View::e($slugSuggestUrl) ?>"
   data-upload-url="<?= View::e($articlesUrl) ?>"
@@ -173,13 +174,11 @@ $statusBadge = match ($status) {
       </div>
       <span class="badge badge--neutral" id="editor-word-badge"><?= View::faNum((int) $metrics['word_count']) ?> کلمه · <?= View::faNum((int) $metrics['reading_minutes']) ?> دقیقه</span>
       <button type="button" class="btn btn--sm btn--secondary" data-toggle-focus-mode aria-pressed="false" title="حالت تمرکز نویسنده">تمرکز</button>
-      <?php if (!$isNew): ?>
-        <a class="btn btn--sm btn--secondary" href="<?= View::e($previewUrl) ?>" target="_blank" rel="noopener">پیش‌نمایش ↗</a>
-      <?php endif; ?>
+      <button type="submit" name="action" value="preview-live" formtarget="_blank" formnovalidate data-no-loading class="btn btn--sm btn--secondary" title="پیش‌نمایش زنده با تغییرات فعلی">پیش‌نمایش ↗</button>
       <button type="button" class="btn btn--sm btn--secondary" id="toggle-inspector-btn" aria-expanded="false">تنظیمات بلوک</button>
       <button type="button" class="btn btn--sm btn--secondary" id="toggle-settings-drawer-btn" aria-expanded="false">تنظیمات مقاله</button>
       <button type="submit" name="action" value="save" class="btn btn--sm btn--secondary" title="ذخیره (Ctrl+S)">ذخیره</button>
-      <button type="submit" name="action" value="save-and-publish" class="btn btn--sm btn--primary">ذخیره و انتشار</button>
+      <button type="submit" name="action" value="save-and-publish" data-publish-open="1" class="btn btn--sm btn--primary">ذخیره و انتشار</button>
     </div>
   </header>
 
@@ -189,6 +188,9 @@ $statusBadge = match ($status) {
       <article class="ndt-article-canvas ndt-preview-surface" aria-label="بوم نگارش مقاله">
         <header class="article-detail-head">
           <div class="wrap">
+            <div class="helper-banner" role="note">
+              <span><strong>راهنمای نگارش:</strong> روی هر متن یا تیتر کلیک کنید تا ویرایش شود؛ برای افزودن تیتر، عکس، جدول یا سوال متداول کلید <span class="mono">/</span> را بزنید و در پایان <strong>«ذخیره و انتشار»</strong> را فشار دهید.</span>
+            </div>
             <div class="ndt-canvas-title-row">
               <label class="sr-only" for="art-title">عنوان کوتاه مقاله در فهرست و سئو</label>
               <input
@@ -498,7 +500,7 @@ $statusBadge = match ($status) {
           </summary>
           <div class="card-body stack-sm">
             <div class="serp-preview">
-              <div class="serp-url" dir="ltr">novindarb.ir/articles/<span id="serp-live-slug"><?= View::e($slug ?: 'new-article') ?></span>.html</div>
+              <div class="serp-url" dir="ltr">novindarb.ir/articles/<span id="serp-live-slug"><?= View::e($slug ?: 'new-article') ?></span></div>
               <div class="serp-title" id="serp-live-title"><?= View::e($seoMetaTitle ?: ($titleVal . ' | نوین درب تهران')) ?></div>
               <div class="serp-desc" id="serp-live-desc"><?= View::e($seoMetaDesc ?: $leadVal) ?></div>
             </div>

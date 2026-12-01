@@ -7,43 +7,43 @@ export const PRODUCTS_CATALOG = [
     key: "jack",
     title: "جک‌های پارکینگی",
     summary: "مناسب درب‌های لولایی تک‌لنگه و دولنگهٔ حیاط و پارکینگ",
-    href: "jack.html",
+    href: "jack",
   },
   {
     key: "glass",
     title: "درب‌های شیشه‌ای اتوماتیک",
     summary: "اسلایدینگ و تلسکوپی برای ورودی ساختمان و فروشگاه",
-    href: "glass.html",
+    href: "glass",
   },
   {
     key: "shutter",
     title: "درب‌های کرکره‌ای",
     summary: "تیغه‌های امنیتی و موتور ساید یا توبولار برای مغازه و پارکینگ",
-    href: "shutter.html",
+    href: "shutter",
   },
   {
     key: "barrier",
     title: "راهبندهای اتوماتیک",
     summary: "کنترل تردد خودرو در ورودی مجتمع‌ها و پارکینگ‌های پرتردد",
-    href: "barrier.html",
+    href: "barrier",
   },
   {
     key: "balcony",
     title: "شیشهٔ بالکنی",
     summary: "پنل‌های تاشو و ریلی برای استفادهٔ چهارفصل از تراس و بالکن",
-    href: "balcony.html",
+    href: "balcony",
   },
   {
     key: "folding",
     title: "درب‌های فولدینگ",
     summary: "بازشوی جمع‌شونده برای پارکینگ‌های کم‌عمق و دهانه‌های محدود",
-    href: "folding.html",
+    href: "folding",
   },
   {
     key: "sectional",
     title: "درب‌های سکشنال",
     summary: "پنل‌های عایق زیرسقفی بدون اشغال فضای جلوی ورودی",
-    href: "sectional.html",
+    href: "sectional",
   },
   /* NDT:region:products_catalog_js:end */
 ];
@@ -208,11 +208,13 @@ function initRelatedProducts() {
 
   if (!items.length) return;
 
+  const siteRoot = new URL("../", import.meta.url);
   const fragment = document.createDocumentFragment();
   items.forEach((item) => {
     const link = document.createElement("a");
     link.className = "related-card";
-    link.href = `./${item.href}`;
+    const cleanSlug = String(item.href || "").replace(/^\.?\//, "").replace(/\.html$/i, "");
+    link.href = new URL(`products/${cleanSlug}`, siteRoot).href;
 
     const title = document.createElement("span");
     title.className = "related-card-title";

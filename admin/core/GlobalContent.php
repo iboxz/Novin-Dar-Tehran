@@ -143,10 +143,16 @@ final class GlobalContent implements ContentStoreInterface
         $this->ensureSeeded();
         $key = $lang === 'en' ? self::KEY_NAV_EN : self::KEY_NAV_FA;
         $row = $this->getRawJson($key);
-        if (is_array($row) && isset($row['items']) && is_array($row['items'])) {
-            return $row['items'];
+        $items = (is_array($row) && isset($row['items']) && is_array($row['items']))
+            ? $row['items']
+            : $this->defaultSeedsFromDisk()[$key]['items'];
+        foreach ($items as &$item) {
+            if (is_array($item) && isset($item['href'])) {
+                $item['href'] = $this->normalizePublicHref((string) $item['href']);
+            }
         }
-        return $this->defaultSeedsFromDisk()[$key]['items'];
+        unset($item);
+        return $items;
     }
 
     /**
@@ -158,7 +164,13 @@ final class GlobalContent implements ContentStoreInterface
         $key = $lang === 'en' ? self::KEY_CHROME_EN : self::KEY_CHROME_FA;
         $row = $this->getRawJson($key);
         $defaults = $this->defaultSeedsFromDisk()[$key];
-        return is_array($row) ? array_replace_recursive($defaults, $row) : $defaults;
+        $merged = is_array($row) ? array_replace_recursive($defaults, $row) : $defaults;
+        foreach (['header_cta_href', 'footer_primary_href', 'footer_secondary_href'] as $hf) {
+            if (isset($merged[$hf])) {
+                $merged[$hf] = $this->normalizePublicHref((string) $merged[$hf]);
+            }
+        }
+        return $merged;
     }
 
     /**
@@ -320,7 +332,7 @@ final class GlobalContent implements ContentStoreInterface
             $clean[] = [
                 'id' => $id !== '' ? $id : ('item_' . ($idx + 1)),
                 'title' => $title,
-                'href' => $href,
+                'href' => $this->normalizePublicHref($href),
             ];
         }
         if ($clean === []) {
@@ -350,15 +362,15 @@ final class GlobalContent implements ContentStoreInterface
         $merged = [
             'home_aria' => $this->cleanText($input['home_aria'] ?? ($prev['home_aria'] ?? '')),
             'header_cta_label' => $this->cleanText($input['header_cta_label'] ?? ($prev['header_cta_label'] ?? '')),
-            'header_cta_href' => trim((string) ($input['header_cta_href'] ?? ($prev['header_cta_href'] ?? ''))),
+            'header_cta_href' => $this->normalizePublicHref(trim((string) ($input['header_cta_href'] ?? ($prev['header_cta_href'] ?? '')))),
             'footer_eyebrow' => $this->cleanText($input['footer_eyebrow'] ?? ($prev['footer_eyebrow'] ?? '')),
             'footer_title_start' => $this->cleanText($input['footer_title_start'] ?? ($prev['footer_title_start'] ?? ''), false),
             'footer_title_accent' => $this->cleanText($input['footer_title_accent'] ?? ($prev['footer_title_accent'] ?? '')),
             'footer_description' => $this->cleanText($input['footer_description'] ?? ($prev['footer_description'] ?? '')),
             'footer_primary_label' => $this->cleanText($input['footer_primary_label'] ?? ($prev['footer_primary_label'] ?? '')),
-            'footer_primary_href' => trim((string) ($input['footer_primary_href'] ?? ($prev['footer_primary_href'] ?? ''))),
+            'footer_primary_href' => $this->normalizePublicHref(trim((string) ($input['footer_primary_href'] ?? ($prev['footer_primary_href'] ?? '')))),
             'footer_secondary_label' => $this->cleanText($input['footer_secondary_label'] ?? ($prev['footer_secondary_label'] ?? '')),
-            'footer_secondary_href' => trim((string) ($input['footer_secondary_href'] ?? ($prev['footer_secondary_href'] ?? ''))),
+            'footer_secondary_href' => $this->normalizePublicHref(trim((string) ($input['footer_secondary_href'] ?? ($prev['footer_secondary_href'] ?? '')))),
             'services_heading' => $this->cleanText($input['services_heading'] ?? ($prev['services_heading'] ?? '')),
             'wordmark' => $this->cleanText($input['wordmark'] ?? ($prev['wordmark'] ?? '')),
             'legal' => $this->cleanText($input['legal'] ?? ($prev['legal'] ?? '')),
@@ -474,6 +486,9 @@ final class GlobalContent implements ContentStoreInterface
 
         // 4. llms.txt & llms-full.txt business summary lines
         $baseUrl = Validator::normalizeBaseUrl($baseUrlOverride ?? (string) $this->db->getSetting('base_url', ''));
+        if ($baseUrl === '' || Validator::validateBaseUrl($baseUrl) !== null) {
+            $baseUrl = Validator::detectRequestBaseUrl();
+        }
         $validBase = Validator::validateBaseUrl($baseUrl) === null ? $baseUrl : '';
 
         foreach (['llms.txt', 'llms-full.txt'] as $llmsFile) {
@@ -752,10 +767,10 @@ final class GlobalContent implements ContentStoreInterface
             ],
             self::KEY_NAV_FA => [
                 'items' => [
-                    ['id' => 'home', 'title' => 'صفحه اصلی', 'href' => 'index.html'],
-                    ['id' => 'services', 'title' => 'محصولات و خدمات', 'href' => 'products.html'],
-                    ['id' => 'articles', 'title' => 'مقالات', 'href' => 'articles.html'],
-                    ['id' => 'contact', 'title' => 'ارتباط با ما', 'href' => 'contact.html'],
+                    ['id' => 'home', 'title' => 'صفحه اصلی', 'href' => './'],
+                    ['id' => 'services', 'title' => 'محصولات و خدمات', 'href' => 'products'],
+                    ['id' => 'articles', 'title' => 'مقالات', 'href' => 'articles'],
+                    ['id' => 'contact', 'title' => 'ارتباط با ما', 'href' => 'contact'],
                 ],
             ],
             self::KEY_NAV_EN => [
@@ -769,15 +784,15 @@ final class GlobalContent implements ContentStoreInterface
             self::KEY_CHROME_FA => [
                 'home_aria' => $extractVal('chrome_brand_fa', 'homeAriaLabel') ?: 'نوین درب تهران، صفحهٔ اصلی',
                 'header_cta_label' => $extractVal('chrome_header_cta_fa', 'label') ?: 'تماس بگیرید',
-                'header_cta_href' => $extractVal('chrome_header_cta_fa', 'href') ?: 'contact.html',
+                'header_cta_href' => $this->normalizePublicHref($extractVal('chrome_header_cta_fa', 'href') ?: 'contact'),
                 'footer_eyebrow' => $extractVal('chrome_footer_cta_fa', 'eyebrow') ?: 'شروع همکاری',
                 'footer_title_start' => $extractVal('chrome_footer_cta_fa', 'titleStart') ?: 'گفت‌وگو را ',
                 'footer_title_accent' => $extractVal('chrome_footer_cta_fa', 'titleAccent') ?: 'شروع کنیم.',
                 'footer_description' => $extractVal('chrome_footer_cta_fa', 'description') ?: 'برای انتخاب، نصب، تعمیر یا سرویس دوره‌ای درب، نیازتان را بگویید تا راهکار دقیق و هزینهٔ شفاف مشخص شود.',
                 'footer_primary_label' => $extractVal('chrome_footer_cta_fa', 'primaryLabel') ?: 'تماس بگیرید',
-                'footer_primary_href' => $extractVal('chrome_footer_cta_fa', 'primaryHref') ?: 'contact.html',
+                'footer_primary_href' => $this->normalizePublicHref($extractVal('chrome_footer_cta_fa', 'primaryHref') ?: 'contact'),
                 'footer_secondary_label' => $extractVal('chrome_footer_cta_fa', 'secondaryLabel') ?: 'مشاهدهٔ محصولات',
-                'footer_secondary_href' => $extractVal('chrome_footer_cta_fa', 'secondaryHref') ?: 'products.html',
+                'footer_secondary_href' => $this->normalizePublicHref($extractVal('chrome_footer_cta_fa', 'secondaryHref') ?: 'products'),
                 'services_heading' => $extractVal('chrome_footer_heading_fa', 'servicesHeading') ?: 'محصولات و خدمات',
                 'wordmark' => $extractVal('chrome_footer_legal_fa', 'wordmark') ?: 'نوین درب تهران',
                 'legal' => $extractVal('chrome_footer_legal_fa', 'legal') ?: '© ۱۴۰۵ نوین درب تهران؛ تمامی حقوق محفوظ است.',
@@ -867,5 +882,19 @@ final class GlobalContent implements ContentStoreInterface
     {
         $encoded = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         return $encoded !== false ? str_ireplace('</script>', '<\/script>', $encoded) : '""';
+    }
+
+    private function normalizePublicHref(string $href): string
+    {
+        $t = trim($href);
+        if ($t === '' || preg_match('/^(https?:|mailto:|tel:|#)/i', $t)) {
+            return $t;
+        }
+        $t = preg_replace('/(^|\/)index\.html(?=[?#]|$)/i', '$1', $t) ?? $t;
+        $t = preg_replace('/\.html(?=[?#]|$)/i', '', $t) ?? $t;
+        if ($t === '') {
+            return './';
+        }
+        return $t;
     }
 }

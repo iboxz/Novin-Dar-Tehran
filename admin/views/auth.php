@@ -17,7 +17,7 @@ $siteUrl = $config->siteBaseUrlPath ?: '/';
 $isWide = ($mode === 'setup' || $mode === 'reset');
 ?>
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="light" data-dark-disabled="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

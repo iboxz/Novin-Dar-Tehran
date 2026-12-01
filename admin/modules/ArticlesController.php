@@ -85,31 +85,53 @@ final class ArticlesController
         $uname = (string) ($user['username'] ?? 'admin');
 
         switch ($action) {
+            case '':
             case 'save':
             case 'save-and-publish': {
                 $id = isset($_POST['id']) && (int) $_POST['id'] > 0 ? (int) $_POST['id'] : null;
                 $payload = $this->extractArticlePostPayload($_POST);
                 $publishAfter = ($action === 'save-and-publish');
+                $isAjaxPublish = $publishAfter && !empty($_POST['ajax_publish']);
+                $respondSavePublish = function (bool $ok, ?int $targetId, ?string $publishedUrl = null) use ($isAjaxPublish): never {
+                    $redirectUrl = ($targetId !== null && $targetId > 0)
+                        ? Router::url($this->app->config, 'articles', ['action' => 'edit', 'id' => $targetId])
+                        : Router::url($this->app->config, 'articles', ['action' => 'new']);
+                    if ($isAjaxPublish) {
+                        header('Content-Type: application/json; charset=utf-8');
+                        echo json_encode([
+                            'ok' => $ok,
+                            'published_url' => $publishedUrl,
+                            'redirect_url' => $redirectUrl,
+                        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{"ok":false}';
+                        exit;
+                    }
+                    $this->app->router->redirect($redirectUrl);
+                };
+
                 if ($publishAfter) {
                     $payload['status'] = ArticleStore::STATUS_PUBLISHED;
                 }
 
                 $res = $this->app->articles->saveArticle($payload, $uid, $uname, $id, true, false, '');
                 if (!$res['ok']) {
+                    $_SESSION['_ndt_old_article_' . ($id ?? 0)] = $payload;
                     Flash::add('error', implode(' | ', $res['errors'] ?? ['خطا در ذخیرهٔ مقاله.']));
-                    $this->redirectToEdit($id);
+                    $respondSavePublish(false, $id);
                 }
 
                 $savedId = (int) $res['id'];
+                unset($_SESSION['_ndt_old_article_' . ($id ?? 0)], $_SESSION['_ndt_old_article_' . $savedId]);
+                $_SESSION['_ndt_save_confirmed'] = true;
+
                 foreach ((array) ($res['warnings'] ?? []) as $w) {
                     Flash::add('warning', (string) $w);
                 }
 
                 if ($publishAfter) {
-                    $pub = $this->app->generator->publish('articles', $uid, $uname, []);
+                    $pub = $this->app->publisher->publish(['articles'], ['__auto_overwrite' => '1'], $uid, $uname);
                     if (empty($pub['ok'])) {
-                        Flash::add('warning', 'مقاله در پایگاه داده ذخیره شد اما انتشار عمومی با توقف مواجه شد: ' . implode(' ', (array) ($pub['errors'] ?? [])));
-                        $this->app->router->redirect(Router::url($this->app->config, 'articles', ['tab' => 'publish']));
+                        Flash::add('warning', 'مقاله در پایگاه داده ذخیره شد اما انتشار عمومی با توقف مواجه شد: ' . implode(' | ', (array) ($pub['errors'] ?? [])));
+                        $respondSavePublish(false, $savedId);
                     }
                     Flash::add(
                         'success',
@@ -118,11 +140,102 @@ final class ArticlesController
                     if (!empty($pub['warning'])) {
                         Flash::add('warning', (string) $pub['warning']);
                     }
-                    $this->redirectToEdit($savedId);
+                    $savedRow = $this->app->articles->findById($savedId);
+                    $savedSlug = trim((string) ($savedRow['slug'] ?? ($payload['slug'] ?? '')));
+                    $liveTarget = $savedSlug !== '' ? ('articles/' . $savedSlug . '.html') : 'articles.html';
+                    $respondSavePublish(true, $savedId, Router::publicPageUrl($this->app->config, $liveTarget));
                 }
 
-                Flash::add('success', 'مقاله در پایگاه داده ذخیره شد. برای اعمال عمومی روی سایت، «انتشار بخش مقالات» را بزنید.');
+                Flash::add('success', 'مقاله در پایگاه داده ذخیره شد. برای اعمال عمومی روی سایت، «انتشار آنی روی سایت» یا «ذخیره و انتشار» را بزنید.');
                 $this->redirectToEdit($savedId);
+            }
+
+            case 'preview-live': {
+                $id = isset($_POST['id']) && (int) $_POST['id'] > 0 ? (int) $_POST['id'] : null;
+                $payload = $this->extractArticlePostPayload($_POST);
+                $existing = $id !== null ? $this->app->articles->findById($id) : null;
+                $baseData = is_array($existing['draft_data'] ?? null) ? $existing['draft_data'] : [];
+                $d = array_merge($baseData, $payload['data']);
+                if (trim((string) ($d['title'] ?? '')) === '') {
+                    $d['title'] = 'پیش‌نمایش مقاله';
+                }
+                if (trim((string) ($d['hero_title_fa'] ?? '')) === '') {
+                    $d['hero_title_fa'] = (string) $d['title'];
+                }
+                if (trim((string) ($d['published_at'] ?? '')) === '') {
+                    $d['published_at'] = gmdate('Y-m-d');
+                }
+                if (trim((string) ($d['modified_at'] ?? '')) === '') {
+                    $d['modified_at'] = gmdate('Y-m-d');
+                }
+                $d['cover_image'] = basename((string) preg_replace('/[?#].*$/', '', trim((string) ($d['cover_image'] ?? ''))));
+                $existingRawById = [];
+                foreach ((array) ($baseData['blocks'] ?? []) as $eb) {
+                    if (is_array($eb) && ($eb['type'] ?? '') === 'raw_locked' && !empty($eb['id'])) {
+                        $existingRawById[(string) $eb['id']] = (string) ($eb['html'] ?? '');
+                    }
+                }
+                $d['blocks'] = $this->app->articles->normalizeBlocks((array) ($d['blocks'] ?? []), $existingRawById);
+                $metrics = ArticleStore::computeMetrics($d);
+                $d['word_count'] = $metrics['word_count'];
+                $d['reading_minutes'] = $metrics['reading_minutes'];
+
+                $slug = trim((string) ($payload['slug'] ?? ''));
+                if ($slug === '') {
+                    $slug = trim((string) ($existing['slug'] ?? '')) ?: (ArticleStore::transliterateSlug((string) $d['title']) ?: 'preview-article');
+                }
+
+                $previewArticle = array_merge($existing ?? [], [
+                    'id' => $id ?? 0,
+                    'slug' => $slug,
+                    'status' => (string) ($payload['status'] ?? ArticleStore::STATUS_DRAFT),
+                    'title' => (string) $d['title'],
+                    'category' => (string) ($d['category'] ?? 'guide'),
+                    'author' => (string) ($d['author'] ?? 'تیم فنی نوین درب'),
+                    'published_at' => (string) $d['published_at'],
+                    'related_product_key' => (string) ($d['related_product_key'] ?? ''),
+                    'featured' => !empty($d['featured']),
+                    'data' => $d,
+                    'draft_data' => $d,
+                ]);
+
+                $allCatalogArticles = $this->app->articles->catalogItems(true);
+                $replaced = false;
+                foreach ($allCatalogArticles as $idx => $catArt) {
+                    if ($id !== null && (int) ($catArt['id'] ?? 0) === $id) {
+                        $allCatalogArticles[$idx] = $previewArticle;
+                        $replaced = true;
+                        break;
+                    }
+                }
+                if (!$replaced) {
+                    $allCatalogArticles[] = $previewArticle;
+                }
+
+                $catTitles = [];
+                foreach ($this->app->articles->categories() as $cat) {
+                    $catTitles[(string) $cat['key']] = (string) ($cat['title_fa'] ?? $cat['key']);
+                }
+                $prodTitles = [];
+                foreach ($this->app->products->all('product') as $prod) {
+                    $pSlug = (string) ($prod['slug'] ?? '');
+                    if ($pSlug !== '') {
+                        $prodTitles[$pSlug] = (string) ($prod['data']['title_fa'] ?? ($prod['title'] ?? $pSlug));
+                    }
+                }
+
+                $editUrl = $id !== null
+                    ? Router::url($this->app->config, 'articles', ['action' => 'edit', 'id' => $id])
+                    : Router::url($this->app->config, 'articles', ['action' => 'new']);
+                $baseUrl = $this->app->generator->effectiveBaseUrl();
+                $html = $this->app->generator->renderArticleHtml($previewArticle, $allCatalogArticles, $catTitles, $prodTitles, $baseUrl, true, $editUrl);
+
+                header('Content-Type: text/html; charset=utf-8');
+                header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+                header('Pragma: no-cache');
+                header('X-Robots-Tag: noindex, nofollow');
+                echo $html;
+                exit;
             }
 
             case 'autosave': {
@@ -196,7 +309,7 @@ final class ArticlesController
             case 'delete': {
                 $id = (int) ($_POST['id'] ?? 0);
                 $confirmTitle = trim((string) ($_POST['confirm_title'] ?? ''));
-                $redirectTarget = trim((string) ($_POST['redirect_target'] ?? '/articles.html'));
+                $redirectTarget = trim((string) ($_POST['redirect_target'] ?? '/articles'));
                 $pruneImages = !empty($_POST['prune_orphans']);
 
                 $article = $this->app->articles->findById($id);
@@ -212,7 +325,7 @@ final class ArticlesController
                 }
 
                 if ($redirectTarget === '' || !str_starts_with($redirectTarget, '/')) {
-                    $redirectTarget = '/articles.html';
+                    $redirectTarget = '/articles';
                 }
 
                 $candidateFiles = $this->collectArticleMediaFilenames($article);
@@ -335,16 +448,17 @@ final class ArticlesController
             }
 
             case 'publish': {
+                $isAjaxPublish = !empty($_POST['ajax_publish']);
                 $conflictChoices = is_array($_POST['conflict'] ?? null) ? $_POST['conflict'] : [];
                 $scopeRaw = (string) ($_POST['scope'] ?? 'articles');
-                $scope = $scopeRaw === 'all' ? null : 'articles';
-                $res = $this->app->generator->publish($scope, $uid, $uname, $conflictChoices);
-                if (!empty($res['ok'])) {
+                $scopes = $scopeRaw === 'all' ? \NdtAdmin\Core\Publisher::ALL_SCOPES : ['articles'];
+                $res = $this->app->publisher->publish($scopes, $conflictChoices, $uid, $uname);
+                $ok = !empty($res['ok']);
+                if ($ok) {
                     Flash::add(
                         'success',
-                        'انتشار با موفقیت انجام شد ('
-                        . JalaliDate::toPersianDigits((int) ($res['published_articles_count'] ?? 0)) . ' مقاله، '
-                        . JalaliDate::toPersianDigits(count((array) ($res['written'] ?? []))) . ' فایل به‌روزرسانی‌شده).'
+                        'انتشار بخش مقالات با موفقیت انجام شد ('
+                        . JalaliDate::toPersianDigits(count((array) ($res['written'] ?? []))) . ' فایل به‌روزرسانی شد).'
                     );
                     if (!empty($res['warning'])) {
                         Flash::add('warning', (string) $res['warning']);
@@ -352,7 +466,19 @@ final class ArticlesController
                 } else {
                     Flash::add('error', implode(' | ', (array) ($res['errors'] ?? ['خطا در انتشار مقالات.'])));
                 }
-                $this->app->router->redirect(Router::url($this->app->config, 'publish', ['scope' => 'articles']));
+                $redirectUrl = (($_POST['return_to'] ?? '') === 'list')
+                    ? Router::url($this->app->config, 'articles')
+                    : Router::url($this->app->config, 'publish', ['scopes' => ['articles']]);
+                if ($isAjaxPublish) {
+                    header('Content-Type: application/json; charset=utf-8');
+                    echo json_encode([
+                        'ok' => $ok,
+                        'published_url' => $ok ? Router::publicPageUrl($this->app->config, 'articles.html') : null,
+                        'redirect_url' => $redirectUrl,
+                    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{"ok":false}';
+                    exit;
+                }
+                $this->app->router->redirect($redirectUrl);
             }
 
             case 'rollback': {
@@ -363,7 +489,7 @@ final class ArticlesController
                 } else {
                     Flash::add('error', (string) ($res['error'] ?? 'بازگردانی اسنپ‌شات ناموفق بود.'));
                 }
-                $this->app->router->redirect(Router::url($this->app->config, 'publish', ['scope' => 'articles']));
+                $this->app->router->redirect(Router::url($this->app->config, 'publish', ['scopes' => ['articles']]));
             }
 
             default:
@@ -379,7 +505,7 @@ final class ArticlesController
             $this->app->router->redirect(Router::url($this->app->config, 'media'));
         }
         if ($tab === 'publish') {
-            $this->app->router->redirect(Router::url($this->app->config, 'publish', ['scope' => 'articles']));
+            $this->app->router->redirect(Router::url($this->app->config, 'publish', ['scopes' => ['articles']]));
         }
         if (!in_array($tab, ['list', 'categories'], true)) {
             $tab = 'list';
@@ -489,7 +615,7 @@ final class ArticlesController
                     'aside_note_heading' => 'بررسی ورودی ساختمان',
                     'aside_note_text' => 'مشخصات پروژه را ارسال کنید تا مهندسان نوین درب بهترین راهکار را پیشنهاد دهند.',
                     'aside_note_cta_label' => 'ثبت درخواست مشاوره',
-                    'aside_note_cta_href' => '/contact.html',
+                    'aside_note_cta_href' => '/contact',
                     'auto_number_h2' => true,
                     'blocks' => [
                         ['id' => 'b-1', 'type' => 'paragraph', 'lead_intro' => true, 'text' => '', 'runs' => []],
@@ -517,6 +643,25 @@ final class ArticlesController
         }
 
         $aid = (int) ($article['id'] ?? 0);
+        $oldKey = '_ndt_old_article_' . ($isNew ? 0 : $aid);
+        if (!empty($_SESSION[$oldKey]) && is_array($_SESSION[$oldKey])) {
+            $oldPayload = $_SESSION[$oldKey];
+            unset($_SESSION[$oldKey]);
+            if (isset($oldPayload['slug'])) {
+                $article['slug'] = (string) $oldPayload['slug'];
+            }
+            if (isset($oldPayload['status'])) {
+                $article['status'] = (string) $oldPayload['status'];
+            }
+            if (is_array($oldPayload['data'] ?? null)) {
+                $article['draft_data'] = array_merge($article['draft_data'] ?? [], $oldPayload['data']);
+                $article['data'] = $article['draft_data'];
+            }
+        }
+
+        $saveConfirmed = !empty($_SESSION['_ndt_save_confirmed']);
+        unset($_SESSION['_ndt_save_confirmed']);
+
         echo $this->app->view->render('article-edit', [
             'pageTitle' => $isNew ? 'مقالهٔ جدید' : 'ویرایش مقاله: ' . (string) ($article['draft_data']['title'] ?? $article['title']),
             'activeNav' => 'articles',
@@ -525,6 +670,7 @@ final class ArticlesController
             'timezone' => $timezone,
             'isNew' => $isNew,
             'article' => $article,
+            'saveConfirmed' => $saveConfirmed,
             'revisions' => $revisions,
             'categories' => $categories,
             'allProducts' => $allProducts,
@@ -547,27 +693,13 @@ final class ArticlesController
     private function renderSignedPreview(int $articleId, string $token): void
     {
         if ($articleId <= 0 || !$this->verifyPreviewToken($articleId, $token)) {
-            http_response_code(403);
-            echo $this->app->view->renderStandalone('error', [
-                'pageTitle' => 'دسترسی پیش‌نمایش نامعتبر است',
-                'statusCode' => 403,
-                'headline' => 'توکن پیش‌نمایش منقضی یا نامعتبر است',
-                'message' => 'لطفاً از داخل صفحهٔ فهرست یا ویرایش مقاله دوباره دکمهٔ «پیش‌نمایش» را بزنید.',
-                'isAuthenticated' => true,
-            ]);
+            $this->app->router->renderError(403, 'توکن پیش‌نمایش منقضی یا نامعتبر است. لطفاً از داخل صفحهٔ فهرست یا ویرایش مقاله دوباره دکمهٔ «پیش‌نمایش» را بزنید.');
             return;
         }
 
         $article = $this->app->articles->findById($articleId);
         if (!$article) {
-            http_response_code(404);
-            echo $this->app->view->renderStandalone('error', [
-                'pageTitle' => 'مقاله یافت نشد',
-                'statusCode' => 404,
-                'headline' => 'مقالهٔ موردنظر یافت نشد',
-                'message' => 'مقالهٔ درخواستی در پایگاه داده موجود نیست.',
-                'isAuthenticated' => true,
-            ]);
+            $this->app->router->renderError(404, 'مقالهٔ درخواستی در پایگاه داده موجود نیست.');
             return;
         }
 
@@ -589,8 +721,11 @@ final class ArticlesController
         $html = $this->app->generator->renderArticleHtml($article, $allCatalogArticles, $catTitles, $prodTitles, $baseUrl, true, $editUrl);
 
         header('Content-Type: text/html; charset=utf-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
         header('X-Robots-Tag: noindex, nofollow');
         echo $html;
+        exit;
     }
 
     private function renderRevisionDiffJson(int $articleId, int $revId): void

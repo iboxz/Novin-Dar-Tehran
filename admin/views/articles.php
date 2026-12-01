@@ -21,7 +21,7 @@ use NdtAdmin\Core\View;
 
 $articlesUrl = Router::url($config, 'articles');
 $newArticleUrl = Router::url($config, 'articles', ['action' => 'new']);
-$publishUrl = Router::url($config, 'publish', ['scope' => 'articles']);
+$publishUrl = Router::url($config, 'publish', ['scopes' => ['articles']]);
 $changesCount = (int) ($previewPlan['changes_count'] ?? 0);
 
 $catTitles = [];
@@ -80,14 +80,24 @@ if ($editCatKey !== '') {
     <button type="button" class="btn btn--secondary" data-open-modal="article-categories-modal">
       دسته‌بندی‌ها (<?= View::faNum(count($categories)) ?>)
     </button>
-    <?php if ($pendingCount > 0 || $changesCount > 0): ?>
-      <a class="btn btn--secondary" href="<?= View::e($publishUrl) ?>">
-        انتشار تغییرات
-        <span class="badge badge--warn"><?= View::faNum(max($pendingCount, $changesCount)) ?></span>
-      </a>
-    <?php endif; ?>
+    <form method="post" action="<?= View::e($articlesUrl) ?>" class="inline-form" data-publish-open="1">
+      <?= Csrf::field() ?>
+      <input type="hidden" name="action" value="publish">
+      <input type="hidden" name="return_to" value="list">
+      <button type="submit" class="btn btn--secondary">
+        انتشار آنی روی سایت
+        <?php if ($pendingCount > 0 || $changesCount > 0): ?>
+          <span class="badge badge--warn"><?= View::faNum(max($pendingCount, $changesCount)) ?></span>
+        <?php endif; ?>
+      </button>
+    </form>
+    <a class="btn btn--secondary" href="<?= View::e($publishUrl) ?>">مرکز انتشار</a>
     <a class="btn btn--primary" href="<?= View::e($newArticleUrl) ?>">+ مقالهٔ جدید</a>
   </div>
+</div>
+
+<div class="helper-banner" role="note">
+  <span><strong>راهنمای سریع:</strong> برای ویرایش روی نام هر مقاله کلیک کنید. با کلیک روی «انتشار آنی روی سایت»، مقالات منتشرشده بلافاصله در سایت عمومی و نقشهٔ سایت به‌روزرسانی می‌شوند.</span>
 </div>
 
 <?php if (($counts['sample'] ?? 0) > 0): ?>
@@ -331,11 +341,11 @@ if ($editCatKey !== '') {
     <div class="field">
       <label for="art-delete-redirect-target">صفحهٔ جایگزین برای بازدیدکنندگان قدیمی (ریدایرکت ۳۰۱)</label>
       <select class="select" id="art-delete-redirect-target" name="redirect_target">
-        <option value="/articles.html">فهرست همهٔ مقالات</option>
+        <option value="/articles">فهرست همهٔ مقالات</option>
         <option value="/">صفحهٔ اصلی سایت</option>
         <?php foreach ($activeArticles as $aa): ?>
           <?php $aaDraft = is_array($aa['draft_data'] ?? null) ? $aa['draft_data'] : []; ?>
-          <option value="/articles/<?= View::e((string) $aa['slug']) ?>.html"><?= View::e((string) (($aaDraft['title'] ?? '') !== '' ? $aaDraft['title'] : $aa['title'])) ?></option>
+          <option value="/articles/<?= View::e((string) $aa['slug']) ?>"><?= View::e((string) (($aaDraft['title'] ?? '') !== '' ? $aaDraft['title'] : $aa['title'])) ?></option>
         <?php endforeach; ?>
       </select>
     </div>

@@ -47,7 +47,7 @@ $toolsActiveIds = array_column($toolsNav, 'id');
 $toolsGroupOpen = in_array($activeNav, $toolsActiveIds, true);
 ?>
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="light" data-dark-disabled="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -115,9 +115,9 @@ $toolsGroupOpen = in_array($activeNav, $toolsActiveIds, true);
     </nav>
 
     <div class="sidebar-foot">
-      <div class="sidebar-foot-text">
-        <a href="<?= View::e(Router::url($config, 'publish')) ?>" class="btn btn--sm btn--secondary btn--full">انتشار تغییرات سایت</a>
-        <a href="<?= View::e($siteUrl) ?>" target="_self" class="badge badge--neutral">مشاهدهٔ سایت عمومی ↗</a>
+      <div class="sidebar-foot-text sidebar-cta-foot">
+        <a href="<?= View::e(Router::url($config, 'publish')) ?>" class="btn btn--sm btn--primary btn--full">انتشار تغییرات سایت</a>
+        <a href="<?= View::e($siteUrl) ?>" target="_self" class="btn btn--sm btn--secondary btn--full">مشاهدهٔ سایت عمومی ↗</a>
       </div>
     </div>
   </aside>
@@ -139,10 +139,6 @@ $toolsGroupOpen = in_array($activeNav, $toolsActiveIds, true);
 
       <div class="topbar-end">
         <span class="topbar-date"><?= View::e($todayJalali) ?></span>
-
-        <button type="button" class="icon-btn" data-theme-toggle aria-label="تغییر حالت روشن یا تاریک" title="تغییر تم روشن/تاریک">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        </button>
 
         <div class="user-menu-wrap">
           <button type="button" class="user-menu-trigger" data-user-menu-btn aria-expanded="false" aria-haspopup="menu">

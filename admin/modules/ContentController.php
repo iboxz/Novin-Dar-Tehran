@@ -243,6 +243,7 @@ final class ContentController
         $isAjax = !empty($_POST['ajax']);
 
         switch ($action) {
+            case '':
             case 'save_slots':
             case 'autosave_slots': {
                 $page = $this->sanitizeEditablePage((string) ($_POST['page'] ?? ''));
@@ -297,6 +298,11 @@ final class ContentController
             case 'save_page_meta': {
                 $page = $this->sanitizeEditablePage((string) ($_POST['page'] ?? ''));
                 if ($page === null || !str_ends_with($page, '.html')) {
+                    if ($isAjax) {
+                        header('Content-Type: application/json; charset=utf-8');
+                        echo json_encode(['ok' => false, 'error' => 'فایل HTML معتبر نیست.'], JSON_UNESCAPED_UNICODE) ?: '{"ok":false}';
+                        exit;
+                    }
                     Flash::add('error', 'فایل HTML معتبر نیست.');
                     $this->app->router->redirect(Router::url($this->app->config, 'content'));
                 }
@@ -304,12 +310,23 @@ final class ContentController
                 foreach ($meta as $k => $v) {
                     $str = (string) $v;
                     if (preg_match('/<[a-zA-Z!\/?][^>]*>/', $str)) {
-                        Flash::add('error', "کد HTML خام در فیلد {$k} مجاز نیست.");
+                        $errMsg = "کد HTML خام در فیلد {$k} مجاز نیست.";
+                        if ($isAjax) {
+                            header('Content-Type: application/json; charset=utf-8');
+                            echo json_encode(['ok' => false, 'error' => $errMsg], JSON_UNESCAPED_UNICODE) ?: '{"ok":false}';
+                            exit;
+                        }
+                        Flash::add('error', $errMsg);
                         $this->app->router->redirect(Router::url($this->app->config, 'content', ['page' => $page, 'tab' => 'seo']));
                     }
                 }
                 $this->app->textSlots->savePageMeta($page, array_map(static fn ($v) => (string) $v, $meta));
                 $this->app->audit->record($uid ?: null, $uname, 'page_meta_saved', 'page_meta', $page, []);
+                if ($isAjax) {
+                    header('Content-Type: application/json; charset=utf-8');
+                    echo json_encode(['ok' => true], JSON_UNESCAPED_UNICODE) ?: '{"ok":true}';
+                    exit;
+                }
                 Flash::add('success', 'متادیتای سئو و شبکه‌های اجتماعی صفحه ذخیره شد (برای اعمال روی فایل، «انتشار این صفحه» را بزنید).');
                 $this->app->router->redirect(Router::url($this->app->config, 'content', ['page' => $page, 'tab' => 'seo']));
             }
@@ -492,43 +509,60 @@ final class ContentController
 
             case 'publish_page': {
                 // Layer A6: Per-page Round-Trip safety check + Atomic SafeWriter write + Sitemap rebuild
+                $isAjaxPublish = !empty($_POST['ajax_publish']);
+                $respondPublish = function (bool $ok, string $redirectUrl, ?string $publishedUrl = null): never {
+                    if ($isAjaxPublish) {
+                        header('Content-Type: application/json; charset=utf-8');
+                        echo json_encode([
+                            'ok' => $ok,
+                            'published_url' => $publishedUrl,
+                            'redirect_url' => $redirectUrl,
+                        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{"ok":false}';
+                        exit;
+                    }
+                    $this->app->router->redirect($redirectUrl);
+                };
+
                 $page = $this->sanitizeEditablePage((string) ($_POST['page'] ?? ''));
                 if ($page === null) {
                     Flash::add('error', 'فایل مورد نظر معتبر نیست.');
-                    $this->app->router->redirect(Router::url($this->app->config, 'content'));
+                    $respondPublish(false, Router::url($this->app->config, 'content'));
                 }
 
                 $ignoreConflicts = (($_POST['conflict_mode'] ?? '') === 'overwrite');
                 $rt = $this->app->textSlots->verifyNoOpRoundTrip($page);
                 if (empty($rt['ok'])) {
                     Flash::add('error', 'بررسی ایمنی Round-Trip ناموفق بود؛ انتشار متوقف شد.');
-                    $this->app->router->redirect(Router::url($this->app->config, 'content', ['page' => $page, 'tab' => 'diff']));
+                    $respondPublish(false, Router::url($this->app->config, 'content', ['page' => $page, 'tab' => 'diff']));
                 }
 
                 $built = $this->app->textSlots->buildUpdatedContent($page, $ignoreConflicts, [$this->app->publisher, 'resolveTokens']);
                 if (!empty($built['conflicts'])) {
                     Flash::add('error', 'تضاد تغییر خارجی روی دیسک وجود دارد. برای بازنویسی یا بررسی، به تب Diff بروید.');
-                    $this->app->router->redirect(Router::url($this->app->config, 'content', ['page' => $page, 'tab' => 'diff']));
+                    $respondPublish(false, Router::url($this->app->config, 'content', ['page' => $page, 'tab' => 'diff']));
                 }
+
+                $liveTarget = str_ends_with($page, '.html') ? $page : 'index.html';
+                $publishedUrl = Router::publicPageUrl($this->app->config, $liveTarget);
 
                 if (empty($built['has_changes'])) {
                     $this->app->textSlots->markPublished($page);
                     Flash::add('info', 'تغییر جدیدی نسبت به فایل فعلی روی دیسک وجود ندارد.');
-                    $this->app->router->redirect(Router::url($this->app->config, 'content', ['page' => $page]));
+                    $respondPublish(true, Router::url($this->app->config, 'content', ['page' => $page]), $publishedUrl);
                 }
 
                 $proposed = (string) $built['updated'];
                 $unresolved = Publisher::findUnresolvedTokens($proposed);
                 if ($unresolved !== []) {
                     Flash::add('error', 'توکن‌های پویا حل‌نشده در خروجی وجود دارد: ' . implode('، ', $unresolved));
-                    $this->app->router->redirect(Router::url($this->app->config, 'content', ['page' => $page, 'tab' => 'diff']));
+                    $respondPublish(false, Router::url($this->app->config, 'content', ['page' => $page, 'tab' => 'diff']));
                 }
                 $valErr = str_ends_with($page, '.js')
                     ? $this->app->generator->validateJsDocument($page, $proposed)
                     : $this->app->generator->validateHtmlDocument($page, $proposed);
                 if ($valErr !== null) {
                     Flash::add('error', $valErr);
-                    $this->app->router->redirect(Router::url($this->app->config, 'content', ['page' => $page, 'tab' => 'diff']));
+                    $respondPublish(false, Router::url($this->app->config, 'content', ['page' => $page, 'tab' => 'diff']));
                 }
 
                 $snapshotId = 'pub_page_' . gmdate('Ymd_His') . '_' . bin2hex(random_bytes(3));
@@ -551,7 +585,7 @@ final class ContentController
                 ]);
 
                 Flash::add('success', 'تغییرات «' . $page . '» با اسنپ‌شات بازگشت منتشر شد.');
-                $this->app->router->redirect(Router::url($this->app->config, 'content', ['page' => $page]));
+                $respondPublish(true, Router::url($this->app->config, 'content', ['page' => $page]), $publishedUrl);
             }
 
             case 'rollback_snapshot': {
@@ -563,7 +597,7 @@ final class ContentController
                 }
                 try {
                     $restored = $this->app->generator->restoreSnapshotFiles($sid);
-                    $this->app->registry->scan(false);
+                    $this->app->registry->scan();
                     $this->app->sitemap->rebuild(null, false);
                     $this->app->audit->record($uid ?: null, $uname, 'content_rollback', 'snapshot', $sid, ['restored' => $restored]);
                     Flash::add('success', 'اسنپ‌شات با موفقیت بازگردانی شد (' . JalaliDate::toPersianDigits($restored) . ' فایل).');
@@ -628,6 +662,21 @@ final class ContentController
             }
 
             case 'publish_global': {
+                $isAjaxPublish = !empty($_POST['ajax_publish']);
+                $syncRedirect = Router::url($this->app->config, 'global', ['tab' => 'sync']);
+                $respondGlobalPublish = function (bool $ok, ?string $publishedUrl = null) use ($isAjaxPublish, $syncRedirect): never {
+                    if ($isAjaxPublish) {
+                        header('Content-Type: application/json; charset=utf-8');
+                        echo json_encode([
+                            'ok' => $ok,
+                            'published_url' => $publishedUrl,
+                            'redirect_url' => $syncRedirect,
+                        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{"ok":false}';
+                        exit;
+                    }
+                    $this->app->router->redirect($syncRedirect);
+                };
+
                 $syncFiles = $this->app->globalContent->buildSyncFiles();
                 $toWrite = [];
                 $beforeHashes = [];
@@ -646,17 +695,18 @@ final class ContentController
                     }
                     if ($err !== null) {
                         Flash::add('error', $err);
-                        $this->app->router->redirect(Router::url($this->app->config, 'global', ['tab' => 'sync']));
+                        $respondGlobalPublish(false);
                     }
                     $toWrite[$relPath] = $proposed;
                     $beforeHashes[$relPath] = hash('sha256', (string) $info['current']);
                     $afterHashes[$relPath] = hash('sha256', $proposed);
                 }
 
+                $publishedUrl = Router::publicPageUrl($this->app->config, 'index.html');
                 if ($toWrite === []) {
                     $this->app->globalContent->markPublished();
                     Flash::add('info', 'فایل‌های سراسری سایت هم‌اکنون با تنظیمات هماهنگ هستند.');
-                    $this->app->router->redirect(Router::url($this->app->config, 'global', ['tab' => 'sync']));
+                    $respondGlobalPublish(true, $publishedUrl);
                 }
 
                 $snapshotId = 'pub_global_' . gmdate('Ymd_His') . '_' . bin2hex(random_bytes(3));
@@ -669,7 +719,7 @@ final class ContentController
                 } catch (\Throwable $e) {
                     $this->app->generator->restoreSnapshotFiles($snapshotId);
                     Flash::add('error', 'خطا هنگام نوشتن فایل‌های سراسری (تغییرات بازگردانی شد): ' . $e->getMessage());
-                    $this->app->router->redirect(Router::url($this->app->config, 'global', ['tab' => 'sync']));
+                    $respondGlobalPublish(false);
                 }
 
                 $this->app->globalContent->markPublished();
@@ -683,7 +733,7 @@ final class ContentController
                 ]);
 
                 Flash::add('success', 'پروفایل و ناوبری سراسری در ' . JalaliDate::toPersianDigits(count($toWrite)) . ' فایل منتشر شد.');
-                $this->app->router->redirect(Router::url($this->app->config, 'global', ['tab' => 'sync']));
+                $respondGlobalPublish(true, $publishedUrl);
             }
 
             default:
@@ -754,7 +804,7 @@ final class ContentController
                 ':ts' => gmdate('Y-m-d\TH:i:s\Z'),
             ]);
         } catch (\Throwable $e) {
-            $this->app->logger->write('warning', 'Could not insert publish_log entry', ['error' => $e->getMessage()]);
+            $this->app->logger->warning('content', 'Could not insert publish_log entry', ['error' => $e->getMessage()]);
         }
     }
 

@@ -612,7 +612,7 @@ final class TextSlots
             if (preg_match('/^\s*(javascript|data|vbscript):/i', $trimmed)) {
                 return 'پروتکل لینک غیرمجاز است.';
             }
-            if (!preg_match('/^(https?:\/\/|\/|\.\/|\.\.\/|#|[a-z0-9_-]+\.html)/i', $trimmed)) {
+            if (!preg_match('/^(https?:\/\/|\/|\.\/|\.\.\/|#|\?|[a-z0-9_-]+(?:\/[a-z0-9_-]+)*(?:\.html)?(?:[?#][^\s]*)?)/i', $trimmed)) {
                 return 'فرمت نشانی لینک معتبر نیست.';
             }
             return null;

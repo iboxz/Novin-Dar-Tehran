@@ -45,7 +45,7 @@ $displayMsg = !empty($customMessage) ? $customMessage : $meta['message'];
 $showDebug = ($errorCode === 500 && !empty($user) && !empty($debugInfo) && is_array($debugInfo));
 ?>
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="light" data-dark-disabled="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

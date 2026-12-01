@@ -154,17 +154,18 @@ $cronHttpBase = (!str_contains($baseUrl, 'YOUR-DOMAIN.com') && $baseUrl !== '')
   <?php endif; ?>
 </section>
 
-<!-- cPanel Cron Setup Card -->
-<section class="card card--tint">
-  <div class="card-head">
-    <h2 class="card-title">تنظیم زمان‌بندی خودکار در cPanel (Cron Job)</h2>
-    <form method="post" action="<?= View::e($backupUrl) ?>" class="inline-form" data-confirm="با ساخت توکن جدید Cron، نشانی قبلی دیگر کار نخواهد کرد. ادامه می‌دهید؟">
-      <?= Csrf::field() ?>
-      <input type="hidden" name="action" value="rotate_cron_token">
-      <button type="submit" class="btn btn--sm btn--secondary">تغییر توکن Cron</button>
-    </form>
-  </div>
-  <div class="card-body stack-md">
+<!-- cPanel Cron Setup Card inside Progressive Disclosure -->
+<details class="adv-accordion">
+  <summary>تنظیمات پیشرفتهٔ زمان‌بندی خودکار در cPanel (Cron Job)</summary>
+  <div class="adv-accordion-body stack-md">
+    <div class="row-actions row-actions--between">
+      <h2 class="card-title">تنظیم زمان‌بندی خودکار در cPanel (Cron Job)</h2>
+      <form method="post" action="<?= View::e($backupUrl) ?>" class="inline-form" data-confirm="با ساخت توکن جدید Cron، نشانی قبلی دیگر کار نخواهد کرد. ادامه می‌دهید؟">
+        <?= Csrf::field() ?>
+        <input type="hidden" name="action" value="rotate_cron_token">
+        <button type="submit" class="btn btn--sm btn--secondary">تغییر توکن Cron</button>
+      </form>
+    </div>
     <p class="m-0 text-sm">
       اسکریپت <code>admin/cron.php</code> هنگام اجرا بکاپ دوره‌ای، بررسی سلامت SQLite، پاکسازی توکن‌های منقضی‌شده و بازسازی Sitemap را انجام می‌دهد. در بخش <strong>Cron Jobs</strong> پنل cPanel یکی از دو دستور زیر را روی اجرای روزانه (مثلاً ساعت ۰۳:۰۰ بامداد) تنظیم کنید:
     </p>
@@ -179,4 +180,4 @@ $cronHttpBase = (!str_contains($baseUrl, 'YOUR-DOMAIN.com') && $baseUrl !== '')
       <input class="input mono text-sm" type="text" readonly dir="ltr" value="0 3 * * * curl -fsS &quot;<?= View::e($cronHttpBase) ?>&quot; >/dev/null 2>&1">
     </div>
   </div>
-</section>
+</details>

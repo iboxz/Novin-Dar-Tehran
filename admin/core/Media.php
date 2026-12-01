@@ -213,8 +213,17 @@ final class Media
                 $add((string) $data['seo']['og_image'], 'article', $slug, $title, 'تصویر سئو مقاله');
             }
             foreach ((array) ($data['blocks'] ?? []) as $block) {
-                if (is_array($block) && ($block['type'] ?? '') === 'image' && !empty($block['src'])) {
+                if (!is_array($block)) {
+                    continue;
+                }
+                if (($block['type'] ?? '') === 'image' && !empty($block['src'])) {
                     $add((string) $block['src'], 'article', $slug, $title, 'تصویر متن مقاله');
+                } elseif (($block['type'] ?? '') === 'gallery') {
+                    foreach ((array) ($block['items'] ?? []) as $gItem) {
+                        if (is_array($gItem) && !empty($gItem['src'])) {
+                            $add((string) $gItem['src'], 'article', $slug, $title, 'گالری متن مقاله');
+                        }
+                    }
                 }
             }
         }
@@ -366,6 +375,7 @@ final class Media
         return [
             'ok' => true,
             'filename' => $filename,
+            'url' => '../assets/projects-images/' . rawurlencode($filename),
             'webp_filename' => $webpFilename,
             'width' => $width,
             'height' => $height,
@@ -523,7 +533,7 @@ final class Media
                 default => false,
             };
             $buf = ob_get_clean();
-            if ($ok && is_string($buf) && $buf !== '') {
+            if ($ok && is_string($buf) && $buf !== '' && is_array(@getimagesizefromstring($buf))) {
                 $mainBytes = $buf;
             }
         }
@@ -535,7 +545,7 @@ final class Media
                 ob_start();
                 $ok = @imagewebp($targetImg, null, 84);
                 $buf = ob_get_clean();
-                if ($ok && is_string($buf) && $buf !== '') {
+                if ($ok && is_string($buf) && $buf !== '' && is_array(@getimagesizefromstring($buf))) {
                     $webpBytes = $buf;
                 }
             } else {

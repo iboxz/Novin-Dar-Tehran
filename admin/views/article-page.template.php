@@ -25,7 +25,7 @@ $data = is_array($article['data'] ?? null) ? $article['data'] : [];
 $seo = is_array($data['seo'] ?? null) ? $data['seo'] : [];
 $isPreview = !empty($isPreview);
 $normalizedBase = rtrim($baseUrl !== '' ? $baseUrl : 'https://YOUR-DOMAIN.com', '/');
-$pageUrl = $normalizedBase . '/articles/' . $slug . '.html';
+$pageUrl = $normalizedBase . '/articles/' . $slug;
 
 $titleFa = trim((string) ($data['title'] ?? '')) !== '' ? (string) $data['title'] : $slug;
 $heroTitleMarked = trim((string) ($data['hero_title_fa'] ?? '')) !== '' ? (string) $data['hero_title_fa'] : $titleFa;
@@ -45,17 +45,17 @@ $metrics = ArticleStore::computeMetrics($data);
 $readingMinutes = (int) ($metrics['reading_minutes'] ?: ($data['reading_minutes'] ?? 4));
 $tocItems = $metrics['toc'];
 
-$coverSrc = basename(trim((string) ($data['cover_image'] ?? '')));
+$coverSrc = basename((string) preg_replace('/[?#].*$/', '', trim((string) ($data['cover_image'] ?? ''))));
 $coverAlt = trim((string) ($data['cover_alt'] ?? '')) !== '' ? (string) $data['cover_alt'] : $titleFa;
 $coverCaption = trim((string) ($data['cover_caption'] ?? ''));
 $coverW = max(120, (int) ($data['cover_width'] ?? 1200));
 $coverH = max(120, (int) ($data['cover_height'] ?? 896));
 
-$ogImgFile = basename(trim((string) ($seo['og_image'] ?? $coverSrc)));
+$ogImgFile = basename((string) preg_replace('/[?#].*$/', '', trim((string) ($seo['og_image'] ?? $coverSrc))));
 if ($ogImgFile === '') {
     $ogImgFile = $coverSrc;
 }
-$ogImgUrl = $ogImgFile !== '' ? ($normalizedBase . '/assets/projects-images/' . $ogImgFile) : ($normalizedBase . '/assets/logo/NDT-logo-white-bg.png');
+$ogImgUrl = $ogImgFile !== '' ? ($normalizedBase . '/assets/projects-images/' . rawurlencode($ogImgFile)) : ($normalizedBase . '/assets/logo/NDT-logo-white-bg.png');
 $ogW = max(120, (int) ($seo['og_image_width'] ?? $coverW));
 $ogH = max(120, (int) ($seo['og_image_height'] ?? $coverH));
 $ogAlt = trim((string) ($seo['og_image_alt'] ?? '')) !== '' ? (string) $seo['og_image_alt'] : $coverAlt;
@@ -75,8 +75,8 @@ $audienceFa = trim((string) ($data['audience_fa'] ?? '')) !== '' ? (string) $dat
 $asideHeading = trim((string) ($data['aside_note_heading'] ?? '')) !== '' ? (string) $data['aside_note_heading'] : 'بررسی ورودی ساختمان';
 $asideText = trim((string) ($data['aside_note_text'] ?? ''));
 $asideBtnLabel = trim((string) ($data['aside_note_cta_label'] ?? '')) !== '' ? (string) $data['aside_note_cta_label'] : 'ثبت درخواست مشاوره';
-$asideBtnHrefInfo = ArticleStore::resolveInlineHref((string) ($data['aside_note_cta_href'] ?? '/contact.html'), 'detail')
-    ?? ['href' => '../contact.html', 'external' => false];
+$asideBtnHrefInfo = ArticleStore::resolveInlineHref((string) ($data['aside_note_cta_href'] ?? '/contact'), 'detail')
+    ?? ['href' => '../contact', 'external' => false];
 
 $graph = [
     [
@@ -116,7 +116,7 @@ $graph = [
         '@id' => $pageUrl . '#breadcrumb',
         'itemListElement' => [
             ['@type' => 'ListItem', 'position' => 1, 'name' => 'صفحه اصلی', 'item' => $normalizedBase . '/'],
-            ['@type' => 'ListItem', 'position' => 2, 'name' => 'مقالات', 'item' => $normalizedBase . '/articles.html'],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => 'مقالات', 'item' => $normalizedBase . '/articles'],
             ['@type' => 'ListItem', 'position' => 3, 'name' => $shortTitle, 'item' => $pageUrl],
         ],
     ],
@@ -252,7 +252,7 @@ $editHref = isset($editUrl) ? (string) $editUrl : 'index.php?p=articles';
 <meta name="theme-color" content="#eeede6">
 <meta name="color-scheme" content="only light">
 <?php if ($coverSrc !== ''): ?>
-<link rel="preload" as="image" href="../assets/projects-images/<?= View::e($coverSrc) ?>" fetchpriority="high">
+<link rel="preload" as="image" href="../assets/projects-images/<?= View::e(rawurlencode($coverSrc)) ?>" fetchpriority="high">
 <?php endif; ?>
 <?php if (!$isPreview): ?>
 <script>try{history.scrollRestoration="manual";document.documentElement.classList.add("sp-hold","is-loading");var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#17251d"}catch(e){}</script>
@@ -277,11 +277,11 @@ $editHref = isset($editUrl) ? (string) $editUrl : 'index.php?p=articles';
 <noscript>
   <header>
     <nav aria-label="ناوبری اصلی">
-      <a href="../index.html">صفحه اصلی</a> |
-      <a href="../products.html">محصولات و خدمات</a> |
-      <a href="../articles.html" aria-current="page">مقالات</a> |
-      <a href="../contact.html">ارتباط با ما</a> |
-      <a href="../en/index.html" lang="en" hreflang="en">English</a>
+      <a href="../">صفحه اصلی</a> |
+      <a href="../products">محصولات و خدمات</a> |
+      <a href="../articles" aria-current="page">مقالات</a> |
+      <a href="../contact">ارتباط با ما</a> |
+      <a href="../en/" lang="en" hreflang="en">English</a>
     </nav>
   </header>
 </noscript>
@@ -294,7 +294,7 @@ $editHref = isset($editUrl) ? (string) $editUrl : 'index.php?p=articles';
         <h3>حالت پیش‌نمایش امضاشده (پیش‌نویس مقاله)</h3>
         <p>این صفحه نسخهٔ پیش‌نمایش مقاله در پنل مدیریت است و تا زمان انتشار یکپارچه در سایت عمومی اعمال نمی‌شود.</p>
         <div class="article-inline-cta-actions">
-          <a class="btn btn--secondary" href="/admin/<?= View::e($editHref) ?>">بازگشت به ویرایش مقاله</a>
+          <a class="btn btn--secondary" href="<?= View::e($editHref) ?>">بازگشت به ویرایش مقاله</a>
         </div>
       </div>
     </div>
@@ -304,9 +304,9 @@ $editHref = isset($editUrl) ? (string) $editUrl : 'index.php?p=articles';
     <header class="article-detail-head">
       <div class="wrap">
         <nav class="breadcrumb" aria-label="مسیر صفحه">
-          <a href="../index.html">صفحه اصلی</a>
+          <a href="../">صفحه اصلی</a>
           <span class="breadcrumb-sep" aria-hidden="true">/</span>
-          <a href="../articles.html">مقالات</a>
+          <a href="../articles">مقالات</a>
           <span class="breadcrumb-sep" aria-hidden="true">/</span>
           <span aria-current="page"><?= View::e($shortTitle) ?></span>
         </nav>
@@ -329,7 +329,7 @@ $editHref = isset($editUrl) ? (string) $editUrl : 'index.php?p=articles';
 <?php if ($coverSrc !== ''): ?>
         <figure class="article-cover">
           <div class="article-cover-frame">
-            <img src="../assets/projects-images/<?= View::e($coverSrc) ?>" alt="<?= View::e($coverAlt) ?>" width="<?= (string) $coverW ?>" height="<?= (string) $coverH ?>" sizes="(max-width: 63.99em) 100vw, 1120px" loading="eager" fetchpriority="high" decoding="async">
+            <img src="../assets/projects-images/<?= View::e(rawurlencode($coverSrc)) ?>" alt="<?= View::e($coverAlt) ?>" width="<?= (string) $coverW ?>" height="<?= (string) $coverH ?>" sizes="(max-width: 63.99em) 100vw, 1120px" loading="eager" fetchpriority="high" decoding="async">
           </div>
 <?php if ($coverCaption !== ''): ?>
           <figcaption class="article-figcaption"><?= View::e($coverCaption) ?></figcaption>
@@ -364,7 +364,7 @@ $editHref = isset($editUrl) ? (string) $editUrl : 'index.php?p=articles';
 <?php if ($relProdKey !== '' && $relProdTitle !== ''): ?>
                 <div class="article-spec-row">
                   <dt>محصول مرتبط</dt>
-                  <dd><a href="../products/<?= View::e($relProdKey) ?>.html"><?= View::e($relProdTitle) ?></a></dd>
+                  <dd><a href="../products/<?= View::e($relProdKey) ?>"><?= View::e($relProdTitle) ?></a></dd>
                 </div>
 <?php endif; ?>
                 <div class="article-spec-row">
@@ -395,7 +395,7 @@ $editHref = isset($editUrl) ? (string) $editUrl : 'index.php?p=articles';
             <div class="article-end-author">نگارش و بازبینی: <?= View::e($headAuthor) ?> · <time datetime="<?= View::e($pubDate) ?>"><?= View::e($pubJalaliLong) ?></time></div>
             <div class="article-end-actions">
               <button type="button" class="btn btn--secondary" data-copy-article-link>کپی پیوند مقاله</button>
-              <a class="btn btn--secondary" href="../articles.html">بازگشت به مقالات</a>
+              <a class="btn btn--secondary" href="../articles">بازگشت به مقالات</a>
               <span class="article-copy-status" role="status" aria-live="polite" data-copy-status></span>
             </div>
           </footer>
@@ -410,7 +410,7 @@ $editHref = isset($editUrl) ? (string) $editUrl : 'index.php?p=articles';
     <div class="wrap">
       <div class="article-related-head">
         <h2 id="related-articles-title">مقالات <em>مرتبط</em></h2>
-        <a class="btn btn--secondary" href="../articles.html">مشاهده همه مقالات</a>
+        <a class="btn btn--secondary" href="../articles">مشاهده همه مقالات</a>
       </div>
 
       <div class="article-grid">
@@ -426,14 +426,14 @@ $editHref = isset($editUrl) ? (string) $editUrl : 'index.php?p=articles';
     $rMin = (int) ($rd['reading_minutes'] ?? 4);
     $rExcerpt = trim((string) ($rd['excerpt'] ?? ($rd['lead'] ?? '')));
     $rAuthor = trim((string) ($rd['author'] ?? ($rel['author'] ?? 'تیم فنی نوین درب')));
-    $rImg = basename(trim((string) ($rd['cover_image'] ?? '')));
+    $rImg = basename((string) preg_replace('/[?#].*$/', '', trim((string) ($rd['cover_image'] ?? ''))));
     $rImgAlt = trim((string) ($rd['cover_alt'] ?? $rTitle));
     $rImgW = max(120, (int) ($rd['cover_width'] ?? 1200));
     $rImgH = max(120, (int) ($rd['cover_height'] ?? 896));
 ?>
         <article class="article-card">
-          <a class="article-card-media" href="./<?= View::e($rSlug) ?>.html">
-            <img src="../assets/projects-images/<?= View::e($rImg) ?>" alt="<?= View::e($rImgAlt) ?>" width="<?= (string) $rImgW ?>" height="<?= (string) $rImgH ?>" sizes="(max-width: 39.99em) 100vw, (max-width: 63.99em) 50vw, 33vw" loading="lazy" decoding="async">
+          <a class="article-card-media" href="./<?= View::e($rSlug) ?>">
+            <img src="../assets/projects-images/<?= View::e(rawurlencode($rImg)) ?>" alt="<?= View::e($rImgAlt) ?>" width="<?= (string) $rImgW ?>" height="<?= (string) $rImgH ?>" sizes="(max-width: 39.99em) 100vw, (max-width: 63.99em) 50vw, 33vw" loading="lazy" decoding="async">
           </a>
           <div class="article-card-body">
             <div class="article-card-meta">
@@ -443,11 +443,11 @@ $editHref = isset($editUrl) ? (string) $editUrl : 'index.php?p=articles';
               <span aria-hidden="true">·</span>
               <span><?= View::faNum($rMin) ?> دقیقه</span>
             </div>
-            <h3 class="article-card-title"><a href="./<?= View::e($rSlug) ?>.html"><?= View::e($rTitle) ?></a></h3>
+            <h3 class="article-card-title"><a href="./<?= View::e($rSlug) ?>"><?= View::e($rTitle) ?></a></h3>
             <p class="article-card-excerpt"><?= View::e($rExcerpt) ?></p>
             <div class="article-card-foot">
               <span><?= View::e($rAuthor) ?></span>
-              <a class="article-card-more" href="./<?= View::e($rSlug) ?>.html">مطالعه مقاله<span class="vh"> درباره <?= View::e($rTitle) ?></span> <svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+              <a class="article-card-more" href="./<?= View::e($rSlug) ?>">مطالعه مقاله<span class="vh"> درباره <?= View::e($rTitle) ?></span> <svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
             </div>
           </div>
         </article>
@@ -463,13 +463,13 @@ $editHref = isset($editUrl) ? (string) $editUrl : 'index.php?p=articles';
   <footer>
     <p><?= View::e($noscriptFooter) ?></p>
     <nav aria-label="دسترسی سریع فوتر">
-      <a href="../index.html">صفحه اصلی</a> |
-      <a href="../products.html">محصولات و خدمات</a> |
+      <a href="../">صفحه اصلی</a> |
+      <a href="../products">محصولات و خدمات</a> |
 <?php if ($relProdKey !== '' && $relProdTitle !== ''): ?>
-      <a href="../products/<?= View::e($relProdKey) ?>.html"><?= View::e($relProdTitle) ?></a> |
+      <a href="../products/<?= View::e($relProdKey) ?>"><?= View::e($relProdTitle) ?></a> |
 <?php endif; ?>
-      <a href="../articles.html">مقالات</a> |
-      <a href="../contact.html">ارتباط با ما</a>
+      <a href="../articles">مقالات</a> |
+      <a href="../contact">ارتباط با ما</a>
     </nav>
   </footer>
 </noscript>

@@ -24,14 +24,14 @@ An inspection of the public static website revealed that product, article, navig
 ```text
 /admin/
 ├── .htaccess                     # HTTPS redirect, Indexes off, internal dir block, strict CSP, X-Robots-Tag: noindex
-├── index.php                     # Authenticated front controller (?p=<route>, 17 routes registered)
+├── index.php                     # Authenticated front controller (?p=<route>, 18 routes registered)
 ├── setup.php                     # Minimal compatibility stub delegating /admin/setup.php -> index.php?p=setup
 ├── cron.php                      # [Phase 5] CLI & timing-safe HTTP ?token= scheduled backup/integrity/sitemap job
 ├── ARCHITECTURE.md               # This document (extension .md blocked by .htaccess)
 ├── core/
 │   ├── Bootstrap.php             # Class-map autoloader (CLASS_MAP), headers, DB/timezone boot, DI container
 │   ├── Config.php                # Config (v5.0.0) + StorageResolver + SafeWriter path allowlist (HTML/JS/XML/Hex.txt)
-│   ├── Database.php              # Database (PDO SQLite WAL, foreign_keys=ON) + Migrator (001..005 schema migrations)
+│   ├── Database.php              # Database (PDO SQLite WAL, foreign_keys=ON) + Migrator (001..006 schema & UX migrations)
 │   ├── Logger.php                # Logger (monthly rotating JSON logs) + AuditLog (SQLite audit_logs + CSV export)
 │   ├── Support.php               # Csrf + Flash + Validator + JalaliDate
 │   ├── Http.php                  # Router + View (escaped-by-default PHP renderer + View::highlightEm)
@@ -40,8 +40,9 @@ An inspection of the public static website revealed that product, article, navig
 │   ├── Registry.php              # Read-only DOMDocument scanner indexing public HTML into page_registry
 │   ├── Sitemap.php               # Sitemap::rebuild() with hreflang, xmlns:image, noindex/404 exclusion, XML validation
 │   ├── Contracts.php             # ContentStoreInterface + GeneratorInterface
-│   ├── ProductStore.php          # [Phase 2] SQLite SSOT CRUD, initial HTML/JS seeder, validation, plain-text sanitization
-│   ├── ArticleStore.php          # [Phase 3] Articles SSOT CRUD, block/inline whitelist parser, 20-rev history, legacy conversion
+│   ├── ProductStore.php          # [Phase 2+6] SQLite SSOT CRUD, auto-derived card summaries, validation, plain-text sanitization
+│   ├── ArticleStore.php          # [Phase 3+6] Articles SSOT CRUD, BlockRegistry inline runs parser, 20-rev history, legacy conversion
+│   ├── BlockRegistry.php         # [Phase 6] Unified 26-block module loader & CSP-safe renderer (core/blocks/*.php)
 │   ├── Media.php                 # [Phase 2+3] Safe uploads to assets/projects-images/, usage tracking across products & articles
 │   ├── Generator.php             # [Phase 2+3] Scoped/unified reference-map updater, broken link scan, Round-Trip check, snapshots
 │   ├── TextSlots.php             # [Phase 4] Non-destructive byte-exact HTML/JS text slot scanner, base_hash lock & meta head sync
@@ -52,23 +53,25 @@ An inspection of the public static website revealed that product, article, navig
 ├── modules/
 │   ├── AuthController.php        # setup(), login() (+ optional 2FA challenge), logout(), resetPassword()
 │   ├── DashboardController.php   # [Phase 5] Unified pending/SEO/backup KPIs, Launch Readiness Checklist, rescan/sitemap actions
-│   ├── ProductsController.php    # [Phase 2] List, create/edit, autosave, reorder, duplicate, delete+301, signed preview, media, publish
-│   ├── ArticlesController.php    # [Phase 3] List, bulk ops, categories, block editor, revision diff/restore, signed preview, publish
+│   ├── ProductsController.php    # [Phase 2+6] Clean single-row list, slug-suggest, live canvas edit, autosave, reorder, delete+301, preview
+│   ├── ArticlesController.php    # [Phase 3+6] Clean single-row list, bulk ops, categories, Notion-canvas edit, revision diff/restore, preview
+│   ├── MediaController.php       # [Phase 6] Dedicated unified media manager (?p=media) with drag-and-drop multi-upload & safe delete
 │   ├── ContentController.php     # [Phase 4] Page slot editor, repeatable list editing, live iframe preview, find/replace, Global SSOT
 │   ├── PublishController.php     # [Phase 5] Unified Publish Center (?p=publish), Quality & SEO (?p=quality), Backup & Cron (?p=backup)
 │   ├── SitemapController.php     # Sitemap preview/diff/rebuild, robots.txt editor, GSC guide
 │   └── SettingsController.php    # settings(), security() (2FA + checklist + username), system() (self-test), audit() (+ BOM CSV)
 ├── views/
-│   ├── layout.php                # Shared RTL admin shell (Phase 5 sidebar/mobile nav, quick search, theme, toasts, confirm modal)
+│   ├── layout.php                # Shared RTL admin shell (Phase 6 4-item primary nav + collapsible Tools, quick search, theme, modals)
 │   ├── auth.php                  # Unified setup (+ locked state), login (+ optional TOTP prompt), and file-token reset view
 │   ├── error.php                 # Unified branded 403 / 404 / 500 error view
 │   ├── dashboard.php             # [Phase 5] Pending publish alert, KPI grid, Launch Readiness Checklist, security & recent logs
-│   ├── products.php              # [Phase 2] Sortable products list, delete+301 dialog, media, publish center
-│   ├── product-edit.php          # [Phase 2] 6-tab product editor (variants, repeatable rows, media picker modal, live SEO audit, autosave)
+│   ├── products.php              # [Phase 6] Sortable products list with Trash filter, ... menu & 301 delete confirm
+│   ├── product-edit.php          # [Phase 6] Live WYSIWYG inline product canvas matching /src/products.css + 5-accordion drawer
 │   ├── product-page.template.php # [Phase 2] Dedicated product HTML renderer & CSP-clean signed Draft Preview
-│   ├── articles.php              # [Phase 3] Articles list, bulk convert/publish, categories, shared media library, publish center
-│   ├── article-edit.php          # [Phase 3] Block editor, slash commands, Jalali popover, live TOC & SEO, focus mode, revisions modal
+│   ├── articles.php              # [Phase 6] Articles list with Trash filter, bulk actions & dynamic context bar
+│   ├── article-edit.php          # [Phase 6] Notion-style inline article canvas, searchable / menu, Jalali popover & drawer
 │   ├── article-page.template.php # [Phase 3] Dedicated article HTML renderer (BlogPosting + BreadcrumbList JSON-LD) & Draft Preview
+│   ├── media.php                 # [Phase 6] Unified media library page (?p=media)
 │   ├── content.php               # [Phase 4] Dual-pane HTML/JS text slot editor, live iframe preview, repeatables, diff & rollback
 │   ├── global.php                # [Phase 4] Business Profile, FA/EN Navigation, Footer CTA & Copyright SSOT editor
 │   ├── publish.php               # [Phase 5] Unified site publish queue, scope selector, pre-flight gates, token reference, history
@@ -78,10 +81,12 @@ An inspection of the public static website revealed that product, article, navig
 │   ├── settings.php              # Tabbed Settings & Devices/Security (username change, 2FA QR + recovery codes, live checklist)
 │   └── system.php                # Tabbed System Health check & Audit Log (+ UTF-8 BOM CSV export)
 ├── assets/
-│   ├── css/admin.css             # Local Vazirmatn font, Phase 1–5 admin, block editor, content editor & security card styles
-│   ├── js/admin.js               # Pure Vanilla JS (theme, nav, drag reorder, repeatables, media picker, live SEO, autosave)
-│   ├── js/editor.js              # [Phase 3] CSP-safe Block Editor, slash menu, link modals, Jalali calendar, revisions diff, Ctrl+S
-│   └── js/content-editor.js      # [Phase 4] CSP-safe Text Slot editor filters, live iframe highlight, repeatable rows & bulk preview
+│   ├── css/admin.css             # Local Vazirmatn font + clean admin, Notion article canvas & WYSIWYG product canvas styles
+│   ├── js/admin.js               # Pure Vanilla JS (theme, nav, drag reorder, media library, live counters, shared confirmations)
+│   ├── js/inline-engine.js       # [Phase 6] Shared inline runs engine, floating selection toolbar, link modal & paste sanitizer
+│   ├── js/editor.js              # [Phase 6] Visual canvas article editor, / palette, inspector, Jalali calendar & Ctrl+S
+│   ├── js/product-editor.js      # [Phase 6] WYSIWYG inline product canvas, gallery slider/drag-drop, CTA popover & settings drawer
+│   └── js/content-editor.js      # [Phase 4+6] Text slot editor filters, inline-engine formatting, live iframe highlight & bulk preview
 └── storage/
     └── .htaccess                 # Deny all HTTP access to fallback SQLite/logs/backups/locks/tokens
 ```
@@ -275,8 +280,8 @@ An inspection of the public static website revealed that product, article, navig
 ### چک‌لیست پیشرفت بازطراحی UX
 - [x] **الف** — فهرست و ناوبری (`layout.php`، `MediaController`، `views/media.php`، `views/products.php`، `views/articles.php`، زمان نسبی فارسی)
 - [x] **ب** — موتور ویرایش درجا + `BlockRegistry` (۲۶ بلوک) + ویرایشگر مقاله + اتصال به ویرایشگر متن صفحات (`content-editor.js`)
-- [ ] **پ** — ویرایشگر درجای صفحهٔ محصول (`product-edit.php`، `product-editor.js`، اشتقاق خودکار فیلدها)
-- [ ] **ت** — مهاجرت داده (بکاپ خودکار + تبدیل به `runs`)، پاک‌سازی کدها/CSS اضافه و راستی‌آزمایی ایستای کامل
+- [x] **پ** — ویرایشگر درجای صفحهٔ محصول (`product-edit.php`، `product-editor.js`، اشتقاق خودکار فیلدها)
+- [x] **ت** — مهاجرت داده (بکاپ خودکار + تبدیل به `runs`)، پاک‌سازی کدها/CSS اضافه و راستی‌آزمایی ایستای کامل
 
 
 

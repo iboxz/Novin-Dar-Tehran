@@ -39,7 +39,8 @@ $conflicts = (array) ($previewPlan['conflicts'] ?? []);
 $diffs = (array) ($previewPlan['diffs'] ?? []);
 $changesCount = (int) ($previewPlan['changes_count'] ?? 0);
 $countWarnings = (array) ($previewPlan['countWarnings'] ?? []);
-$brokenLinks = (array) ($previewPlan['brokenLinks'] ?? ['blocking' => [], 'warnings' => []]);
+$brokenLinks = (array) ($previewPlan['brokenLinks'] ?? ['errors' => [], 'warnings' => []]);
+$brokenErrors = (array) ($brokenLinks['errors'] ?? $brokenLinks['blocking'] ?? []);
 $unresolvedTokens = (array) ($previewPlan['unresolvedTokens'] ?? []);
 $roundTrip = (array) ($previewPlan['roundTrip'] ?? []);
 $sitemapPreview = $previewPlan['sitemapPreview'] ?? null;
@@ -47,7 +48,7 @@ $sitemapPreview = $previewPlan['sitemapPreview'] ?? null;
 $rtProductsOk = !empty($roundTrip['products']['passed']);
 $rtArticlesOk = !empty($roundTrip['articles']['passed']);
 $rtSlotsOk = !empty($roundTrip['slots']['ok']);
-$hasBlockers = ($errors !== []) || !empty($brokenLinks['blocking']) || ($unresolvedTokens !== []);
+$hasBlockers = ($errors !== []) || ($brokenErrors !== []) || ($unresolvedTokens !== []);
 ?>
 
 <div class="page-header">
@@ -59,6 +60,10 @@ $hasBlockers = ($errors !== []) || !empty($brokenLinks['blocking']) || ($unresol
     <a class="btn btn--secondary" href="<?= View::e(Router::url($config, 'sitemap')) ?>">وضعیت Sitemap</a>
     <a class="btn btn--secondary" href="<?= View::e(Router::url($config, 'content')) ?>">ویرایشگر صفحات</a>
   </div>
+</div>
+
+<div class="helper-banner" role="note">
+  <span><strong>ساده‌ترین روش انتشار:</strong> هر تغییری که در محصولات، مقالات یا صفحات ذخیره کرده‌اید، با زدن دکمهٔ سبز زیر هم‌زمان روی صفحات اصلی سایت و نقشهٔ سایت (<span class="mono">sitemap.xml</span>) اعمال می‌شود.</span>
 </div>
 
 <!-- Pending Queue Overview Cards -->
@@ -99,13 +104,10 @@ $hasBlockers = ($errors !== []) || !empty($brokenLinks['blocking']) || ($unresol
   <?php endforeach; ?>
 </section>
 
-<!-- Scope Filter (GET) -->
-<section class="card">
-  <div class="card-head">
-    <h2 class="card-title">انتخاب محدودهٔ انتشار (کامل یا انتخابی)</h2>
-    <span class="badge badge--info">مجموع صف ماژول‌ها: <?= View::faNum($totalPending) ?> مورد</span>
-  </div>
-  <div class="card-body">
+<!-- Scope Filter (GET) inside Progressive Disclosure -->
+<details class="adv-accordion"<?= count($selectedScopes) !== count($allScopes) ? ' open' : '' ?>>
+  <summary>انتخاب بخش‌های دلخواه برای انتشار محدود (پیش‌فرض: کل سایت • صف <?= View::faNum($totalPending) ?> مورد)</summary>
+  <div class="adv-accordion-body">
     <form method="get" action="<?= View::e($config->adminBaseUrl . '/index.php') ?>" class="stack-md">
       <input type="hidden" name="p" value="publish">
       <div class="checkbox-group">
@@ -122,7 +124,7 @@ $hasBlockers = ($errors !== []) || !empty($brokenLinks['blocking']) || ($unresol
       </div>
     </form>
   </div>
-</section>
+</details>
 
 <!-- Pre-flight Gates & Alerts -->
 <section class="card">
@@ -170,12 +172,12 @@ $hasBlockers = ($errors !== []) || !empty($brokenLinks['blocking']) || ($unresol
       </div>
     <?php endif; ?>
 
-    <?php if (!empty($brokenLinks['blocking'])): ?>
+    <?php if ($brokenErrors !== []): ?>
       <div class="alert alert--error" role="alert">
         <div class="stack-sm">
           <strong>لینک‌های داخلی شکسته (مسدودکننده):</strong>
           <ul class="list-clean">
-            <?php foreach ((array) $brokenLinks['blocking'] as $bl): ?>
+            <?php foreach ($brokenErrors as $bl): ?>
               <li>
                 <span class="mono"><?= View::e((string) ($bl['source'] ?? '')) ?></span> →
                 <span class="mono"><?= View::e((string) ($bl['target'] ?? '')) ?></span>
@@ -221,13 +223,40 @@ $hasBlockers = ($errors !== []) || !empty($brokenLinks['blocking']) || ($unresol
   </div>
 </section>
 
-<!-- Unified Publish POST Form + Diffs -->
-<form method="post" action="<?= View::e($publishUrl) ?>" class="stack-md">
+<!-- Unified Publish POST Form + Hero CTA + Diffs -->
+<form method="post" action="<?= View::e($publishUrl) ?>" class="stack-md" data-publish-open="1">
   <?= Csrf::field() ?>
   <input type="hidden" name="action" value="publish">
   <?php foreach ($selectedScopes as $sc): ?>
     <input type="hidden" name="scopes[]" value="<?= View::e($sc) ?>">
   <?php endforeach; ?>
+
+  <section class="publish-hero-card" aria-label="انتشار سریع کل سایت">
+    <div class="publish-hero-copy">
+      <h2 class="card-title">
+        <?= $hasBlockers
+            ? 'پیش از انتشار باید خطاهای مسدودکننده برطرف شوند'
+            : ($changesCount > 0
+                ? View::faNum($changesCount) . ' فایل آمادهٔ به‌روزرسانی و انتشار است'
+                : 'همهٔ فایل‌های سایت هماهنگ هستند') ?>
+      </h2>
+      <p class="m-0 text-sm text-muted">
+        <?= $hasBlockers
+            ? 'موارد قرمز بالا را اصلاح کنید و دوباره صفحه را بازنشانی نمایید.'
+            : 'با یک کلیک همهٔ صفحات عمومی، کارت‌های فهرست و sitemap.xml با نسخهٔ پشتیبان به‌روز می‌شوند.' ?>
+      </p>
+    </div>
+    <div class="row-actions">
+      <button
+        type="submit"
+        class="btn btn--primary"
+        <?= $hasBlockers ? 'disabled' : '' ?>
+        data-confirm="آیا همهٔ تغییرات نمایش‌داده‌شده در یک تراکنش امن با اسنپ‌شات و بازسازی Sitemap منتشر شوند؟"
+      >
+        انتشار همهٔ تغییرات روی سایت
+      </button>
+    </div>
+  </section>
 
   <?php if ($conflicts !== []): ?>
     <section class="alert alert--error" aria-label="تعارض تغییر دستی روی فایل‌ها">

@@ -383,7 +383,7 @@ final class SettingsController
         $results[] = [
             'group' => 'پایگاه‌داده',
             'name' => 'نسخهٔ Migration',
-            'ok' => $maxMigration >= 5,
+            'ok' => $maxMigration >= 6,
             'detail' => 'نسخهٔ فعلی: ' . JalaliDate::toPersianDigits($maxMigration),
         ];
 

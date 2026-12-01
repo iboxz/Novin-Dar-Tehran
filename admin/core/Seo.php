@@ -49,6 +49,9 @@ final class Seo
         $warnings = [];
 
         $configuredBase = Validator::normalizeBaseUrl((string) $this->db->getSetting('base_url', ''));
+        if ($configuredBase === '' || Validator::validateBaseUrl($configuredBase) !== null) {
+            $configuredBase = Validator::detectRequestBaseUrl();
+        }
         $hasValidBase = ($configuredBase !== '' && Validator::validateBaseUrl($configuredBase) === null);
         $baseUrl = $hasValidBase ? $configuredBase : 'https://YOUR-DOMAIN.com';
         $profile = $this->globalContent->getBusinessProfile();
@@ -368,8 +371,14 @@ final class Seo
         // 1. Base URL & Business Profile checks
         $baseUrl = Validator::normalizeBaseUrl((string) $this->db->getSetting('base_url', ''));
         if ($baseUrl === '' || Validator::validateBaseUrl($baseUrl) !== null) {
-            $addIssue($critical, 'پیکربندی دامنه', 'تنظیمات سایت', 'دامنهٔ اصلی سایت (Base URL) هنوز ثبت نشده یا معتبر نیست.', 'settings');
-            $penalty += 12;
+            $detectedBase = Validator::detectRequestBaseUrl();
+            if ($detectedBase !== '') {
+                $addIssue($warnings, 'پیکربندی دامنه', 'تنظیمات سایت', "دامنهٔ سایت به‌طور خودکار ({$detectedBase}) تشخیص داده شد، اما توصیه می‌شود آن را در تنظیمات ثبت کنید.", 'settings');
+                $penalty += 4;
+            } else {
+                $addIssue($critical, 'پیکربندی دامنه', 'تنظیمات سایت', 'دامنهٔ اصلی سایت (Base URL) هنوز ثبت نشده یا معتبر نیست.', 'settings');
+                $penalty += 12;
+            }
         } else {
             $passed[] = "دامنهٔ اصلی سایت معتبر است ({$baseUrl}).";
         }
@@ -384,7 +393,8 @@ final class Seo
 
         // 2. Broken internal links across site
         $brokenReport = $this->generator->scanBrokenLinks([], []);
-        foreach ((array) ($brokenReport['blocking'] ?? []) as $bl) {
+        $blockingBroken = (array) ($brokenReport['errors'] ?? $brokenReport['blocking'] ?? []);
+        foreach ($blockingBroken as $bl) {
             $addIssue(
                 $critical,
                 'لینک شکسته',
@@ -404,7 +414,7 @@ final class Seo
             );
             $penalty += 2;
         }
-        if (empty($brokenReport['blocking']) && empty($brokenReport['warnings'])) {
+        if ($blockingBroken === [] && empty($brokenReport['warnings'])) {
             $passed[] = 'هیچ لینک داخلی شکسته‌ای در صفحات و مقالات یافت نشد.';
         }
 
@@ -528,7 +538,7 @@ final class Seo
             }
 
             // Image existence & alt checks
-            foreach ($xpath->query('//img') as $img) {
+            foreach ($xpath->query('//img') ?: [] as $img) {
                 if (!$img instanceof \DOMElement) {
                     continue;
                 }
@@ -703,7 +713,7 @@ final class Seo
             ];
         }
 
-        $this->writer->writeSiteFile($relPath, $bytes, true);
+        $this->writer->writeSiteFile($relPath, $bytes);
         $this->media->syncFromDisk();
 
         $savedPct = $beforeBytes > 0 ? round((1 - ($afterBytes / $beforeBytes)) * 100) : 0;
@@ -790,7 +800,8 @@ final class Seo
 
         // Sync canonical & og:url when page_meta didn't set a custom canonical
         $meta = $this->textSlots->getPageMeta($relPath);
-        $expectedCanonical = $meta['canonical'] !== '' ? $meta['canonical'] : ($baseUrl . Registry::pathToUrlPath($relPath));
+        $customCanonical = is_array($meta) ? trim((string) ($meta['canonical'] ?? '')) : '';
+        $expectedCanonical = $customCanonical !== '' ? $customCanonical : ($baseUrl . Registry::pathToUrlPath($relPath));
         $ogSiteName = str_starts_with($relPath, 'en/')
             ? (string) ($profile['name_en'] ?? 'Novin Darb Tehran')
             : (string) ($profile['name_fa'] ?? 'نوین درب تهران');
@@ -923,14 +934,16 @@ final class Seo
         if ($redirects === []) {
             return '# No active SEO redirects';
         }
-        $lines = [];
+        $lines = ['<IfModule mod_rewrite.c>', 'RewriteEngine On'];
         foreach ($redirects as $r) {
-            $src = (string) ($r['source_path'] ?? '');
+            $src = ltrim((string) ($r['source_path'] ?? ''), '/');
             $dst = (string) ($r['target_path'] ?? '');
             if ($src !== '' && $dst !== '') {
-                $lines[] = 'Redirect 301 ' . $src . ' ' . $dst;
+                $escapedSrc = preg_replace('/([.+*?^$()\[\]{}|\\\\])/', '\\\\$1', $src) ?? $src;
+                $lines[] = 'RewriteRule ^' . $escapedSrc . '$ ' . $dst . ' [R=301,L]';
             }
         }
+        $lines[] = '</IfModule>';
         return implode("\n", $lines);
     }
 
