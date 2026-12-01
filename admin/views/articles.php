@@ -21,7 +21,7 @@ use NdtAdmin\Core\View;
 
 $articlesUrl = Router::url($config, 'articles');
 $newArticleUrl = Router::url($config, 'articles', ['action' => 'new']);
-$publishUrl = Router::url($config, 'publish', ['scopes' => ['articles']]);
+$publishUrl = Router::url($config, 'publish');
 $changesCount = (int) ($previewPlan['changes_count'] ?? 0);
 
 $catTitles = [];
@@ -80,24 +80,18 @@ if ($editCatKey !== '') {
     <button type="button" class="btn btn--secondary" data-open-modal="article-categories-modal">
       دسته‌بندی‌ها (<?= View::faNum(count($categories)) ?>)
     </button>
-    <form method="post" action="<?= View::e($articlesUrl) ?>" class="inline-form" data-publish-open="1">
-      <?= Csrf::field() ?>
-      <input type="hidden" name="action" value="publish">
-      <input type="hidden" name="return_to" value="list">
-      <button type="submit" class="btn btn--secondary">
-        انتشار آنی روی سایت
-        <?php if ($pendingCount > 0 || $changesCount > 0): ?>
-          <span class="badge badge--warn"><?= View::faNum(max($pendingCount, $changesCount)) ?></span>
-        <?php endif; ?>
-      </button>
-    </form>
-    <a class="btn btn--secondary" href="<?= View::e($publishUrl) ?>">مرکز انتشار</a>
+    <a class="btn btn--secondary" href="<?= View::e($publishUrl) ?>">
+      انتشار روی سایت
+      <?php if ($pendingCount > 0 || $changesCount > 0): ?>
+        <span class="badge badge--warn"><?= View::faNum(max($pendingCount, $changesCount)) ?></span>
+      <?php endif; ?>
+    </a>
     <a class="btn btn--primary" href="<?= View::e($newArticleUrl) ?>">+ مقالهٔ جدید</a>
   </div>
 </div>
 
 <div class="helper-banner" role="note">
-  <span><strong>راهنمای سریع:</strong> برای ویرایش روی نام هر مقاله کلیک کنید. با کلیک روی «انتشار آنی روی سایت»، مقالات منتشرشده بلافاصله در سایت عمومی و نقشهٔ سایت به‌روزرسانی می‌شوند.</span>
+  <span><strong>راهنمای سریع:</strong> برای ویرایش روی نام هر مقاله کلیک کنید. پس از ذخیرهٔ تغییرات، از بخش <strong>«انتشار روی سایت»</strong> همهٔ مطالب را هم‌زمان روی سایت ثبت کنید.</span>
 </div>
 
 <?php if (($counts['sample'] ?? 0) > 0): ?>

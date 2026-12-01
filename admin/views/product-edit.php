@@ -115,6 +115,7 @@ $enScopeText = is_array($en['scope'] ?? null) ? implode("\n", array_map('strval'
 $enImages = is_array($en['images'] ?? null) ? $en['images'] : [];
 
 $productsUrl = Router::url($config, 'products');
+$publishUrl = Router::url($config, 'publish');
 $slugSuggestUrl = Router::url($config, 'products', ['action' => 'slug-suggest']);
 $previewUrl = $pid > 0 ? Router::url($config, 'products', ['action' => 'preview', 'id' => $pid, 'token' => $previewToken]) : '';
 
@@ -197,11 +198,10 @@ foreach ($allProducts as $other) {
         <button type="button" class="btn btn--sm btn--secondary" id="prod-undo-btn" title="واگرد (Ctrl+Z)" disabled>↶</button>
         <button type="button" class="btn btn--sm btn--secondary" id="prod-redo-btn" title="بازگشت (Ctrl+Shift+Z)" disabled>↷</button>
       </div>
-      <button type="button" class="btn btn--sm btn--secondary" data-toggle-focus-mode aria-pressed="false" title="حالت تمرکز تمام‌صفحه">تمرکز</button>
       <button type="submit" name="action" value="preview-live" formtarget="_blank" formnovalidate data-no-loading class="btn btn--sm btn--secondary" title="پیش‌نمایش زنده با تغییرات فعلی">پیش‌نمایش ↗</button>
       <button type="button" class="btn btn--sm btn--secondary" id="toggle-prod-settings-btn" aria-expanded="false">تنظیمات محصول</button>
-      <button type="submit" name="action" value="save" class="btn btn--sm btn--secondary" title="ذخیرهٔ پیش‌نویس (Ctrl+S)">ذخیره</button>
-      <button type="submit" name="action" value="save-and-publish" data-publish-open="1" class="btn btn--sm btn--primary">ذخیره و انتشار</button>
+      <a class="btn btn--sm btn--secondary" href="<?= View::e($publishUrl) ?>">انتشار روی سایت</a>
+      <button type="submit" name="action" value="save" class="btn btn--sm btn--primary" title="ذخیره (Ctrl+S)">ذخیره</button>
     </div>
   </header>
 
@@ -211,7 +211,7 @@ foreach ($allProducts as $other) {
       <main id="main" class="ndt-product-canvas ndt-preview-surface" aria-label="بوم ویرایش درجای صفحهٔ محصول">
         <div class="wrap">
           <div class="helper-banner" role="note">
-            <span><strong>راهنمای سریع:</strong> روی هر عنوان، متن، ویژگی یا تصویر کلیک کنید و مستقیماً تغییر دهید. در پایان دکمهٔ سبز <strong>«ذخیره و انتشار»</strong> در نوار بالا را بزنید تا صفحه و فهرست سایت هم‌زمان به‌روزرسانی شوند.</span>
+            <span><strong>راهنمای سریع:</strong> روی هر عنوان، متن، ویژگی یا تصویر کلیک کنید و مستقیماً تغییر دهید. پس از کلیک روی <strong>«ذخیره»</strong>، از بخش <strong>«انتشار روی سایت»</strong> تغییرات را هم‌زمان روی کل سایت ثبت کنید.</span>
           </div>
         </div>
 
@@ -778,10 +778,10 @@ foreach ($allProducts as $other) {
           </summary>
           <div class="card-body stack-sm">
             <div class="field">
-              <label for="p-status">وضعیت انتشار</label>
+              <label for="p-status">وضعیت نمایش در سایت</label>
               <select class="select" id="p-status" name="status">
-                <option value="draft"<?= $status === ProductStore::STATUS_DRAFT ? ' selected' : '' ?>>پیش‌نویس (غیرعمومی)</option>
-                <option value="published"<?= $status === ProductStore::STATUS_PUBLISHED ? ' selected' : '' ?>>منتشرشده</option>
+                <option value="draft"<?= $status === ProductStore::STATUS_DRAFT ? ' selected' : '' ?>>پیش‌نویس (مخفی در سایت)</option>
+                <option value="published"<?= $status === ProductStore::STATUS_PUBLISHED ? ' selected' : '' ?>>آمادهٔ نمایش در سایت</option>
                 <option value="archived"<?= $status === ProductStore::STATUS_ARCHIVED ? ' selected' : '' ?>>آرشیو / زباله‌دان</option>
               </select>
             </div>

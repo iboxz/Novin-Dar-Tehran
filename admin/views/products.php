@@ -23,7 +23,7 @@ use NdtAdmin\Core\View;
 
 $productsUrl = Router::url($config, 'products');
 $newUrl = Router::url($config, 'products', ['action' => 'new']);
-$publishUrl = Router::url($config, 'publish', ['scopes' => ['products']]);
+$publishUrl = Router::url($config, 'publish');
 $countWarnings = (array) ($previewPlan['countWarnings'] ?? []);
 $changesCount = (int) ($previewPlan['changes_count'] ?? 0);
 
@@ -60,24 +60,18 @@ foreach ($products as $pr) {
     <p class="page-subtitle">محصولات سایت را مستقیم ویرایش، مرتب یا منتشر کنید</p>
   </div>
   <div class="page-actions">
-    <form method="post" action="<?= View::e($productsUrl) ?>" class="inline-form" data-publish-open="1">
-      <?= Csrf::field() ?>
-      <input type="hidden" name="action" value="publish">
-      <input type="hidden" name="return_to" value="list">
-      <button type="submit" class="btn btn--secondary">
-        انتشار آنی روی سایت
-        <?php if ($pendingCount > 0 || $changesCount > 0): ?>
-          <span class="badge badge--warn"><?= View::faNum(max($pendingCount, $changesCount)) ?></span>
-        <?php endif; ?>
-      </button>
-    </form>
-    <a class="btn btn--secondary" href="<?= View::e($publishUrl) ?>">مرکز انتشار</a>
-    <a class="btn btn--primary" href="<?= View::e($newUrl) ?>">+ افزودن محصول جدید</a>
+    <a class="btn btn--secondary" href="<?= View::e($publishUrl) ?>">
+      انتشار روی سایت
+      <?php if ($pendingCount > 0 || $changesCount > 0): ?>
+        <span class="badge badge--warn"><?= View::faNum(max($pendingCount, $changesCount)) ?></span>
+      <?php endif; ?>
+    </a>
+    <a class="btn btn--primary" href="<?= View::e($newUrl) ?>">+ محصول جدید</a>
   </div>
 </div>
 
 <div class="helper-banner" role="note">
-  <span><strong>راهنمای سریع:</strong> برای ویرایش روی نام محصول کلیک کنید. برای جابه‌جایی ترتیب نمایش، دستگیرهٔ <span class="mono">⋮⋮</span> کنار ردیف را بکشید و در پایان <strong>«انتشار آنی روی سایت»</strong> را بزنید.</span>
+  <span><strong>راهنمای سریع:</strong> برای ویرایش روی نام محصول کلیک کنید و برای تغییر ترتیب نمایش، دستگیرهٔ <span class="mono">⋮⋮</span> را بکشید. در پایان از بخش <strong>«انتشار روی سایت»</strong> تغییرات را هم‌زمان روی سایت ثبت کنید.</span>
 </div>
 
 <?php if ($countWarnings !== []): ?>

@@ -854,13 +854,6 @@
     });
   });
 
-  qs('[data-toggle-focus-mode]', form)?.addEventListener('click', (e) => {
-    const pressed = document.body.classList.toggle('editor-focus-mode');
-    if (e.currentTarget instanceof HTMLElement) {
-      e.currentTarget.setAttribute('aria-pressed', pressed ? 'true' : 'false');
-    }
-  });
-
   function autoResizeTextareas() {
     qsa('textarea.ndt-autosize', form).forEach((ta) => {
       if (!(ta instanceof HTMLTextAreaElement)) return;

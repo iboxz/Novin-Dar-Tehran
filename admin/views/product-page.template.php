@@ -183,7 +183,7 @@ $coverAlt = trim((string) ($data['cover_alt'] ?? '')) !== ''
 $coverW = (int) ($data['cover_width'] ?? 1200);
 $coverH = (int) ($data['cover_height'] ?? 896);
 
-$editHref = isset($editUrl) ? (string) $editUrl : 'index.php?p=products';
+$editHref = isset($editUrl) ? (string) $editUrl : '../admin/index.php?p=products';
 $assetPrefix = $isPreview ? '../' : '../';
 ?><!doctype html>
 <html lang="fa" dir="rtl">
@@ -191,7 +191,7 @@ $assetPrefix = $isPreview ? '../' : '../';
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <?php if ($isPreview): ?>
-<base href="../">
+<base href="../products/">
 <?php endif; ?>
 <title><?= View::e($metaTitle) ?></title>
 <meta name="description" content="<?= View::e($metaDesc) ?>">

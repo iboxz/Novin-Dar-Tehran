@@ -2408,13 +2408,6 @@
     });
   });
 
-  // ===== Focus Mode =====
-  const focusBtn = qs('[data-toggle-focus-mode]');
-  focusBtn?.addEventListener('click', () => {
-    const on = document.body.classList.toggle('is-editor-focus');
-    focusBtn.setAttribute('aria-pressed', String(on));
-  });
-
   // ===== Autosave & Submit =====
   async function runAutosave() {
     const url = form.getAttribute('data-autosave-url') || '';

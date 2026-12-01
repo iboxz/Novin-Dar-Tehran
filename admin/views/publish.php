@@ -1,6 +1,6 @@
 <?php
 /**
- * Unified Site Publish Center & Dynamic Tokens Reference (Phase 5: Layers B0 & B1).
+ * Unified Site Publish Center — Minimal Non-Technical First View + Collapsible Technical Details.
  * Strict CSP compliance: zero inline scripts/styles.
  *
  * @var NdtAdmin\Core\Config $config
@@ -26,11 +26,11 @@ $modules = (array) ($pendingSummary['modules'] ?? []);
 $totalPending = (int) ($pendingSummary['total_pending_items'] ?? 0);
 
 $scopeLabels = [
-    'global'   => 'پروفایل و ناوبری سراسری',
+    'global'   => 'اطلاعات تماس و منوها',
     'products' => 'محصولات و خدمات',
     'articles' => 'مقالات فنی',
-    'content'  => 'متن صفحات و JS',
-    'seo'      => 'سئو، JSON-LD و ریدایرکت ۳۰۱',
+    'content'  => 'متن صفحات سایت',
+    'seo'      => 'سئو و نقشهٔ سایت',
 ];
 
 $errors = (array) ($previewPlan['errors'] ?? []);
@@ -49,45 +49,157 @@ $rtProductsOk = !empty($roundTrip['products']['passed']);
 $rtArticlesOk = !empty($roundTrip['articles']['passed']);
 $rtSlotsOk = !empty($roundTrip['slots']['ok']);
 $hasBlockers = ($errors !== []) || ($brokenErrors !== []) || ($unresolvedTokens !== []);
+$hasWarnings = ($warnings !== [] || !empty($brokenLinks['warnings']) || $countWarnings !== []);
+$isFilteredScope = count($selectedScopes) !== count($allScopes);
+
+$changedModuleBadges = [];
+foreach ($modules as $mKey => $mod) {
+    $cnt = (int) ($mod['count'] ?? 0);
+    if ($cnt > 0) {
+        $changedModuleBadges[] = (string) ($mod['label'] ?? $mKey) . ' (' . JalaliDate::toPersianDigits($cnt) . ')';
+    }
+}
+
+$heroClass = 'publish-hero-card';
+if ($hasBlockers) {
+    $heroClass .= ' publish-hero-card--error';
+} elseif ($totalPending > 0 || $changesCount > 0) {
+    $heroClass .= ' publish-hero-card--ready';
+} else {
+    $heroClass .= ' publish-hero-card--synced';
+}
 ?>
 
 <div class="page-header">
   <div>
-    <h1 class="page-title">مرکز انتشار یکپارچهٔ کل سایت</h1>
-    <p class="page-subtitle">هم‌زمان‌سازی وابستهٔ همهٔ بخش‌ها (محصولات، مقالات، پروفایل، ویرایشگر متن و تنظیمات سئو) در یک تراکنش با اسنپ‌شات، Rollback و جایگزینی توکن‌های پویا.</p>
-  </div>
-  <div class="page-actions">
-    <a class="btn btn--secondary" href="<?= View::e(Router::url($config, 'sitemap')) ?>">وضعیت Sitemap</a>
-    <a class="btn btn--secondary" href="<?= View::e(Router::url($config, 'content')) ?>">ویرایشگر صفحات</a>
+    <h1 class="page-title">انتشار تغییرات روی سایت</h1>
+    <p class="page-subtitle">همهٔ تغییراتی که در محصولات، مقالات، متن صفحات و اطلاعات تماس ذخیره کرده‌اید با یک کلیک روی کل سایت همگام می‌شوند.</p>
   </div>
 </div>
 
-<div class="helper-banner" role="note">
-  <span><strong>ساده‌ترین روش انتشار:</strong> هر تغییری که در محصولات، مقالات یا صفحات ذخیره کرده‌اید، با زدن دکمهٔ سبز زیر هم‌زمان روی صفحات اصلی سایت و نقشهٔ سایت (<span class="mono">sitemap.xml</span>) اعمال می‌شود.</span>
-</div>
+<!-- Main Confirmation Form & Hero -->
+<form method="post" action="<?= View::e($publishUrl) ?>" class="stack-md" data-publish-open="1">
+  <?= Csrf::field() ?>
+  <input type="hidden" name="action" value="publish">
+  <?php foreach ($selectedScopes as $sc): ?>
+    <input type="hidden" name="scopes[]" value="<?= View::e($sc) ?>">
+  <?php endforeach; ?>
 
-<!-- Pending Queue Overview Cards -->
-<section class="stats-grid" aria-label="صف تغییرات منتشرنشده در ماژول‌ها">
+  <section class="<?= View::e($heroClass) ?>" aria-label="تأیید و انتشار یکپارچه روی سایت">
+    <div class="publish-hero-copy">
+      <?php if ($hasBlockers): ?>
+        <span class="badge badge--err">نیازمند اصلاح پیش از انتشار</span>
+        <h2 class="publish-hero-title">پیش از انتشار باید خطاهای زیر برطرف شوند</h2>
+        <p class="publish-hero-desc">موارد مشخص‌شده در کادر خطا را اصلاح کنید و دوباره این صفحه را باز نمایید.</p>
+      <?php elseif ($totalPending > 0 || $changesCount > 0): ?>
+        <span class="badge badge--warn">آمادهٔ انتشار و همگام‌سازی</span>
+        <h2 class="publish-hero-title">تغییرات جدید آمادهٔ نمایش روی سایت هستند</h2>
+        <p class="publish-hero-desc">
+          با زدن دکمهٔ تأیید،
+          <?php if ($changesCount > 0): ?>
+            <strong><?= View::faNum($changesCount) ?> بخش و صفحهٔ سایت</strong>
+          <?php else: ?>
+            <strong>همهٔ بخش‌های سایت</strong>
+          <?php endif; ?>
+          به‌صورت یکپارچه به‌روزرسانی و همگام می‌شوند.
+        </p>
+        <?php if ($changedModuleBadges !== []): ?>
+          <div class="publish-pending-pills">
+            <?php foreach ($changedModuleBadges as $mb): ?>
+              <span class="badge badge--info"><?= View::e($mb) ?></span>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
+      <?php else: ?>
+        <span class="badge badge--ok">همگام ✓</span>
+        <h2 class="publish-hero-title">همهٔ بخش‌های سایت همگام و به‌روز هستند</h2>
+        <p class="publish-hero-desc">در حال حاضر تغییر منتشرنشده‌ای وجود ندارد. در صورت نیاز می‌توانید همگام‌سازی کامل سایت را دوباره اجرا کنید.</p>
+      <?php endif; ?>
+    </div>
+
+    <div class="publish-hero-cta">
+      <?php if ($isFilteredScope): ?>
+        <a class="btn btn--secondary" href="<?= View::e($publishUrl) ?>">انتشار کل سایت</a>
+      <?php endif; ?>
+      <button
+        type="submit"
+        class="btn btn--lg <?= ($totalPending > 0 || $changesCount > 0 || $hasBlockers) ? 'btn--primary' : 'btn--secondary' ?>"
+        <?= $hasBlockers ? 'disabled' : '' ?>
+        data-confirm="آیا همهٔ تغییرات ذخیره‌شده به‌صورت یکپارچه روی کل سایت منتشر و همگام‌سازی شوند؟"
+      >
+        <?= ($totalPending > 0 || $changesCount > 0) ? 'تأیید و انتشار همهٔ تغییرات روی سایت' : 'همگام‌سازی مجدد کل سایت' ?>
+      </button>
+    </div>
+  </section>
+
+  <?php if ($hasBlockers): ?>
+    <section class="alert alert--error" role="alert">
+      <div class="stack-sm">
+        <strong>مواردی که مانع انتشار هستند:</strong>
+        <ul class="list-clean">
+          <?php foreach ($errors as $err): ?>
+            <li><?= View::e((string) $err) ?></li>
+          <?php endforeach; ?>
+          <?php foreach ($brokenErrors as $bl): ?>
+            <li>
+              لینک شکسته در <span class="mono"><?= View::e((string) ($bl['source'] ?? '')) ?></span> →
+              <span class="mono"><?= View::e((string) ($bl['target'] ?? '')) ?></span>
+              (<?= View::e((string) ($bl['reason'] ?? '')) ?>)
+            </li>
+          <?php endforeach; ?>
+          <?php foreach ($unresolvedTokens as $uFile => $toks): ?>
+            <li>مقدار پویا تکمیل‌نشده در <span class="mono"><?= View::e((string) $uFile) ?></span>: <?= View::e(implode('، ', (array) $toks)) ?></li>
+          <?php endforeach; ?>
+        </ul>
+      </div>
+    </section>
+  <?php endif; ?>
+
+  <?php if ($conflicts !== []): ?>
+    <section class="alert alert--error" aria-label="تغییر دستی فایل‌ها روی سرور">
+      <div class="stack-sm">
+        <strong>برخی فایل‌های سایت بیرون از پنل تغییر داده شده‌اند:</strong>
+        <p class="m-0 text-sm">مشخص کنید کدام نسخه روی سایت باقی بماند (نسخهٔ قبلی به‌صورت خودکار ذخیره می‌شود):</p>
+        <?php foreach ($conflicts as $c): ?>
+          <?php $cid = (string) ($c['id'] ?? ''); ?>
+          <div class="conflict-box">
+            <div>
+              <strong><?= View::e((string) ($c['label'] ?? $c['file'] ?? $cid)) ?></strong>
+              <?php if (!empty($c['reason'])): ?>
+                <span class="text-sm text-muted"> — <?= View::e((string) $c['reason']) ?></span>
+              <?php endif; ?>
+            </div>
+            <div class="conflict-options">
+              <label><input type="radio" name="conflict[<?= View::e($cid) ?>]" value="overwrite" checked> جایگزینی با تغییرات پنل</label>
+              <label><input type="radio" name="conflict[<?= View::e($cid) ?>]" value="keep"> حفظ نسخهٔ فعلی سرور</label>
+              <label><input type="radio" name="conflict[<?= View::e($cid) ?>]" value="abort"> لغو انتشار</label>
+            </div>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    </section>
+  <?php endif; ?>
+</form>
+
+<!-- Simple Module Overview Strip -->
+<section class="publish-modules-grid" aria-label="وضعیت بخش‌های سایت">
   <?php foreach ($modules as $mKey => $mod): ?>
     <?php
       $cnt = (int) ($mod['count'] ?? 0);
       $route = (string) ($mod['route'] ?? 'dashboard');
       $mUrl = Router::url($config, $route);
     ?>
-    <article class="stat-card">
-      <div class="stat-card-top">
-        <span class="stat-label"><?= View::e((string) ($mod['label'] ?? $mKey)) ?></span>
+    <article class="publish-module-card">
+      <div class="publish-module-top">
+        <span class="publish-module-name"><?= View::e((string) ($mod['label'] ?? $mKey)) ?></span>
         <span class="badge <?= $cnt > 0 ? 'badge--warn' : 'badge--ok' ?>">
-          <?= $cnt > 0 ? View::faNum($cnt) . ' در انتظار' : 'هماهنگ' ?>
+          <?= $cnt > 0 ? View::faNum($cnt) . ' تغییر جدید' : 'هماهنگ ✓' ?>
         </span>
-      </div>
-      <div class="stat-value stat-value--compact">
-        <a class="product-row-title" href="<?= View::e($mUrl) ?>">باز کردن بخش ↗</a>
       </div>
       <?php if ($mKey === 'content' && !empty($mod['pages'])): ?>
         <div class="text-sm text-muted">
-          <?= View::e(implode('، ', array_slice(array_keys((array) $mod['pages']), 0, 3))) ?>
-          <?php if (count((array) $mod['pages']) > 3): ?>...<?php endif; ?>
+          <?= View::e(implode('، ', array_slice(array_keys((array) $mod['pages']), 0, 2))) ?>
+          <?php if (count((array) $mod['pages']) > 2): ?>و ...<?php endif; ?>
         </div>
       <?php elseif (!empty($mod['items'])): ?>
         <?php
@@ -98,207 +210,92 @@ $hasBlockers = ($errors !== []) || ($brokenErrors !== []) || ($unresolvedTokens 
         ?>
         <div class="text-sm text-muted"><?= View::e(implode(' • ', $previewTitles)) ?></div>
       <?php else: ?>
-        <div class="text-sm text-muted">تغییر منتشرنشده‌ای ثبت نشده است.</div>
+        <div class="text-sm text-muted">تغییر منتشرنشده‌ای ندارد</div>
       <?php endif; ?>
+      <a class="publish-module-link" href="<?= View::e($mUrl) ?>">ویرایش این بخش ↗</a>
     </article>
   <?php endforeach; ?>
 </section>
 
-<!-- Scope Filter (GET) inside Progressive Disclosure -->
-<details class="adv-accordion"<?= count($selectedScopes) !== count($allScopes) ? ' open' : '' ?>>
-  <summary>انتخاب بخش‌های دلخواه برای انتشار محدود (پیش‌فرض: کل سایت • صف <?= View::faNum($totalPending) ?> مورد)</summary>
-  <div class="adv-accordion-body">
-    <form method="get" action="<?= View::e($config->adminBaseUrl . '/index.php') ?>" class="stack-md">
-      <input type="hidden" name="p" value="publish">
-      <div class="checkbox-group">
-        <?php foreach ($allScopes as $sc): ?>
-          <label class="checkbox-pill">
-            <input type="checkbox" name="scopes[]" value="<?= View::e($sc) ?>" <?= in_array($sc, $selectedScopes, true) ? 'checked' : '' ?>>
-            <span><?= View::e($scopeLabels[$sc] ?? $sc) ?></span>
-          </label>
-        <?php endforeach; ?>
-      </div>
-      <div class="page-actions">
-        <button type="submit" class="btn btn--secondary">محاسبهٔ پیش‌نمایش محدودهٔ انتخابی</button>
-        <a class="btn btn--secondary" href="<?= View::e($publishUrl) ?>">انتخاب همهٔ ماژول‌ها</a>
-      </div>
-    </form>
-  </div>
-</details>
-
-<!-- Pre-flight Gates & Alerts -->
-<section class="card">
-  <div class="card-head">
-    <h2 class="card-title">بررسی‌های پیش از انتشار (Pre-flight Gates)</h2>
-    <span class="badge <?= $hasBlockers ? 'badge--err' : 'badge--ok' ?>">
-      <?= $hasBlockers ? 'دارای خطای مسدودکننده' : 'آمادهٔ انتشار ایمن' ?>
-    </span>
-  </div>
-  <div class="card-body stack-md">
-    <div class="rt-list">
-      <?php if (in_array('products', $selectedScopes, true)): ?>
-        <div class="rt-item">
+<!-- Technical & Advanced Details (Collapsed by default) -->
+<div class="stack-md">
+  <details class="adv-accordion"<?= ($hasWarnings || $isFilteredScope) ? ' open' : '' ?>>
+    <summary>
+      <span>بررسی‌های فنی و انتخاب بخش‌های دلخواه</span>
+      <span class="badge <?= $hasBlockers ? 'badge--err' : ($hasWarnings ? 'badge--warn' : 'badge--ok') ?>">
+        <?= $hasBlockers ? 'دارای خطا' : ($hasWarnings ? 'دارای یادآوری' : 'تأییدشده ✓') ?>
+      </span>
+    </summary>
+    <div class="adv-accordion-body">
+      <div class="rt-list">
+        <?php if (in_array('products', $selectedScopes, true)): ?>
           <span class="badge <?= $rtProductsOk ? 'badge--ok' : 'badge--err' ?>">
-            <?= $rtProductsOk ? '✓' : '✕' ?> تطابق قالب محصولات (Round-Trip)
+            <?= $rtProductsOk ? '✓' : '✕' ?> ساختار محصولات سالم است
           </span>
-        </div>
-      <?php endif; ?>
-      <?php if (in_array('articles', $selectedScopes, true)): ?>
-        <div class="rt-item">
+        <?php endif; ?>
+        <?php if (in_array('articles', $selectedScopes, true)): ?>
           <span class="badge <?= $rtArticlesOk ? 'badge--ok' : 'badge--err' ?>">
-            <?= $rtArticlesOk ? '✓' : '✕' ?> تطابق قالب مقالات (Round-Trip)
+            <?= $rtArticlesOk ? '✓' : '✕' ?> ساختار مقالات سالم است
           </span>
-        </div>
-      <?php endif; ?>
-      <?php if (in_array('content', $selectedScopes, true)): ?>
-        <div class="rt-item">
+        <?php endif; ?>
+        <?php if (in_array('content', $selectedScopes, true)): ?>
           <span class="badge <?= $rtSlotsOk ? 'badge--ok' : 'badge--err' ?>">
-            <?= $rtSlotsOk ? '✓' : '✕' ?> تطابق بایتی ویرایشگر متن صفحات (<?= View::faNum((int) ($roundTrip['slots']['checked'] ?? 0)) ?> فایل)
+            <?= $rtSlotsOk ? '✓' : '✕' ?> متن صفحات سالم است (<?= View::faNum((int) ($roundTrip['slots']['checked'] ?? 0)) ?> فایل)
           </span>
+        <?php endif; ?>
+      </div>
+
+      <?php if ($hasWarnings): ?>
+        <div class="alert alert--warning">
+          <div class="stack-sm">
+            <strong>یادآوری‌ها:</strong>
+            <ul class="list-clean">
+              <?php foreach ($warnings as $w): ?>
+                <li><?= View::e((string) $w) ?></li>
+              <?php endforeach; ?>
+              <?php foreach ((array) ($brokenLinks['warnings'] ?? []) as $bw): ?>
+                <li>لینک داخلی: <span class="mono"><?= View::e((string) ($bw['source'] ?? '')) ?></span> → <span class="mono"><?= View::e((string) ($bw['target'] ?? '')) ?></span> (<?= View::e((string) ($bw['reason'] ?? '')) ?>)</li>
+              <?php endforeach; ?>
+              <?php foreach ($countWarnings as $cw): ?>
+                <li>شمارش ثابت در <span class="mono"><?= View::e((string) $cw['file']) ?>:<?= (int) $cw['line'] ?></span> («<?= View::e((string) $cw['match']) ?>»)</li>
+              <?php endforeach; ?>
+            </ul>
+          </div>
         </div>
       <?php endif; ?>
-    </div>
 
-    <?php if ($errors !== []): ?>
-      <div class="alert alert--error" role="alert">
-        <div class="stack-sm">
-          <strong>خطاهای مسدودکنندهٔ انتشار:</strong>
-          <ul class="list-clean">
-            <?php foreach ($errors as $err): ?>
-              <li><?= View::e((string) $err) ?></li>
-            <?php endforeach; ?>
-          </ul>
+      <form method="get" action="<?= View::e($config->adminBaseUrl . '/index.php') ?>" class="stack-sm">
+        <input type="hidden" name="p" value="publish">
+        <div class="text-sm text-muted">انتشار محدود به بخش‌های خاص (پیشنهاد می‌شود همه انتخاب بمانند تا سایت کاملاً همگام باشد):</div>
+        <div class="checkbox-group">
+          <?php foreach ($allScopes as $sc): ?>
+            <label class="checkbox-pill">
+              <input type="checkbox" name="scopes[]" value="<?= View::e($sc) ?>" <?= in_array($sc, $selectedScopes, true) ? 'checked' : '' ?>>
+              <span><?= View::e($scopeLabels[$sc] ?? $sc) ?></span>
+            </label>
+          <?php endforeach; ?>
         </div>
-      </div>
-    <?php endif; ?>
-
-    <?php if ($brokenErrors !== []): ?>
-      <div class="alert alert--error" role="alert">
-        <div class="stack-sm">
-          <strong>لینک‌های داخلی شکسته (مسدودکننده):</strong>
-          <ul class="list-clean">
-            <?php foreach ($brokenErrors as $bl): ?>
-              <li>
-                <span class="mono"><?= View::e((string) ($bl['source'] ?? '')) ?></span> →
-                <span class="mono"><?= View::e((string) ($bl['target'] ?? '')) ?></span>
-                (<?= View::e((string) ($bl['reason'] ?? '')) ?>)
-              </li>
-            <?php endforeach; ?>
-          </ul>
+        <div class="row-actions">
+          <button type="submit" class="btn btn--sm btn--secondary">اعمال فیلتر بخش‌ها</button>
+          <?php if ($isFilteredScope): ?>
+            <a class="btn btn--sm btn--secondary" href="<?= View::e($publishUrl) ?>">بازگشت به کل سایت</a>
+          <?php endif; ?>
         </div>
-      </div>
-    <?php endif; ?>
-
-    <?php if ($unresolvedTokens !== []): ?>
-      <div class="alert alert--error" role="alert">
-        <div class="stack-sm">
-          <strong>توکن‌های پویا حل‌نشده در متن‌ها:</strong>
-          <ul class="list-clean">
-            <?php foreach ($unresolvedTokens as $uFile => $toks): ?>
-              <li><span class="mono"><?= View::e((string) $uFile) ?></span>: <?= View::e(implode('، ', (array) $toks)) ?></li>
-            <?php endforeach; ?>
-          </ul>
-        </div>
-      </div>
-    <?php endif; ?>
-
-    <?php if ($warnings !== [] || !empty($brokenLinks['warnings']) || $countWarnings !== []): ?>
-      <div class="alert alert--warning">
-        <div class="stack-sm">
-          <strong>هشدارهای غیردسدودکننده:</strong>
-          <ul class="list-clean">
-            <?php foreach ($warnings as $w): ?>
-              <li><?= View::e((string) $w) ?></li>
-            <?php endforeach; ?>
-            <?php foreach ((array) ($brokenLinks['warnings'] ?? []) as $bw): ?>
-              <li>لینک داخلی: <span class="mono"><?= View::e((string) ($bw['source'] ?? '')) ?></span> → <span class="mono"><?= View::e((string) ($bw['target'] ?? '')) ?></span> (<?= View::e((string) ($bw['reason'] ?? '')) ?>)</li>
-            <?php endforeach; ?>
-            <?php foreach ($countWarnings as $cw): ?>
-              <li>شمارش ثابت در <span class="mono"><?= View::e((string) $cw['file']) ?>:<?= (int) $cw['line'] ?></span> («<?= View::e((string) $cw['match']) ?>») — می‌توانید با توکن <code>{{products_count_fa_words}}</code> جایگزین کنید.</li>
-            <?php endforeach; ?>
-          </ul>
-        </div>
-      </div>
-    <?php endif; ?>
-  </div>
-</section>
-
-<!-- Unified Publish POST Form + Hero CTA + Diffs -->
-<form method="post" action="<?= View::e($publishUrl) ?>" class="stack-md" data-publish-open="1">
-  <?= Csrf::field() ?>
-  <input type="hidden" name="action" value="publish">
-  <?php foreach ($selectedScopes as $sc): ?>
-    <input type="hidden" name="scopes[]" value="<?= View::e($sc) ?>">
-  <?php endforeach; ?>
-
-  <section class="publish-hero-card" aria-label="انتشار سریع کل سایت">
-    <div class="publish-hero-copy">
-      <h2 class="card-title">
-        <?= $hasBlockers
-            ? 'پیش از انتشار باید خطاهای مسدودکننده برطرف شوند'
-            : ($changesCount > 0
-                ? View::faNum($changesCount) . ' فایل آمادهٔ به‌روزرسانی و انتشار است'
-                : 'همهٔ فایل‌های سایت هماهنگ هستند') ?>
-      </h2>
-      <p class="m-0 text-sm text-muted">
-        <?= $hasBlockers
-            ? 'موارد قرمز بالا را اصلاح کنید و دوباره صفحه را بازنشانی نمایید.'
-            : 'با یک کلیک همهٔ صفحات عمومی، کارت‌های فهرست و sitemap.xml با نسخهٔ پشتیبان به‌روز می‌شوند.' ?>
-      </p>
+      </form>
     </div>
-    <div class="row-actions">
-      <button
-        type="submit"
-        class="btn btn--primary"
-        <?= $hasBlockers ? 'disabled' : '' ?>
-        data-confirm="آیا همهٔ تغییرات نمایش‌داده‌شده در یک تراکنش امن با اسنپ‌شات و بازسازی Sitemap منتشر شوند؟"
-      >
-        انتشار همهٔ تغییرات روی سایت
-      </button>
-    </div>
-  </section>
+  </details>
 
-  <?php if ($conflicts !== []): ?>
-    <section class="alert alert--error" aria-label="تعارض تغییر دستی روی فایل‌ها">
-      <div class="stack-sm">
-        <strong>تعارض تغییرات دستی (خارج از پنل) شناسایی شد!</strong>
-        <p class="m-0 text-sm">پیش از انتشار نهایی، تصمیم خود را برای هر مورد زیر انتخاب کنید:</p>
-        <?php foreach ($conflicts as $c): ?>
-          <?php $cid = (string) ($c['id'] ?? ''); ?>
-          <div class="conflict-box">
-            <div>
-              <strong class="mono"><?= View::e((string) ($c['file'] ?? $cid)) ?></strong>
-              — <span class="text-sm"><?= View::e((string) ($c['label'] ?? '')) ?> (<?= View::e((string) ($c['reason'] ?? '')) ?>)</span>
-            </div>
-            <div class="conflict-options">
-              <label><input type="radio" name="conflict[<?= View::e($cid) ?>]" value="overwrite" checked> بازنویسی با نسخهٔ پنل (بکاپ ذخیره می‌شود)</label>
-              <label><input type="radio" name="conflict[<?= View::e($cid) ?>]" value="keep"> حفظ تغییر دستی روی دیسک</label>
-              <label><input type="radio" name="conflict[<?= View::e($cid) ?>]" value="abort"> لغو انتشار</label>
-            </div>
-          </div>
-        <?php endforeach; ?>
-      </div>
-    </section>
-  <?php endif; ?>
-
-  <section class="card">
-    <div class="card-head">
-      <h2 class="card-title">پیش‌نمایش تغییرات روی فایل‌های سایت (<?= View::faNum($changesCount) ?> فایل)</h2>
-      <button
-        type="submit"
-        class="btn btn--primary"
-        <?= $hasBlockers ? 'disabled' : '' ?>
-        data-confirm="آیا همهٔ تغییرات نمایش‌داده‌شده در یک تراکنش امن با اسنپ‌شات و بازسازی Sitemap منتشر شوند؟"
-      >
-        انتشار یکپارچهٔ سایت (<?= View::faNum($changesCount) ?> فایل)
-      </button>
-    </div>
-    <div class="card-body stack-md">
+  <details class="adv-accordion">
+    <summary>
+      <span>جزئیات فنی فایل‌های در حال تغییر</span>
+      <span class="badge badge--neutral"><?= View::faNum($changesCount) ?> فایل</span>
+    </summary>
+    <div class="adv-accordion-body">
       <?php if ($diffs === []): ?>
-        <p class="m-0 text-muted">در محدودهٔ انتخاب‌شده، همهٔ فایل‌های دیسک با وضعیت پایگاه داده هماهنگ هستند. در صورت نیاز همچنان می‌توانید بازسازی کامل و Sitemap را اجرا کنید.</p>
+        <p class="m-0 text-sm text-muted">همهٔ فایل‌های سایت با آخرین وضعیت ذخیره‌شده برابر هستند.</p>
       <?php else: ?>
         <?php foreach ($diffs as $item): ?>
-          <details class="diff-card" <?= count($diffs) <= 3 ? 'open' : '' ?>>
+          <details class="diff-card">
             <summary class="diff-card-head">
               <span class="mono"><?= View::e((string) $item['file']) ?></span>
               <span class="row-actions">
@@ -337,129 +334,124 @@ $hasBlockers = ($errors !== []) || ($brokenErrors !== []) || ($unresolvedTokens 
 
       <?php if (is_array($sitemapPreview)): ?>
         <div class="text-sm text-muted">
-          پس از انتشار، <span class="mono">sitemap.xml</span> نیز با <?= View::faNum((int) ($sitemapPreview['url_count'] ?? 0)) ?> نشانی معتبر به‌روزرسانی می‌شود.
+          پس از انتشار، نقشهٔ سایت (<span class="mono">sitemap.xml</span>) نیز با <?= View::faNum((int) ($sitemapPreview['url_count'] ?? 0)) ?> نشانی به‌روزرسانی می‌شود.
         </div>
       <?php endif; ?>
     </div>
-  </section>
-</form>
+  </details>
 
-<!-- Dynamic Tokens Reference (B1) -->
-<section class="card">
-  <details>
-    <summary class="card-head accordion-summary">
-      <h2 class="card-title">راهنمای توکن‌های پویا (جایگزینی خودکار در پیش‌نمایش و انتشار)</h2>
-      <span class="badge badge--neutral"><?= View::faNum(count($supportedTokens)) ?> توکن فعال</span>
+  <details class="adv-accordion">
+    <summary>
+      <span>تاریخچهٔ انتشارها و بازگشت به نسخهٔ قبل</span>
+      <span class="badge badge--neutral"><?= View::faNum(count($publishHistory)) ?> مورد</span>
     </summary>
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>توکن قابل درج در متن صفحات و JS</th>
-            <th>توضیح</th>
-            <th>مقدار زندهٔ فعلی</th>
-          </tr>
-        </thead>
-        <tbody>
-          <?php foreach ($supportedTokens as $tk): ?>
-            <tr>
-              <td class="mono"><code><?= View::e($tk['token']) ?></code></td>
-              <td><?= View::e($tk['label']) ?></td>
-              <td><span class="badge badge--info"><?= View::e($tk['value'] !== '' ? $tk['value'] : '—') ?></span></td>
-            </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
+    <div class="adv-accordion-body">
+      <?php if ($publishHistory === []): ?>
+        <p class="m-0 text-sm text-muted">هنوز انتشاری ثبت نشده است.</p>
+      <?php else: ?>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>خلاصه</th>
+                <th>کاربر</th>
+                <th>زمان</th>
+                <th>بازگشت</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php foreach ($publishHistory as $row): ?>
+                <?php
+                  $sid = (string) ($row['snapshot_id'] ?? '');
+                  $pubUser = (string) ($row['username'] ?? ($row['actor_username'] ?? '—'));
+                  $pubAction = (string) ($row['action'] ?? 'published');
+                  $isRolledBack = ($pubAction === 'rolled_back');
+                ?>
+                <tr>
+                  <td>
+                    <div><?= View::e((string) ($row['summary'] ?? '')) ?></div>
+                    <?php if ($isRolledBack): ?>
+                      <span class="badge badge--warn">بازگردانی‌شده</span>
+                    <?php endif; ?>
+                  </td>
+                  <td><?= View::e($pubUser) ?></td>
+                  <td class="text-sm"><?= View::e(JalaliDate::formatDateTime((string) ($row['created_at'] ?? ''), $timezone, true)) ?></td>
+                  <td>
+                    <?php if ($sid !== '' && str_starts_with($sid, 'pub_')): ?>
+                      <form method="post" action="<?= View::e($publishUrl) ?>" data-confirm="آیا سایت به وضعیت قبل از این انتشار برگردانده شود؟">
+                        <?= Csrf::field() ?>
+                        <input type="hidden" name="action" value="rollback">
+                        <input type="hidden" name="snapshot_id" value="<?= View::e($sid) ?>">
+                        <button type="submit" class="btn btn--sm btn--secondary">بازگشت به این نسخه</button>
+                      </form>
+                    <?php else: ?>
+                      <span class="text-muted text-sm">—</span>
+                    <?php endif; ?>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      <?php endif; ?>
     </div>
   </details>
-</section>
 
-<!-- Active Redirects Summary -->
-<?php if ($redirects !== []): ?>
-  <section class="card">
-    <div class="card-head">
-      <h2 class="card-title">ریدایرکت‌های ۳۰۱ فعال در <span class="mono">.htaccess</span></h2>
-      <span class="badge badge--neutral"><?= View::faNum(count($redirects)) ?> مورد</span>
-    </div>
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>مسیر مبدا</th>
-            <th>مسیر مقصد</th>
-            <th>توضیح</th>
-            <th>تاریخ ثبت</th>
-          </tr>
-        </thead>
-        <tbody>
-          <?php foreach ($redirects as $rd): ?>
-            <tr>
-              <td class="mono"><?= View::e((string) $rd['source_path']) ?></td>
-              <td class="mono"><?= View::e((string) $rd['target_path']) ?></td>
-              <td><?= View::e((string) ($rd['reason'] ?? '')) ?></td>
-              <td class="text-sm"><?= View::e(JalaliDate::formatDateTime((string) $rd['created_at'], $timezone, false)) ?></td>
-            </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
-  </section>
-<?php endif; ?>
+  <?php if ($supportedTokens !== [] || $redirects !== []): ?>
+    <details class="adv-accordion">
+      <summary>
+        <span>تنظیمات پیشرفته (مقادیر خودکار و تغییر مسیرهای ۳۰۱)</span>
+        <span class="badge badge--neutral"><?= View::faNum(count($supportedTokens) + count($redirects)) ?></span>
+      </summary>
+      <div class="adv-accordion-body">
+        <?php if ($supportedTokens !== []): ?>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>کد خودکار</th>
+                  <th>توضیح</th>
+                  <th>مقدار فعلی</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php foreach ($supportedTokens as $tk): ?>
+                  <tr>
+                    <td class="mono"><code><?= View::e($tk['token']) ?></code></td>
+                    <td><?= View::e($tk['label']) ?></td>
+                    <td><span class="badge badge--info"><?= View::e($tk['value'] !== '' ? $tk['value'] : '—') ?></span></td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        <?php endif; ?>
 
-<!-- Unified Snapshot & Rollback History -->
-<section class="card">
-  <div class="card-head">
-    <h2 class="card-title">تاریخچهٔ انتشارها و بازگشت سریع (۳۰ اسنپ‌شات اخیر)</h2>
-  </div>
-  <?php if ($publishHistory === []): ?>
-    <div class="card-body text-muted">هنوز انتشاری در پایگاه داده ثبت نشده است.</div>
-  <?php else: ?>
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>شناسهٔ اسنپ‌شات</th>
-            <th>نوع / خلاصه</th>
-            <th>کاربر</th>
-            <th>وضعیت</th>
-            <th>زمان</th>
-            <th>بازگردانی</th>
-          </tr>
-        </thead>
-        <tbody>
-          <?php foreach ($publishHistory as $row): ?>
-            <?php
-              $sid = (string) ($row['snapshot_id'] ?? '');
-              $pubUser = (string) ($row['username'] ?? ($row['actor_username'] ?? '—'));
-              $pubAction = (string) ($row['action'] ?? 'published');
-              $isRolledBack = ($pubAction === 'rolled_back');
-            ?>
-            <tr>
-              <td class="mono"><?= View::e($sid) ?></td>
-              <td><?= View::e((string) ($row['summary'] ?? '')) ?></td>
-              <td><?= View::e($pubUser) ?></td>
-              <td>
-                <span class="badge <?= $isRolledBack ? 'badge--warn' : 'badge--ok' ?>">
-                  <?= $isRolledBack ? 'بازگردانی‌شده' : View::e($pubAction) ?>
-                </span>
-              </td>
-              <td class="text-sm"><?= View::e(JalaliDate::formatDateTime((string) ($row['created_at'] ?? ''), $timezone, true)) ?></td>
-              <td>
-                <?php if ($sid !== '' && str_starts_with($sid, 'pub_')): ?>
-                  <form method="post" action="<?= View::e($publishUrl) ?>" data-confirm="آیا همهٔ فایل‌های سایت به وضعیت قبل از اسنپ‌شات «<?= View::e($sid) ?>» برگردانده شوند؟">
-                    <?= Csrf::field() ?>
-                    <input type="hidden" name="action" value="rollback">
-                    <input type="hidden" name="snapshot_id" value="<?= View::e($sid) ?>">
-                    <button type="submit" class="btn btn--sm btn--secondary">بازگردانی (Rollback)</button>
-                  </form>
-                <?php else: ?>
-                  <span class="text-muted text-sm">—</span>
-                <?php endif; ?>
-              </td>
-            </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
+        <?php if ($redirects !== []): ?>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>مسیر قبلی</th>
+                  <th>مسیر جدید</th>
+                  <th>توضیح</th>
+                  <th>تاریخ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <?php foreach ($redirects as $rd): ?>
+                  <tr>
+                    <td class="mono"><?= View::e((string) $rd['source_path']) ?></td>
+                    <td class="mono"><?= View::e((string) $rd['target_path']) ?></td>
+                    <td><?= View::e((string) ($rd['reason'] ?? '')) ?></td>
+                    <td class="text-sm"><?= View::e(JalaliDate::formatDateTime((string) $rd['created_at'], $timezone, false)) ?></td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        <?php endif; ?>
+      </div>
+    </details>
   <?php endif; ?>
-</section>
+</div>

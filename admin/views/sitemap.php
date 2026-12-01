@@ -40,7 +40,7 @@ $sitemapUrl = $baseUrlValid ? ($baseUrl . '/sitemap.xml') : '';
 </div>
 
 <div class="helper-banner" role="note">
-  <span><strong>نقشهٔ سایت خودکار:</strong> با هر «ذخیره و انتشار» محصول یا مقاله، فایل <span class="mono">sitemap.xml</span> نیز با آدرس‌های بدون پسوند (<span class="mono">.html</span>) خودکار به‌روز می‌شود.</span>
+  <span><strong>نقشهٔ سایت خودکار:</strong> پس از انتشار تغییرات از بخش <strong>«انتشار روی سایت»</strong>، فایل <span class="mono">sitemap.xml</span> نیز با آدرس‌های بدون پسوند خودکار به‌روز می‌شود.</span>
 </div>
 
 <nav class="tabs" aria-label="بخش‌های سئو">

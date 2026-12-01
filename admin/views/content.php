@@ -15,6 +15,7 @@ use NdtAdmin\Core\View;
 
 $contentUrl = Router::url($config, 'content');
 $globalUrl = Router::url($config, 'global');
+$publishUrl = Router::url($config, 'publish');
 $productsUrl = Router::url($config, 'products');
 $articlesUrl = Router::url($config, 'articles');
 ?>
@@ -46,7 +47,8 @@ $articlesUrl = Router::url($config, 'articles');
       <?php else: ?>
         <span class="badge badge--ok">همهٔ صفحات هماهنگ</span>
       <?php endif; ?>
-      <a class="btn btn--secondary" href="<?= View::e($globalUrl) ?>">پروفایل کسب‌وکار و ناوبری</a>
+      <a class="btn btn--secondary" href="<?= View::e($globalUrl) ?>">اطلاعات تماس و منو</a>
+      <a class="btn btn--primary" href="<?= View::e($publishUrl) ?>">انتشار روی سایت</a>
     </div>
   </div>
 
@@ -77,7 +79,7 @@ $articlesUrl = Router::url($config, 'articles');
 
   <?php if ($activeTab === 'overview'): ?>
     <div class="helper-banner" role="note">
-      <span><strong>نحوهٔ ویرایش صفحات:</strong> روی دکمهٔ «ویرایش محتوا» کنار هر صفحه بزنید، متن‌ها را تغییر دهید و ذخیره کنید؛ سپس دکمهٔ «انتشار این صفحه» یا «انتشار همگانی» را بزنید تا تغییرات روی سایت زنده دیده شوند.</span>
+      <span><strong>نحوهٔ ویرایش صفحات:</strong> روی دکمهٔ «ویرایش محتوا» کنار هر صفحه بزنید، متن‌ها را تغییر دهید و ذخیره کنید. در پایان از بخش <strong>«انتشار روی سایت»</strong> همهٔ تغییرات را یکجا روی سایت ثبت کنید.</span>
     </div>
     <section class="stack-md">
       <h2 class="card-title">صفحات اصلی سایت (HTML)</h2>
@@ -352,14 +354,7 @@ $articlesUrl = Router::url($config, 'articles');
         <?php endforeach; ?>
       </select>
 
-      <?php if (!$isDetailLocked): ?>
-        <form method="post" action="<?= View::e($contentUrl) ?>" class="inline-form" data-publish-open="1" data-flush-forms="#content-slots-form,#page-seo-form">
-          <?= Csrf::field() ?>
-          <input type="hidden" name="action" value="publish_page">
-          <input type="hidden" name="page" value="<?= View::e($pagePath) ?>">
-          <button type="submit" class="btn btn--primary" data-confirm="آیا تغییرات صفحهٔ «<?= View::e($pagePath) ?>» با ساخت اسنپ‌شات بازگشت منتشر شود؟">انتشار این صفحه</button>
-        </form>
-      <?php endif; ?>
+      <a class="btn btn--primary" href="<?= View::e($publishUrl) ?>" data-flush-before-nav>انتشار روی سایت</a>
     </div>
   </div>
 
@@ -374,20 +369,20 @@ $articlesUrl = Router::url($config, 'articles');
 
   <div class="tabs" role="tablist" aria-label="حالت‌های ویرایش صفحه">
     <a class="tab-btn" role="tab" href="<?= View::e(Router::url($config, 'content', ['page' => $pagePath, 'tab' => 'slots'])) ?>" aria-selected="<?= $activeTab === 'slots' ? 'true' : 'false' ?>">
-      اسلات‌های متنی و لینک‌ها (<?= View::faNum(count($editableSlots)) ?>)
+      متن‌ها و لینک‌ها (<?= View::faNum(count($editableSlots)) ?>)
     </a>
     <?php if ($isHtml): ?>
       <a class="tab-btn" role="tab" href="<?= View::e(Router::url($config, 'content', ['page' => $pagePath, 'tab' => 'seo'])) ?>" aria-selected="<?= $activeTab === 'seo' ? 'true' : 'false' ?>">
-        سئو و متادیتا (Head)
+        سئو و عنوان گوگل
       </a>
     <?php endif; ?>
     <?php if ($repeatableGroups !== []): ?>
       <a class="tab-btn" role="tab" href="<?= View::e(Router::url($config, 'content', ['page' => $pagePath, 'tab' => 'structure'])) ?>" aria-selected="<?= $activeTab === 'structure' ? 'true' : 'false' ?>">
-        ساختارهای تکرارشونده (<?= View::faNum(count($repeatableGroups)) ?>)
+        آیتم‌های تکراری (<?= View::faNum(count($repeatableGroups)) ?>)
       </a>
     <?php endif; ?>
     <a class="tab-btn" role="tab" href="<?= View::e(Router::url($config, 'content', ['page' => $pagePath, 'tab' => 'diff'])) ?>" aria-selected="<?= $activeTab === 'diff' ? 'true' : 'false' ?>">
-      پیش‌نمایش تغییرات و Diff <?= $hasPendingDiff ? '•' : '' ?>
+      بررسی تغییرات <?= $hasPendingDiff ? '•' : '' ?>
     </a>
   </div>
 
@@ -848,20 +843,8 @@ $articlesUrl = Router::url($config, 'articles');
     <section class="stack-md">
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title">بررسی ایمنی Round-Trip و پیش‌نمایش Diff</h2>
-          <?php if (!$isDetailLocked): ?>
-            <form method="post" action="<?= View::e($contentUrl) ?>" class="inline-form" data-publish-open="1">
-              <?= Csrf::field() ?>
-              <input type="hidden" name="action" value="publish_page">
-              <input type="hidden" name="page" value="<?= View::e($pagePath) ?>">
-              <?php if (!empty($buildPreview['conflicts'])): ?>
-                <input type="hidden" name="conflict_mode" value="overwrite">
-              <?php endif; ?>
-              <button type="submit" class="btn btn--primary"<?= empty($rtRes['ok']) ? ' disabled' : '' ?>>
-                <?= !empty($buildPreview['conflicts']) ? 'بازنویسی تضاد و انتشار صفحه' : 'تأیید و انتشار نهایی صفحه' ?>
-              </button>
-            </form>
-          <?php endif; ?>
+          <h2 class="card-title">تغییرات ذخیره شده برای این صفحه</h2>
+          <a class="btn btn--primary" href="<?= View::e($publishUrl) ?>">رفتن به صفحهٔ انتشار سایت</a>
         </div>
         <div class="card-body stack-md">
           <?php if ($rtRes !== null): ?>

@@ -35,6 +35,7 @@ $blocks = is_array($d['blocks'] ?? null) ? $d['blocks'] : [];
 $relatedSlugs = is_array($d['related_slugs'] ?? null) ? $d['related_slugs'] : [];
 
 $articlesUrl = Router::url($config, 'articles');
+$publishUrl = Router::url($config, 'publish');
 $previewUrl = $id > 0 ? Router::url($config, 'articles', ['action' => 'preview', 'id' => $id, 'token' => $previewToken]) : '';
 $slugSuggestUrl = Router::url($config, 'articles', ['action' => 'slug-suggest']);
 $revDiffUrl = Router::url($config, 'articles', ['action' => 'revision-diff']);
@@ -173,12 +174,11 @@ $statusBadge = match ($status) {
         <button type="button" class="btn btn--sm btn--secondary" id="editor-redo-btn" title="بازگشت (Ctrl+Shift+Z)" disabled>↷</button>
       </div>
       <span class="badge badge--neutral" id="editor-word-badge"><?= View::faNum((int) $metrics['word_count']) ?> کلمه · <?= View::faNum((int) $metrics['reading_minutes']) ?> دقیقه</span>
-      <button type="button" class="btn btn--sm btn--secondary" data-toggle-focus-mode aria-pressed="false" title="حالت تمرکز نویسنده">تمرکز</button>
       <button type="submit" name="action" value="preview-live" formtarget="_blank" formnovalidate data-no-loading class="btn btn--sm btn--secondary" title="پیش‌نمایش زنده با تغییرات فعلی">پیش‌نمایش ↗</button>
       <button type="button" class="btn btn--sm btn--secondary" id="toggle-inspector-btn" aria-expanded="false">تنظیمات بلوک</button>
       <button type="button" class="btn btn--sm btn--secondary" id="toggle-settings-drawer-btn" aria-expanded="false">تنظیمات مقاله</button>
-      <button type="submit" name="action" value="save" class="btn btn--sm btn--secondary" title="ذخیره (Ctrl+S)">ذخیره</button>
-      <button type="submit" name="action" value="save-and-publish" data-publish-open="1" class="btn btn--sm btn--primary">ذخیره و انتشار</button>
+      <a class="btn btn--sm btn--secondary" href="<?= View::e($publishUrl) ?>">انتشار روی سایت</a>
+      <button type="submit" name="action" value="save" class="btn btn--sm btn--primary" title="ذخیره (Ctrl+S)">ذخیره</button>
     </div>
   </header>
 
@@ -189,7 +189,7 @@ $statusBadge = match ($status) {
         <header class="article-detail-head">
           <div class="wrap">
             <div class="helper-banner" role="note">
-              <span><strong>راهنمای نگارش:</strong> روی هر متن یا تیتر کلیک کنید تا ویرایش شود؛ برای افزودن تیتر، عکس، جدول یا سوال متداول کلید <span class="mono">/</span> را بزنید و در پایان <strong>«ذخیره و انتشار»</strong> را فشار دهید.</span>
+              <span><strong>راهنمای نگارش:</strong> روی هر متن یا تیتر کلیک کنید تا ویرایش شود؛ برای افزودن بخش جدید کلید <span class="mono">/</span> را بزنید. پس از <strong>«ذخیره»</strong>، از بخش <strong>«انتشار روی سایت»</strong> تغییرات را هم‌زمان روی کل سایت ثبت کنید.</span>
             </div>
             <div class="ndt-canvas-title-row">
               <label class="sr-only" for="art-title">عنوان کوتاه مقاله در فهرست و سئو</label>
@@ -370,10 +370,10 @@ $statusBadge = match ($status) {
           </summary>
           <div class="card-body stack-sm">
             <div class="field">
-              <label for="art-status">وضعیت انتشار</label>
+              <label for="art-status">وضعیت نمایش در سایت</label>
               <select class="select" id="art-status" name="status">
-                <option value="draft"<?= $status === ArticleStore::STATUS_DRAFT ? ' selected' : '' ?>>پیش‌نویس (غیرعمومی)</option>
-                <option value="published"<?= $status === ArticleStore::STATUS_PUBLISHED ? ' selected' : '' ?>>منتشرشده</option>
+                <option value="draft"<?= $status === ArticleStore::STATUS_DRAFT ? ' selected' : '' ?>>پیش‌نویس (مخفی در سایت)</option>
+                <option value="published"<?= $status === ArticleStore::STATUS_PUBLISHED ? ' selected' : '' ?>>آمادهٔ نمایش در سایت</option>
                 <option value="legacy_card"<?= $status === ArticleStore::STATUS_LEGACY_CARD ? ' selected' : '' ?>>کارت قدیمی</option>
                 <option value="archived"<?= $status === ArticleStore::STATUS_ARCHIVED ? ' selected' : '' ?>>زباله‌دان (آرشیو)</option>
               </select>

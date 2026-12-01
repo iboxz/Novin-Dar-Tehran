@@ -19,6 +19,7 @@ use NdtAdmin\Core\View;
 
 $globalUrl = Router::url($config, 'global');
 $contentUrl = Router::url($config, 'content');
+$publishUrl = Router::url($config, 'publish');
 $phonesText = implode("\n", (array) ($profile['phones'] ?? []));
 $socialsText = implode("\n", (array) ($profile['socials'] ?? []));
 $altNamesText = implode(', ', (array) ($profile['alt_names'] ?? []));
@@ -36,28 +37,29 @@ $weekDays = [
 
 <div class="page-header">
   <div>
-    <h1 class="page-title">پروفایل کسب‌وکار، ناوبری و هدر/فوتر (SSOT)</h1>
-    <p class="page-subtitle">تغییرات از این منبع واحد به‌صورت خودکار در <span class="mono">src/chrome.js</span>، صفحهٔ تماس و <span class="mono">llms*.txt</span> همگام‌سازی می‌شوند.</p>
+    <h1 class="page-title">اطلاعات تماس، منوها و هدر/فوتر</h1>
+    <p class="page-subtitle">شماره‌های تماس، واتساپ، ساعات کاری و منوهای بالای سایت را در یک جا ویرایش کنید.</p>
   </div>
   <div class="page-actions">
     <?php if ($hasPending): ?>
-      <span class="badge badge--warn">تغییرات همگام‌نشده دارد</span>
+      <span class="badge badge--warn">تغییر منتشرنشده دارد</span>
     <?php else: ?>
-      <span class="badge badge--ok">همهٔ فایل‌های سراسری هماهنگ</span>
+      <span class="badge badge--ok">هماهنگ با سایت</span>
     <?php endif; ?>
-    <a class="btn btn--secondary" href="<?= View::e($contentUrl) ?>">ویرایشگر صفحات</a>
+    <a class="btn btn--secondary" href="<?= View::e($contentUrl) ?>">متن صفحات</a>
+    <a class="btn btn--primary" href="<?= View::e($publishUrl) ?>">انتشار روی سایت</a>
   </div>
 </div>
 
 <div class="helper-banner" role="note">
-  <span><strong>تنظیم یک‌جا:</strong> با ویرایش شماره تماس، واتساپ، ساعات کاری یا منو در این بخش، هدر، فوتر، صفحهٔ تماس و فایل‌های <span class="mono">llms.txt</span> به‌صورت یکجا به‌روز می‌شوند.</span>
+  <span><strong>تنظیم یک‌جا:</strong> پس از ذخیرهٔ تغییرات در هر بخش، از صفحهٔ <strong>«انتشار روی سایت»</strong> همهٔ بخش‌های سایت را با یک کلیک به‌روزرسانی کنید.</span>
 </div>
 
 <div class="tabs" role="tablist" aria-label="تنظیمات سراسری سایت">
-  <a class="tab-btn" role="tab" href="<?= View::e(Router::url($config, 'global', ['tab' => 'profile'])) ?>" aria-selected="<?= $activeTab === 'profile' ? 'true' : 'false' ?>">پروفایل کسب‌وکار و تماس</a>
-  <a class="tab-btn" role="tab" href="<?= View::e(Router::url($config, 'global', ['tab' => 'nav'])) ?>" aria-selected="<?= $activeTab === 'nav' ? 'true' : 'false' ?>">منوهای ناوبری (FA / EN)</a>
-  <a class="tab-btn" role="tab" href="<?= View::e(Router::url($config, 'global', ['tab' => 'chrome'])) ?>" aria-selected="<?= $activeTab === 'chrome' ? 'true' : 'false' ?>">هدر، فوتر و کپی‌رایت</a>
-  <a class="tab-btn" role="tab" href="<?= View::e(Router::url($config, 'global', ['tab' => 'sync'])) ?>" aria-selected="<?= $activeTab === 'sync' ? 'true' : 'false' ?>">پیش‌نمایش همگام‌سازی و انتشار <?= $hasPending ? '•' : '' ?></a>
+  <a class="tab-btn" role="tab" href="<?= View::e(Router::url($config, 'global', ['tab' => 'profile'])) ?>" aria-selected="<?= $activeTab === 'profile' ? 'true' : 'false' ?>">اطلاعات کسب‌وکار و تماس</a>
+  <a class="tab-btn" role="tab" href="<?= View::e(Router::url($config, 'global', ['tab' => 'nav'])) ?>" aria-selected="<?= $activeTab === 'nav' ? 'true' : 'false' ?>">منوهای سایت (FA / EN)</a>
+  <a class="tab-btn" role="tab" href="<?= View::e(Router::url($config, 'global', ['tab' => 'chrome'])) ?>" aria-selected="<?= $activeTab === 'chrome' ? 'true' : 'false' ?>">هدر و فوتر</a>
+  <a class="tab-btn" role="tab" href="<?= View::e(Router::url($config, 'global', ['tab' => 'sync'])) ?>" aria-selected="<?= $activeTab === 'sync' ? 'true' : 'false' ?>">وضعیت همگام‌سازی <?= $hasPending ? '•' : '' ?></a>
 </div>
 
 <?php if ($activeTab === 'profile'): ?>
@@ -280,12 +282,8 @@ $weekDays = [
 <?php elseif ($activeTab === 'sync'): ?>
   <section class="card">
     <div class="card-head">
-      <h2 class="card-title">پیش‌نمایش فایل‌های تحت تأثیر و انتشار سراسری</h2>
-      <form method="post" action="<?= View::e($globalUrl) ?>" class="inline-form" data-publish-open="1">
-        <?= Csrf::field() ?>
-        <input type="hidden" name="action" value="publish_global">
-        <button type="submit" class="btn btn--primary"<?= !$hasPending ? ' disabled' : '' ?> data-confirm="آیا فایل‌های سراسری با اسنپ‌شات بازگشت به‌روزرسانی شوند؟">انتشار تغییرات سراسری</button>
-      </form>
+      <h2 class="card-title">فایل‌های آماده برای همگام‌سازی</h2>
+      <a class="btn btn--primary" href="<?= View::e($publishUrl) ?>">رفتن به صفحهٔ انتشار سایت</a>
     </div>
     <div class="card-body stack-md">
       <?php foreach ($syncFiles as $relPath => $info): ?>

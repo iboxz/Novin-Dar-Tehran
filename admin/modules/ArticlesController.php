@@ -86,37 +86,15 @@ final class ArticlesController
 
         switch ($action) {
             case '':
-            case 'save':
-            case 'save-and-publish': {
+            case 'save': {
                 $id = isset($_POST['id']) && (int) $_POST['id'] > 0 ? (int) $_POST['id'] : null;
                 $payload = $this->extractArticlePostPayload($_POST);
-                $publishAfter = ($action === 'save-and-publish');
-                $isAjaxPublish = $publishAfter && !empty($_POST['ajax_publish']);
-                $respondSavePublish = function (bool $ok, ?int $targetId, ?string $publishedUrl = null) use ($isAjaxPublish): never {
-                    $redirectUrl = ($targetId !== null && $targetId > 0)
-                        ? Router::url($this->app->config, 'articles', ['action' => 'edit', 'id' => $targetId])
-                        : Router::url($this->app->config, 'articles', ['action' => 'new']);
-                    if ($isAjaxPublish) {
-                        header('Content-Type: application/json; charset=utf-8');
-                        echo json_encode([
-                            'ok' => $ok,
-                            'published_url' => $publishedUrl,
-                            'redirect_url' => $redirectUrl,
-                        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{"ok":false}';
-                        exit;
-                    }
-                    $this->app->router->redirect($redirectUrl);
-                };
-
-                if ($publishAfter) {
-                    $payload['status'] = ArticleStore::STATUS_PUBLISHED;
-                }
 
                 $res = $this->app->articles->saveArticle($payload, $uid, $uname, $id, true, false, '');
                 if (!$res['ok']) {
                     $_SESSION['_ndt_old_article_' . ($id ?? 0)] = $payload;
                     Flash::add('error', implode(' | ', $res['errors'] ?? ['خطا در ذخیرهٔ مقاله.']));
-                    $respondSavePublish(false, $id);
+                    $this->redirectToEdit($id);
                 }
 
                 $savedId = (int) $res['id'];
@@ -127,26 +105,11 @@ final class ArticlesController
                     Flash::add('warning', (string) $w);
                 }
 
-                if ($publishAfter) {
-                    $pub = $this->app->publisher->publish(['articles'], ['__auto_overwrite' => '1'], $uid, $uname);
-                    if (empty($pub['ok'])) {
-                        Flash::add('warning', 'مقاله در پایگاه داده ذخیره شد اما انتشار عمومی با توقف مواجه شد: ' . implode(' | ', (array) ($pub['errors'] ?? [])));
-                        $respondSavePublish(false, $savedId);
-                    }
-                    Flash::add(
-                        'success',
-                        'مقاله ذخیره و در بخش مقالات و نقشهٔ سایت منتشر شد (' . JalaliDate::toPersianDigits(count((array) ($pub['written'] ?? []))) . ' فایل به‌روزرسانی شد).'
-                    );
-                    if (!empty($pub['warning'])) {
-                        Flash::add('warning', (string) $pub['warning']);
-                    }
-                    $savedRow = $this->app->articles->findById($savedId);
-                    $savedSlug = trim((string) ($savedRow['slug'] ?? ($payload['slug'] ?? '')));
-                    $liveTarget = $savedSlug !== '' ? ('articles/' . $savedSlug . '.html') : 'articles.html';
-                    $respondSavePublish(true, $savedId, Router::publicPageUrl($this->app->config, $liveTarget));
+                if (($payload['status'] ?? '') === ArticleStore::STATUS_DRAFT) {
+                    Flash::add('success', 'پیش‌نویس مقاله ذخیره شد. برای نمایش در سایت، وضعیت را روی «آمادهٔ نمایش در سایت» بگذارید و از بخش «انتشار روی سایت» تأیید کنید.');
+                } else {
+                    Flash::add('success', 'تغییرات مقاله ذخیره شد. برای اعمال هم‌زمان در کل سایت، وارد بخش «انتشار روی سایت» شوید و تأیید بزنید.');
                 }
-
-                Flash::add('success', 'مقاله در پایگاه داده ذخیره شد. برای اعمال عمومی روی سایت، «انتشار آنی روی سایت» یا «ذخیره و انتشار» را بزنید.');
                 $this->redirectToEdit($savedId);
             }
 
@@ -447,40 +410,6 @@ final class ArticlesController
                 $this->app->router->redirect(Router::url($this->app->config, 'media'));
             }
 
-            case 'publish': {
-                $isAjaxPublish = !empty($_POST['ajax_publish']);
-                $conflictChoices = is_array($_POST['conflict'] ?? null) ? $_POST['conflict'] : [];
-                $scopeRaw = (string) ($_POST['scope'] ?? 'articles');
-                $scopes = $scopeRaw === 'all' ? \NdtAdmin\Core\Publisher::ALL_SCOPES : ['articles'];
-                $res = $this->app->publisher->publish($scopes, $conflictChoices, $uid, $uname);
-                $ok = !empty($res['ok']);
-                if ($ok) {
-                    Flash::add(
-                        'success',
-                        'انتشار بخش مقالات با موفقیت انجام شد ('
-                        . JalaliDate::toPersianDigits(count((array) ($res['written'] ?? []))) . ' فایل به‌روزرسانی شد).'
-                    );
-                    if (!empty($res['warning'])) {
-                        Flash::add('warning', (string) $res['warning']);
-                    }
-                } else {
-                    Flash::add('error', implode(' | ', (array) ($res['errors'] ?? ['خطا در انتشار مقالات.'])));
-                }
-                $redirectUrl = (($_POST['return_to'] ?? '') === 'list')
-                    ? Router::url($this->app->config, 'articles')
-                    : Router::url($this->app->config, 'publish', ['scopes' => ['articles']]);
-                if ($isAjaxPublish) {
-                    header('Content-Type: application/json; charset=utf-8');
-                    echo json_encode([
-                        'ok' => $ok,
-                        'published_url' => $ok ? Router::publicPageUrl($this->app->config, 'articles.html') : null,
-                        'redirect_url' => $redirectUrl,
-                    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{"ok":false}';
-                    exit;
-                }
-                $this->app->router->redirect($redirectUrl);
-            }
-
             case 'rollback': {
                 $sid = (string) ($_POST['snapshot_id'] ?? '');
                 $res = $this->app->generator->rollback($sid, $uid, $uname);
@@ -489,7 +418,7 @@ final class ArticlesController
                 } else {
                     Flash::add('error', (string) ($res['error'] ?? 'بازگردانی اسنپ‌شات ناموفق بود.'));
                 }
-                $this->app->router->redirect(Router::url($this->app->config, 'publish', ['scopes' => ['articles']]));
+                $this->app->router->redirect(Router::url($this->app->config, 'publish'));
             }
 
             default:
@@ -505,7 +434,7 @@ final class ArticlesController
             $this->app->router->redirect(Router::url($this->app->config, 'media'));
         }
         if ($tab === 'publish') {
-            $this->app->router->redirect(Router::url($this->app->config, 'publish', ['scopes' => ['articles']]));
+            $this->app->router->redirect(Router::url($this->app->config, 'publish'));
         }
         if (!in_array($tab, ['list', 'categories'], true)) {
             $tab = 'list';

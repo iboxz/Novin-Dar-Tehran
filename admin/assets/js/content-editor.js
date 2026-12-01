@@ -24,6 +24,24 @@
     });
   }
 
+  qsa('a[data-flush-before-nav]').forEach((link) => {
+    link.addEventListener('click', async (e) => {
+      const href = link.getAttribute('href');
+      if (!href) return;
+      e.preventDefault();
+      const slotsForm = qs('#content-slots-form');
+      const seoForm = qs('#page-seo-form');
+      if (slotsForm && typeof slotsForm._ndtFlush === 'function') {
+        await slotsForm._ndtFlush();
+      }
+      if (seoForm && typeof seoForm._ndtFlush === 'function') {
+        await seoForm._ndtFlush();
+      }
+      window.dispatchEvent(new CustomEvent('ndt:clear-dirty'));
+      window.location.href = href;
+    });
+  });
+
   // 2. Local Slot Filtering (section, type, search text)
   function initSlotFilters() {
     const cards = qsa('[data-slot-card]');
