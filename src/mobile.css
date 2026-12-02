@@ -719,6 +719,11 @@ html[dir="ltr"] .door-link-arrow {
   block-size: clamp(8.5rem, 23svh, 13rem);
 }
 
+.hero.is-pinned .hero-intro .hero-arc.hero-arc--tunnel {
+  inset-block-end: calc(var(--hero-bar-h, 0px) + .6rem);
+  block-size: clamp(14.5rem, 36svh, 20.5rem);
+}
+
 .hero.is-pinned .hero-statement {
   gap: .9rem;
   padding-block: calc(var(--header-h) + .5rem) calc(var(--hero-bar-h) + .75rem);
@@ -771,6 +776,11 @@ html[lang="en"] .hero .hero-title {
     inset-block-end: 0;
     --cw: clamp(4.75rem, 14vw, 6.25rem);
     block-size: clamp(5rem, 21svh, 7rem);
+  }
+
+  .hero.is-pinned .hero-intro .hero-arc.hero-arc--tunnel {
+    inset-block-end: .4rem;
+    block-size: clamp(7.5rem, 28svh, 10rem);
   }
 
   .hero.is-pinned .hero-statement {

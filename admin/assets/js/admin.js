@@ -754,10 +754,12 @@
     const img = qs('[data-thumb-preview]', item);
     if (!img) return;
     const srcInput = qs('input[name$="[src]"], input[data-name-pattern$="[src]"]', item);
-    const raw = (srcInput?.value || '').trim();
+    const raw = (srcInput?.value || '').trim().replace(/[?#].*$/, '');
     const file = raw.split(/[\\/]/).pop() || '';
+    const form = item.closest('form');
+    const base = form?.getAttribute('data-img-base') || '../assets/projects-images/';
     if (file) {
-      img.src = '../assets/projects-images/' + encodeURIComponent(file);
+      img.src = base + encodeURIComponent(file);
       img.hidden = false;
     } else {
       img.removeAttribute('src');
@@ -968,15 +970,16 @@
       showErr('');
 
       const file = uploadFile.files && uploadFile.files[0];
-      const alt = uploadAlt.value.trim();
       if (!file) {
         showErr('لطفاً ابتدا یک فایل تصویر انتخاب کنید.');
         return;
       }
+      let alt = uploadAlt.value.trim();
+      if (!alt) {
+        alt = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'تصویر';
+      }
       if (alt.length < 3) {
-        showErr('متن Alt تصویر الزامی است (حداقل ۳ کاراکتر).');
-        uploadAlt.focus();
-        return;
+        alt = alt + ' سایت';
       }
 
       const fd = new FormData();

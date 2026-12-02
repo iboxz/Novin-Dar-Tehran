@@ -179,6 +179,20 @@ if ($hasBlockers) {
       </div>
     </section>
   <?php endif; ?>
+  <?php if (!empty($draftProducts)): ?>
+    <section class="alert alert--warning" role="status">
+      <div class="stack-sm">
+        <strong>توجه: <?= View::faNum(count($draftProducts)) ?> محصول در حالت «پیش‌نویس» قرار دارد و در هدر، فوتر و صفحهٔ اصلی نمایش داده نمی‌شود:</strong>
+        <div class="row-actions">
+          <?php foreach ($draftProducts as $dp): ?>
+            <a class="badge badge--warn" href="<?= View::e(Router::url($config, 'products', ['action' => 'edit', 'id' => (int) $dp['id']])) ?>">
+              <?= View::e((string) $dp['title']) ?> (ویرایش وضعیت ↗)
+            </a>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    </section>
+  <?php endif; ?>
 </form>
 
 <!-- Simple Module Overview Strip -->

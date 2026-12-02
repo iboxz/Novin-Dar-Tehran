@@ -376,6 +376,7 @@ final class ProductsController
             $referencingArticlesMap[$slug] = $this->app->articles->findReferencingArticles($slug);
         }
 
+        $siteBase = rtrim($this->app->config->siteBaseUrlPath, '/');
         echo $this->app->view->render('products', [
             'pageTitle' => 'مدیریت محصولات و انتشار یکپارچه',
             'activeNav' => 'products',
@@ -392,6 +393,7 @@ final class ProductsController
             'previewTokens' => $previewTokens,
             'referencingArticlesMap' => $referencingArticlesMap,
             'pendingCount' => $this->app->products->countPendingChanges(),
+            'imgBase' => $siteBase . '/assets/projects-images/',
         ]);
     }
 
@@ -415,7 +417,7 @@ final class ProductsController
             $product = [
                 'id' => 0,
                 'slug' => '',
-                'status' => ProductStore::STATUS_DRAFT,
+                'status' => ProductStore::STATUS_PUBLISHED,
                 'version' => 1,
                 'has_3d' => false,
                 'published_at' => null,
@@ -455,13 +457,14 @@ final class ProductsController
                         ['title' => 'تعمیر و عیب‌یابی', 'text' => ''],
                         ['title' => 'سرویس دوره‌ای', 'text' => ''],
                     ],
-                    'faq_kicker_fa' => 'پرسش‌های پرتکرار',
+                    'faq_kicker_fa' => '',
                     'faq_heading_fa' => 'سوالات متداول *خریداران*',
                     'faqs' => [
                         ['question' => '', 'answer' => ''],
                         ['question' => '', 'answer' => ''],
                         ['question' => '', 'answer' => ''],
                     ],
+                    'custom_sections' => [],
                     'related_title' => 'سایر محصولات نوین درب تهران',
                     'related_mode' => 'all_others',
                     'related_slugs' => [],
@@ -509,7 +512,9 @@ final class ProductsController
         }
 
         $oldKey = '_ndt_old_product_' . ($isNew ? 0 : (int) $product['id']);
+        $hasOldPost = false;
         if (!empty($_SESSION[$oldKey]) && is_array($_SESSION[$oldKey])) {
+            $hasOldPost = true;
             $oldPayload = $_SESSION[$oldKey];
             unset($_SESSION[$oldKey]);
             if (isset($oldPayload['slug']) && ($isNew || empty($product['published_at']))) {
@@ -537,12 +542,14 @@ final class ProductsController
             'user' => $this->app->auth->currentUser(),
             'timezone' => $timezone,
             'isNew' => $isNew,
+            'hasOldPost' => $hasOldPost,
             'product' => $product,
             'saveConfirmed' => $saveConfirmed,
             'allProducts' => $allProducts,
             'categories' => $categories,
             'mediaItems' => $mediaItems,
             'mediaCaps' => $mediaCaps,
+            'imgBase' => $siteBase . '/assets/projects-images/',
             'previewToken' => $isNew ? '' : $this->previewToken((int) $product['id']),
             'csrfToken' => Csrf::token(),
             'extraStylesheets' => [$siteBase . '/src/chrome.css', $siteBase . '/src/products.css'],
@@ -653,12 +660,43 @@ final class ProductsController
             return $out;
         };
 
+        if (trim((string) ($data['title_fa'] ?? '')) === '' && trim((string) ($data['hero_title_fa'] ?? '')) !== '') {
+            $data['title_fa'] = trim(strip_tags(ProductStore::stripEmMarkers((string) $data['hero_title_fa'])));
+        }
+
         $data['suitable_spaces'] = $rekeyPairs($data['suitable_spaces'] ?? [], 'title', 'text');
         $data['prose_blocks'] = $rekeyPairs($data['prose_blocks'] ?? [], 'title', 'text');
         $data['specs'] = $rekeyPairs($data['specs'] ?? [], 'label', 'value');
         $data['scope_items'] = $rekeyPairs($data['scope_items'] ?? [], 'title', 'text');
         $data['faqs'] = $rekeyPairs($data['faqs'] ?? [], 'question', 'answer');
         $data['images_fa'] = $rekeyImages($data['images_fa'] ?? []);
+
+        $customSections = [];
+        if (is_array($data['custom_sections'] ?? null)) {
+            foreach ($data['custom_sections'] as $cSec) {
+                if (!is_array($cSec)) {
+                    continue;
+                }
+                $kind = trim((string) ($cSec['kind'] ?? 'specs'));
+                if (!in_array($kind, ['specs', 'cards', 'prose'], true)) {
+                    $kind = 'specs';
+                }
+                $heading = trim((string) ($cSec['heading'] ?? ''));
+                $surface = !empty($cSec['surface']);
+                $items = $kind === 'specs'
+                    ? $rekeyPairs($cSec['items'] ?? [], 'label', 'value')
+                    : $rekeyPairs($cSec['items'] ?? [], 'title', 'text');
+                if ($heading !== '' || $items !== []) {
+                    $customSections[] = [
+                        'kind' => $kind,
+                        'surface' => $surface,
+                        'heading' => $heading,
+                        'items' => $items,
+                    ];
+                }
+            }
+        }
+        $data['custom_sections'] = $customSections;
 
         $data['catalog_features'] = array_values(array_filter(array_map(
             static fn ($v) => trim((string) $v),
@@ -671,7 +709,9 @@ final class ProductsController
         $en['enabled'] = !empty($en['enabled']);
         $en['specs'] = $rekeyEnPairs($en['specs'] ?? []);
         $en['detail_specs'] = $rekeyEnPairs($en['detail_specs'] ?? []);
-        $en['images'] = $rekeyImages($en['images'] ?? []);
+        if (array_key_exists('images', $en)) {
+            $en['images'] = $rekeyImages($en['images']);
+        }
 
         $appsRaw = isset($en['applications_text'])
             ? preg_split('/\r?\n/', (string) $en['applications_text'])

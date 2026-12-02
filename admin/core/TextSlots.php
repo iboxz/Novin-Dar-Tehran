@@ -19,7 +19,7 @@ final class TextSlots
     private const TEXT_TAGS = [
         'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
         'p', 'li', 'a', 'span', 'button', 'em', 'strong',
-        'figcaption', 'summary', 'td', 'th', 'label', 'option', 'dt', 'dd',
+        'figcaption', 'summary', 'td', 'th', 'label', 'option', 'dt', 'dd', 'div',
     ];
 
     private const VOID_TAGS = [
@@ -840,6 +840,199 @@ final class TextSlots
             'conflicts' => $applied['conflicts'],
             'has_changes' => $applied['content'] !== $raw,
         ];
+    }
+
+    /**
+     * Build HTML for the interactive click-to-edit visual preview iframe, wrapping
+     * body text nodes in <ndt-slot> / <ndt-locked> tags while applying pending drafts.
+     *
+     * @param callable|null $tokenResolver fn(string $value, string $relPath): string
+     * @return array{html: string, is_starter_stub: bool}
+     */
+    public function buildInteractivePreviewHtml(string $relPath, ?callable $tokenResolver = null): array
+    {
+        $raw = $this->writer->readSiteFile($relPath);
+        if ($raw === null) {
+            throw new RuntimeException('فایل یافت نشد: ' . $relPath);
+        }
+        if ($this->isStarterStubHtml($raw)) {
+            return ['html' => $raw, 'is_starter_stub' => true];
+        }
+
+        $scan = $this->scanFile($relPath, $raw);
+        $pending = $this->getPendingEdits($relPath, true);
+        $editsMap = [];
+        foreach ($pending as $row) {
+            $val = ($row['token_value'] !== null && trim((string) $row['token_value']) !== '')
+                ? (string) $row['token_value']
+                : (string) $row['value'];
+            if ($tokenResolver !== null) {
+                $val = (string) $tokenResolver($val, $relPath);
+            }
+            $editsMap[(string) $row['slot_id']] = $val;
+        }
+
+        if (str_ends_with($relPath, '.html')) {
+            $pageMeta = $this->getPageMeta($relPath);
+            if ($pageMeta !== null) {
+                $metaSlotMapping = [
+                    'title' => 'head.title',
+                    'description' => 'head.meta[name=description]',
+                    'og_title' => 'head.meta[property=og:title]',
+                    'og_description' => 'head.meta[property=og:description]',
+                    'og_image' => 'head.meta[property=og:image]',
+                    'og_image_alt' => 'head.meta[property=og:image:alt]',
+                    'twitter_title' => 'head.meta[name=twitter:title]',
+                    'twitter_description' => 'head.meta[name=twitter:description]',
+                    'robots' => 'head.meta[name=robots]',
+                ];
+                foreach ($metaSlotMapping as $col => $sid) {
+                    $metaVal = trim((string) ($pageMeta[$col] ?? ''));
+                    if ($metaVal !== '' && !isset($editsMap[$sid])) {
+                        $editsMap[$sid] = $tokenResolver !== null ? (string) $tokenResolver($metaVal, $relPath) : $metaVal;
+                    }
+                }
+            }
+        }
+
+        $ops = [];
+        $tagAnnotations = [];
+        $rawLen = strlen($raw);
+
+        foreach ($scan['slots'] as $slot) {
+            $sid = (string) ($slot['slot_id'] ?? '');
+            if ($sid === '') {
+                continue;
+            }
+            $hasDraft = array_key_exists($sid, $editsMap);
+            $effectiveVal = $hasDraft ? (string) $editsMap[$sid] : (string) $slot['value'];
+            $isBodyText = ($slot['attr'] ?? null) === null
+                && ($slot['section_key'] ?? '') !== 'head'
+                && ($slot['section_key'] ?? '') !== 'noscript'
+                && ($slot['tag'] ?? '') !== 'option';
+
+            if ($isBodyText) {
+                $encoded = $this->encodeSlotValue($slot, $effectiveVal);
+                $sidEsc = htmlspecialchars($sid, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                if (!empty($slot['readonly'])) {
+                    $reasonEsc = htmlspecialchars((string) ($slot['readonly_reason'] ?? 'قفل‌شده'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                    $routeEsc = htmlspecialchars((string) ($slot['owner_route'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                    $replacement = "<ndt-locked data-ndt-slot=\"{$sidEsc}\" data-ndt-reason=\"{$reasonEsc}\" data-ndt-route=\"{$routeEsc}\">{$encoded}</ndt-locked>";
+                } else {
+                    $labelEsc = htmlspecialchars((string) ($slot['label'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                    $dirEsc = htmlspecialchars((string) ($slot['dir'] ?? 'rtl'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                    $langEsc = htmlspecialchars((string) ($slot['lang'] ?? 'fa'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                    $tagEsc = htmlspecialchars((string) ($slot['tag'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                    $edFlag = ($hasDraft && $effectiveVal !== (string) $slot['value']) ? '1' : '0';
+                    $replacement = "<ndt-slot data-ndt-slot=\"{$sidEsc}\" data-ndt-tag=\"{$tagEsc}\" data-ndt-edited=\"{$edFlag}\" data-ndt-label=\"{$labelEsc}\" data-ndt-dir=\"{$dirEsc}\" data-ndt-lang=\"{$langEsc}\">{$encoded}</ndt-slot>";
+                }
+                $ops[] = [
+                    'start' => (int) $slot['start'],
+                    'end' => (int) $slot['end'],
+                    'replacement' => $replacement,
+                ];
+            } else {
+                if ($hasDraft && $effectiveVal !== (string) $slot['value']) {
+                    $ops[] = [
+                        'start' => (int) $slot['start'],
+                        'end' => (int) $slot['end'],
+                        'replacement' => $this->encodeSlotValue($slot, $effectiveVal),
+                    ];
+                }
+
+                if (
+                    ($slot['attr'] ?? null) !== null
+                    && ($slot['section_key'] ?? '') !== 'head'
+                    && ($slot['section_key'] ?? '') !== 'noscript'
+                ) {
+                    $tagClosePos = $this->findTagEnd($raw, (int) $slot['end'], $rawLen);
+                    if ($tagClosePos !== false) {
+                        $insertPos = ($tagClosePos > 0 && $raw[$tagClosePos - 1] === '/') ? ($tagClosePos - 1) : $tagClosePos;
+                        if ($insertPos >= (int) $slot['end']) {
+                            if (!empty($slot['readonly'])) {
+                                $tagAnnotations[$insertPos]['readonly'] = [
+                                    'reason' => (string) ($slot['readonly_reason'] ?? 'قفل‌شده'),
+                                    'route' => (string) ($slot['owner_route'] ?? ''),
+                                ];
+                            } else {
+                                $attrKey = preg_replace('/[^a-z0-9_-]/i', '-', strtolower((string) $slot['attr'])) ?: 'attr';
+                                $tagAnnotations[$insertPos]['attrs'][$attrKey] = [
+                                    'sid' => $sid,
+                                    'edited' => $hasDraft && $effectiveVal !== (string) $slot['value'],
+                                ];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Annotate repeatable sibling groups outside readonly regions so visual mode highlights them
+        foreach ($this->listRepeatableGroups($relPath) as $group) {
+            if (($group['kind'] ?? '') !== 'html_siblings' || empty($group['inner_start'])) {
+                continue;
+            }
+            $insertPos = (int) $group['inner_start'] - 1;
+            if ($insertPos > 0 && $insertPos < $rawLen && $raw[$insertPos] === '>') {
+                if ($raw[$insertPos - 1] === '/') {
+                    $insertPos--;
+                }
+                $tagAnnotations[$insertPos]['struct'] = [
+                    'id' => (string) ($group['group_id'] ?? ''),
+                    'title' => (string) ($group['title'] ?? ''),
+                ];
+            }
+        }
+
+        foreach ($tagAnnotations as $insertPos => $info) {
+            $chunk = '';
+            if (!empty($info['readonly'])) {
+                $rEsc = htmlspecialchars((string) $info['readonly']['reason'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                $rtEsc = htmlspecialchars((string) $info['readonly']['route'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                $chunk .= " data-ndt-locked=\"1\" data-ndt-reason=\"{$rEsc}\" data-ndt-route=\"{$rtEsc}\"";
+            } elseif (!empty($info['attrs']) && is_array($info['attrs'])) {
+                $anyEdited = false;
+                foreach ($info['attrs'] as $attrKey => $meta) {
+                    $sidEsc = htmlspecialchars((string) $meta['sid'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                    $chunk .= " data-ndt-attr-{$attrKey}=\"{$sidEsc}\"";
+                    if (!empty($meta['edited'])) {
+                        $anyEdited = true;
+                    }
+                }
+                if ($anyEdited) {
+                    $chunk .= ' data-ndt-attr-edited="1"';
+                }
+            }
+            if (!empty($info['struct']) && $info['struct']['id'] !== '') {
+                $gIdEsc = htmlspecialchars((string) $info['struct']['id'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                $gTitleEsc = htmlspecialchars((string) $info['struct']['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                $chunk .= " data-ndt-struct-group=\"{$gIdEsc}\" data-ndt-struct-title=\"{$gTitleEsc}\"";
+            }
+            if ($chunk !== '') {
+                $ops[] = [
+                    'start' => (int) $insertPos,
+                    'end' => (int) $insertPos,
+                    'replacement' => $chunk,
+                ];
+            }
+        }
+
+        if ($ops === []) {
+            return ['html' => $raw, 'is_starter_stub' => false];
+        }
+
+        usort($ops, static function (array $a, array $b): int {
+            if ($b['start'] !== $a['start']) {
+                return $b['start'] <=> $a['start'];
+            }
+            return $b['end'] <=> $a['end'];
+        });
+        $out = $raw;
+        foreach ($ops as $op) {
+            $out = substr($out, 0, $op['start']) . $op['replacement'] . substr($out, $op['end']);
+        }
+
+        return ['html' => $out, 'is_starter_stub' => false];
     }
 
     /**

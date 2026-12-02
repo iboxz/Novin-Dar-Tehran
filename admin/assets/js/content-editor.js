@@ -180,8 +180,8 @@
 
     window.NdtInlineEngine?.attachTextSlotBridge(form);
 
-    const dirtyEl = qs('[data-content-dirty]', form);
-    const statusEl = qs('[data-content-autosave-status]', form);
+    const dirtyEl = qs('[data-content-dirty]');
+    const statusEl = qs('[data-content-autosave-status]');
     const url = form.getAttribute('data-autosave-url') || '';
     let dirty = false;
     let submitting = false;
@@ -190,7 +190,9 @@
     const setDirty = (state) => {
       dirty = state;
       if (dirtyEl) {
-        dirtyEl.textContent = state ? 'تغییرات ذخیره‌نشده وجود دارد (Ctrl+S)' : 'پیش‌نویس‌ها در پایگاه داده ذخیره شدند';
+        dirtyEl.textContent = state ? 'در انتظار ذخیره...' : 'تغییرات ذخیره شد';
+        dirtyEl.classList.toggle('badge--warn', state);
+        dirtyEl.classList.toggle('badge--ok', !state);
       }
     };
 
@@ -211,7 +213,6 @@
         if (data && data.ok) {
           setDirty(false);
           if (statusEl) statusEl.textContent = 'ذخیرهٔ خودکار: ' + (data.saved_at || 'انجام شد');
-          reloadIframe();
         } else if (statusEl) {
           statusEl.textContent = (data && data.errors && data.errors[0]) || 'خطا در ذخیرهٔ خودکار';
         }
@@ -250,11 +251,40 @@
     };
 
     form.addEventListener('input', (e) => {
-      const card = e.target instanceof Element ? e.target.closest('[data-slot-card]') : null;
+      const targetEl = e.target instanceof Element ? e.target : null;
+      const card = targetEl ? targetEl.closest('[data-slot-card]') : null;
       if (card) card.classList.add('is-dirty-slot');
+      if (targetEl && targetEl.hasAttribute('data-slot-input') && iframe?.contentDocument) {
+        const sid = targetEl.getAttribute('data-slot-input') || '';
+        const origVal = targetEl.getAttribute('data-orig-val') ?? '';
+        const attrName = targetEl.getAttribute('data-slot-attr') || '';
+        const val = 'value' in targetEl ? String(targetEl.value) : '';
+        const doc = iframe.contentDocument;
+
+        if (!attrName) {
+          doc.querySelectorAll('ndt-slot').forEach((node) => {
+            if (node.getAttribute('data-ndt-slot') === sid && node.textContent !== val) {
+              node.textContent = val;
+              node.setAttribute('data-ndt-edited', val !== origVal ? '1' : '0');
+            }
+          });
+        } else {
+          const safeAttr = attrName.replace(/[^a-z0-9_-]/gi, '-').toLowerCase();
+          doc.querySelectorAll('[data-ndt-attr-' + safeAttr + ']').forEach((node) => {
+            if (node.getAttribute('data-ndt-attr-' + safeAttr) !== sid) return;
+            if (attrName === 'src' || attrName === 'href' || attrName === 'alt' || attrName === 'placeholder' || attrName === 'title' || attrName === 'aria-label') {
+              node.setAttribute(attrName, val);
+              if (attrName === 'placeholder' && 'placeholder' in node) {
+                node.placeholder = val;
+              }
+            }
+            node.setAttribute('data-ndt-attr-edited', val !== origVal ? '1' : '0');
+          });
+        }
+      }
       setDirty(true);
       window.clearTimeout(timer);
-      timer = window.setTimeout(runAutosave, 2200);
+      timer = window.setTimeout(runAutosave, 1800);
     });
 
     form.addEventListener('submit', () => {
@@ -303,7 +333,42 @@
       seoForm.addEventListener('change', () => {
         seoDirty = true;
       });
-      seoForm.addEventListener('submit', () => {
+      seoForm.addEventListener('submit', async (e) => {
+        const modal = seoForm.closest('#page-seo-modal');
+        if (modal instanceof HTMLDialogElement) {
+          e.preventDefault();
+          const btn = qs('#save-page-seo-modal-btn', seoForm);
+          const origTxt = btn ? btn.textContent : '';
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'در حال ذخیره...';
+          }
+          try {
+            const fd = new FormData(seoForm);
+            fd.set('action', 'save_page_meta');
+            fd.set('ajax', '1');
+            const res = await fetch(seoForm.getAttribute('action') || '?p=content', {
+              method: 'POST',
+              body: fd,
+              credentials: 'same-origin',
+            });
+            const data = await res.json();
+            if (data && data.ok) {
+              seoDirty = false;
+              const statusEl = qs('[data-content-autosave-status]');
+              if (statusEl) statusEl.textContent = 'تنظیمات سئو ذخیره شد';
+              modal.close();
+            }
+          } catch {
+            // Keep modal open on error
+          } finally {
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = origTxt || 'ذخیرهٔ تنظیمات سئو';
+            }
+          }
+          return;
+        }
         seoSubmitting = true;
         seoDirty = false;
       });
@@ -591,6 +656,744 @@
     });
   }
 
+  // 9. Visual Click-to-Edit Iframe Overlay, SEO Modal & List Fallback Toggle
+  function initVisualSlotEditor() {
+    const iframe = qs('#content-live-iframe');
+    const visualStage = qs('#ndt-visual-stage');
+    const listWrap = qs('#content-list-fallback');
+    const toggleListBtn = qs('#toggle-slot-list-btn');
+    const form = qs('#content-slots-form');
+    const mediaModal = qs('#media-picker-modal');
+
+    const seoModal = qs('#page-seo-modal');
+    const openSeoBtn = qs('#open-page-seo-btn');
+    if (seoModal && openSeoBtn) {
+      openSeoBtn.addEventListener('click', () => seoModal.showModal());
+      qs('[data-close-page-seo]', seoModal)?.addEventListener('click', () => seoModal.close());
+    }
+
+    if (toggleListBtn && visualStage && listWrap) {
+      toggleListBtn.addEventListener('click', () => {
+        const showingList = !listWrap.hidden;
+        listWrap.hidden = showingList;
+        visualStage.hidden = !showingList;
+        toggleListBtn.setAttribute('aria-pressed', showingList ? 'false' : 'true');
+        toggleListBtn.classList.toggle('is-active', !showingList);
+        toggleListBtn.textContent = showingList ? 'فهرست متون' : 'بازگشت به صفحهٔ زنده';
+        if (!showingList) closePopover();
+      });
+    }
+
+    const popover = qs('#visual-slot-popover');
+    if (!iframe || !popover || !form) return;
+
+    const vspKind = qs('#vsp-kind', popover);
+    const vspLabel = qs('#vsp-label', popover);
+    const vspCloseBtn = qs('#vsp-close-btn', popover);
+    const vspEditBox = qs('#vsp-edit-box', popover);
+    const vspTextGroup = qs('#vsp-text-group', popover);
+    const vspTextLabel = qs('#vsp-text-label', popover);
+    const vspInput = qs('#vsp-input', popover);
+    const vspTextarea = qs('#vsp-textarea', popover);
+    const vspEmNote = qs('#vsp-em-note', popover);
+    const vspFaTools = qs('#vsp-fa-tools', popover);
+    const vspZwnjBtn = qs('#vsp-zwnj-btn', popover);
+    const vspNormBtn = qs('#vsp-norm-btn', popover);
+    const vspHrefGroup = qs('#vsp-href-group', popover);
+    const vspHrefPresets = qs('#vsp-href-presets', popover);
+    const vspHrefInput = qs('#vsp-href-input', popover);
+    const vspImageGroup = qs('#vsp-image-group', popover);
+    const vspImgThumb = qs('#vsp-img-thumb', popover);
+    const vspImgSrc = qs('#vsp-img-src', popover);
+    const vspImgAltWrap = qs('#vsp-img-alt-wrap', popover);
+    const vspImgAlt = qs('#vsp-img-alt', popover);
+    const vspStructHint = qs('#vsp-struct-hint', popover);
+    const vspStructTitle = qs('#vsp-struct-title', popover);
+    const vspRevertBtn = qs('#vsp-revert-btn', popover);
+    const vspDoneBtn = qs('#vsp-done-btn', popover);
+    const vspLockedBox = qs('#vsp-locked-box', popover);
+    const vspLockedReason = qs('#vsp-locked-reason', popover);
+    const vspOwnerLink = qs('#vsp-owner-link', popover);
+
+    const slotInputs = new Map();
+    qsa('[data-slot-input]', form).forEach((el) => {
+      const sid = el.getAttribute('data-slot-input') || '';
+      if (sid) slotInputs.set(sid, el);
+    });
+
+    const TAG_KIND_LABELS = {
+      h1: 'تیتر اصلی صفحه (H1)',
+      h2: 'تیتر بخش (H2)',
+      h3: 'زیرتیتر (H3)',
+      h4: 'تیتر H4',
+      h5: 'تیتر H5',
+      h6: 'تیتر H6',
+      p: 'متن پاراگراف',
+      em: 'متن رنگی (سبز تأکیدی)',
+      strong: 'متن برجسته (Strong)',
+      span: 'برچسب / نشانگر',
+      a: 'متن لینک',
+      button: 'متن دکمه',
+      summary: 'عنوان آکاردئون / پرسش',
+      div: 'متن توضیحات / پاسخ',
+      li: 'آیتم فهرست',
+      dt: 'عنوان شاخص',
+      dd: 'مقدار شاخص',
+      label: 'برچسب فیلد',
+    };
+
+    let state = {
+      anchorEl: null,
+      textEl: null,
+      textFormInput: null,
+      textCtrl: null,
+      linkEl: null,
+      hrefFormInput: null,
+      imgEl: null,
+      srcFormInput: null,
+      altFormInput: null,
+      fieldEl: null,
+      placeholderFormInput: null,
+    };
+
+    function clearActiveHighlight() {
+      if (state.textEl) state.textEl.removeAttribute('data-ndt-active');
+      if (state.linkEl) state.linkEl.removeAttribute('data-ndt-active');
+      if (state.imgEl) state.imgEl.removeAttribute('data-ndt-active');
+      if (state.fieldEl) state.fieldEl.removeAttribute('data-ndt-active');
+    }
+
+    function closePopover() {
+      clearActiveHighlight();
+      state = {
+        anchorEl: null,
+        textEl: null,
+        textFormInput: null,
+        textCtrl: null,
+        linkEl: null,
+        hrefFormInput: null,
+        imgEl: null,
+        srcFormInput: null,
+        altFormInput: null,
+        fieldEl: null,
+        placeholderFormInput: null,
+      };
+      popover.hidden = true;
+    }
+
+    function positionPopover(targetEl) {
+      if (!targetEl || popover.hidden) return;
+      const ir = iframe.getBoundingClientRect();
+      let er;
+      try {
+        er = targetEl.getBoundingClientRect();
+      } catch {
+        return;
+      }
+      if (er.bottom < 0 || er.top > ir.height) {
+        popover.style.top = '72px';
+        popover.style.left = Math.max(12, Math.round(ir.left + ir.width / 2 - 200)) + 'px';
+        return;
+      }
+
+      const popW = Math.min(420, window.innerWidth - 24);
+      const popH = Math.min(popover.offsetHeight || 260, window.innerHeight - 84);
+      let top = ir.top + er.bottom + 10;
+      if (top + popH > window.innerHeight - 12) {
+        const aboveTop = ir.top + er.top - popH - 10;
+        top = aboveTop >= 62 ? aboveTop : Math.max(62, window.innerHeight - popH - 12);
+      }
+      let left = ir.left + er.left;
+      if (left + popW > window.innerWidth - 12) {
+        left = window.innerWidth - popW - 12;
+      }
+      if (left < 12) left = 12;
+
+      popover.style.top = Math.round(top) + 'px';
+      popover.style.left = Math.round(left) + 'px';
+    }
+
+    function updateRevertVisibility() {
+      if (!vspRevertBtn) return;
+      const checks = [
+        [state.textFormInput, state.textCtrl?.value],
+        [state.hrefFormInput, vspHrefInput?.value],
+        [state.srcFormInput, vspImgSrc?.value],
+        [state.altFormInput, vspImgAlt?.value],
+        [state.placeholderFormInput, state.textCtrl?.value],
+      ];
+      let hasDiff = false;
+      for (const [fInput, curVal] of checks) {
+        if (!fInput) continue;
+        const orig = fInput.getAttribute('data-orig-val') ?? '';
+        if (String(curVal ?? '') !== orig) {
+          hasDiff = true;
+          break;
+        }
+      }
+      vspRevertBtn.hidden = !hasDiff;
+    }
+
+    function pushInputSync(formInput, newVal) {
+      if (!formInput) return;
+      if (formInput.value !== newVal) {
+        formInput.value = newVal;
+        formInput.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+
+    function resolvePreviewImgUrl(srcVal) {
+      const clean = String(srcVal || '').trim();
+      if (!clean) return '';
+      if (/^(https?:)?\/\//i.test(clean) || clean.startsWith('data:') || clean.startsWith('/')) {
+        return clean;
+      }
+      if (clean.startsWith('../')) {
+        return '/' + clean.replace(/^(\.\.\/)+/, '');
+      }
+      return '/' + clean.replace(/^\.\//, '');
+    }
+
+    function updateHrefPresetSelect(hrefVal) {
+      if (!vspHrefPresets) return;
+      const match = Array.from(vspHrefPresets.options).find((o) => o.value === hrefVal);
+      if (match) {
+        vspHrefPresets.value = hrefVal;
+      } else if (hrefVal) {
+        vspHrefPresets.value = '__custom__';
+      } else {
+        vspHrefPresets.value = '';
+      }
+    }
+
+    function setupRepeatableHint(anchorEl) {
+      if (!vspStructHint || !vspStructTitle) return;
+      const groupEl = anchorEl?.closest('[data-ndt-struct-group]');
+      if (groupEl) {
+        const title = groupEl.getAttribute('data-ndt-struct-title') || 'فهرست تکراری';
+        vspStructTitle.textContent = 'بخشی از «' + title + '»';
+        vspStructHint.hidden = false;
+      } else {
+        vspStructHint.hidden = true;
+      }
+    }
+
+    function openInteractivePopover(opts) {
+      clearActiveHighlight();
+
+      const { slotEl, linkEl, imgEl, fieldEl } = opts;
+      const anchorEl = imgEl || slotEl || linkEl || fieldEl;
+      if (!anchorEl) return;
+
+      const parentDet = anchorEl.closest('details');
+      if (parentDet) parentDet.open = true;
+
+      state = {
+        anchorEl,
+        textEl: slotEl || null,
+        textFormInput: null,
+        textCtrl: null,
+        linkEl: linkEl || null,
+        hrefFormInput: null,
+        imgEl: imgEl || null,
+        srcFormInput: null,
+        altFormInput: null,
+        fieldEl: fieldEl || null,
+        placeholderFormInput: null,
+      };
+
+      if (vspLockedBox) vspLockedBox.hidden = true;
+      if (vspEditBox) vspEditBox.hidden = false;
+      if (vspTextGroup) vspTextGroup.hidden = true;
+      if (vspHrefGroup) vspHrefGroup.hidden = true;
+      if (vspImageGroup) vspImageGroup.hidden = true;
+      if (vspEmNote) vspEmNote.hidden = true;
+
+      let kindText = 'ویرایشگر صفحه';
+      let titleText = 'ویرایش المان';
+      let focusCtrl = null;
+
+      // 1. Body text slot (<ndt-slot>) or Input/Textarea placeholder
+      if (slotEl) {
+        slotEl.setAttribute('data-ndt-active', '1');
+        const sid = slotEl.getAttribute('data-ndt-slot') || '';
+        const tag = (slotEl.getAttribute('data-ndt-tag') || '').toLowerCase();
+        const dir = slotEl.getAttribute('data-ndt-dir') || 'rtl';
+        const lang = slotEl.getAttribute('data-ndt-lang') || 'fa';
+        const formIn = slotInputs.get(sid) || null;
+        const curVal = formIn ? formIn.value : (slotEl.textContent || '');
+
+        state.textFormInput = formIn;
+        kindText = TAG_KIND_LABELS[tag] || 'ویرایش متن';
+        titleText = slotEl.getAttribute('data-ndt-label') || kindText;
+
+        if (vspTextGroup) vspTextGroup.hidden = false;
+        if (vspTextLabel) vspTextLabel.textContent = linkEl ? 'متن لینک' : 'متن نمایش‌داده‌شده';
+        if (vspEmNote) vspEmNote.hidden = tag !== 'em';
+
+        const isLong = curVal.length > 75 || curVal.includes('\n') || (formIn && formIn.tagName === 'TEXTAREA');
+        if (vspInput && vspTextarea) {
+          vspInput.hidden = isLong;
+          vspTextarea.hidden = !isLong;
+          state.textCtrl = isLong ? vspTextarea : vspInput;
+          state.textCtrl.dir = dir;
+          state.textCtrl.value = curVal;
+          focusCtrl = state.textCtrl;
+        }
+        if (vspFaTools) vspFaTools.hidden = lang !== 'fa';
+      } else if (fieldEl) {
+        fieldEl.setAttribute('data-ndt-active', '1');
+        const phSid = fieldEl.getAttribute('data-ndt-attr-placeholder') || '';
+        const phInput = slotInputs.get(phSid) || null;
+        const curPh = phInput ? phInput.value : (fieldEl.getAttribute('placeholder') || '');
+        const dir = phInput?.getAttribute('data-slot-dir') || 'rtl';
+        const lang = phInput?.getAttribute('data-slot-lang') || 'fa';
+
+        state.placeholderFormInput = phInput;
+        kindText = 'متن راهنمای فیلد (Placeholder)';
+        titleText = phInput?.getAttribute('data-slot-label') || 'ویرایش راهنمای فیلد';
+
+        if (vspTextGroup) vspTextGroup.hidden = false;
+        if (vspTextLabel) vspTextLabel.textContent = 'متن راهنما داخل فیلد';
+        if (vspInput && vspTextarea) {
+          vspInput.hidden = false;
+          vspTextarea.hidden = true;
+          state.textCtrl = vspInput;
+          vspInput.dir = dir;
+          vspInput.value = curPh;
+          focusCtrl = vspInput;
+        }
+        if (vspFaTools) vspFaTools.hidden = lang !== 'fa';
+      }
+
+      // 2. Link destination (a[data-ndt-attr-href])
+      if (linkEl) {
+        linkEl.setAttribute('data-ndt-active', '1');
+        const hrefSid = linkEl.getAttribute('data-ndt-attr-href') || '';
+        const hrefIn = slotInputs.get(hrefSid) || null;
+        const curHref = hrefIn ? hrefIn.value : (linkEl.getAttribute('href') || '');
+
+        state.hrefFormInput = hrefIn;
+        if (vspHrefGroup) vspHrefGroup.hidden = false;
+        if (vspHrefInput) {
+          vspHrefInput.value = curHref;
+          updateHrefPresetSelect(curHref);
+          if (!focusCtrl) focusCtrl = vspHrefInput;
+        }
+        kindText = slotEl ? 'لینک و نشانی (Text + Link)' : 'نشانی لینک (href)';
+        if (!slotEl) {
+          titleText = hrefIn?.getAttribute('data-slot-label') || 'ویرایش مقصد لینک';
+        }
+      }
+
+      // 3. Image (img[data-ndt-attr-src] / img[data-ndt-attr-alt])
+      if (imgEl) {
+        imgEl.setAttribute('data-ndt-active', '1');
+        const srcSid = imgEl.getAttribute('data-ndt-attr-src') || '';
+        const altSid = imgEl.getAttribute('data-ndt-attr-alt') || '';
+        const srcIn = srcSid ? (slotInputs.get(srcSid) || null) : null;
+        const altIn = altSid ? (slotInputs.get(altSid) || null) : null;
+        const curSrc = srcIn ? srcIn.value : (imgEl.getAttribute('src') || '');
+        const curAlt = altIn ? altIn.value : (imgEl.getAttribute('alt') || '');
+
+        state.srcFormInput = srcIn;
+        state.altFormInput = altIn;
+        kindText = 'تصویر صفحه';
+        titleText = curAlt || 'ویرایش تصویر و متن جایگزین';
+
+        if (vspImageGroup) vspImageGroup.hidden = false;
+        if (vspImgSrc) {
+          vspImgSrc.value = curSrc;
+          if (!focusCtrl) focusCtrl = vspImgSrc;
+        }
+        if (vspImgThumb) {
+          const prevUrl = resolvePreviewImgUrl(curSrc);
+          if (prevUrl) {
+            vspImgThumb.src = prevUrl;
+            vspImgThumb.hidden = false;
+          } else {
+            vspImgThumb.hidden = true;
+          }
+        }
+        if (vspImgAltWrap && vspImgAlt) {
+          vspImgAltWrap.hidden = !altIn;
+          vspImgAlt.value = curAlt;
+        }
+      }
+
+      if (vspKind) vspKind.textContent = kindText;
+      if (vspLabel) vspLabel.textContent = titleText;
+      setupRepeatableHint(anchorEl);
+      updateRevertVisibility();
+
+      popover.hidden = false;
+      positionPopover(anchorEl);
+
+      if (focusCtrl && typeof focusCtrl.focus === 'function') {
+        focusCtrl.focus();
+        if (focusCtrl instanceof HTMLInputElement || focusCtrl instanceof HTMLTextAreaElement) {
+          const len = focusCtrl.value.length;
+          try {
+            focusCtrl.setSelectionRange(len, len);
+          } catch {
+            // ignore for non-selectable types
+          }
+        }
+      }
+    }
+
+    function openLockedPopover(targetEl, reason, route) {
+      clearActiveHighlight();
+      state.anchorEl = targetEl;
+
+      if (vspKind) vspKind.textContent = 'بخش اشتراکی / خودکار';
+      if (vspLabel) vspLabel.textContent = 'مدیریت از بخش اختصاصی';
+      if (vspEditBox) vspEditBox.hidden = true;
+      if (vspLockedBox) vspLockedBox.hidden = false;
+      if (vspLockedReason) {
+        vspLockedReason.textContent = reason || 'این بخش به‌صورت خودکار یا از ماژول اختصاصی مدیریت می‌شود.';
+      }
+      if (vspOwnerLink) {
+        const safeRoute = ['products', 'articles', 'global', 'publish'].includes(route) ? route : 'products';
+        const routeName = {
+          products: 'بخش محصولات ↗',
+          articles: 'بخش مقالات ↗',
+          global: 'بخش تماس و منو ↗',
+          publish: 'بخش انتشار سایت ↗',
+        }[safeRoute] || 'باز کردن بخش مربوطه ↗';
+        vspOwnerLink.href = '?p=' + encodeURIComponent(safeRoute);
+        vspOwnerLink.textContent = routeName;
+      }
+
+      popover.hidden = false;
+      positionPopover(targetEl);
+    }
+
+    function handleTextInputChange(newVal) {
+      if (state.textEl) {
+        if (state.textEl.textContent !== newVal) {
+          state.textEl.textContent = newVal;
+        }
+        if (state.textFormInput) {
+          const origVal = state.textFormInput.getAttribute('data-orig-val') ?? '';
+          state.textEl.setAttribute('data-ndt-edited', newVal !== origVal ? '1' : '0');
+          pushInputSync(state.textFormInput, newVal);
+        }
+      } else if (state.fieldEl) {
+        state.fieldEl.setAttribute('placeholder', newVal);
+        if ('placeholder' in state.fieldEl) state.fieldEl.placeholder = newVal;
+        if (state.placeholderFormInput) {
+          const origPh = state.placeholderFormInput.getAttribute('data-orig-val') ?? '';
+          state.fieldEl.setAttribute('data-ndt-attr-edited', newVal !== origPh ? '1' : '0');
+          pushInputSync(state.placeholderFormInput, newVal);
+        }
+      }
+      updateRevertVisibility();
+      if (state.anchorEl) positionPopover(state.anchorEl);
+    }
+
+    function handleHrefInputChange(newHref) {
+      if (!state.linkEl) return;
+      state.linkEl.setAttribute('href', newHref);
+      if (state.hrefFormInput) {
+        const origHref = state.hrefFormInput.getAttribute('data-orig-val') ?? '';
+        state.linkEl.setAttribute('data-ndt-attr-edited', newHref !== origHref ? '1' : '0');
+        pushInputSync(state.hrefFormInput, newHref);
+      }
+      updateHrefPresetSelect(newHref);
+      updateRevertVisibility();
+    }
+
+    function handleImageSrcChange(newSrc) {
+      if (!state.imgEl) return;
+      state.imgEl.setAttribute('src', newSrc);
+      if (vspImgThumb) {
+        const prevUrl = resolvePreviewImgUrl(newSrc);
+        if (prevUrl) {
+          vspImgThumb.src = prevUrl;
+          vspImgThumb.hidden = false;
+        } else {
+          vspImgThumb.hidden = true;
+        }
+      }
+      if (state.srcFormInput) {
+        const origSrc = state.srcFormInput.getAttribute('data-orig-val') ?? '';
+        state.imgEl.setAttribute('data-ndt-attr-edited', newSrc !== origSrc ? '1' : '0');
+        pushInputSync(state.srcFormInput, newSrc);
+      }
+      updateRevertVisibility();
+    }
+
+    function handleImageAltChange(newAlt) {
+      if (!state.imgEl) return;
+      state.imgEl.setAttribute('alt', newAlt);
+      if (state.altFormInput) {
+        pushInputSync(state.altFormInput, newAlt);
+      }
+      updateRevertVisibility();
+    }
+
+    [vspInput, vspTextarea].forEach((ctrl) => {
+      if (!ctrl) return;
+      ctrl.addEventListener('input', () => handleTextInputChange(ctrl.value));
+      ctrl.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closePopover();
+        } else if (e.key === 'Enter' && (ctrl === vspInput || e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          closePopover();
+        }
+      });
+    });
+
+    vspHrefPresets?.addEventListener('change', () => {
+      const val = vspHrefPresets.value;
+      if (!val || val === '__custom__') {
+        vspHrefInput?.focus();
+        return;
+      }
+      if (vspHrefInput) {
+        vspHrefInput.value = val;
+        handleHrefInputChange(val);
+      }
+    });
+
+    vspHrefInput?.addEventListener('input', () => handleHrefInputChange(vspHrefInput.value));
+    vspHrefInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closePopover();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        closePopover();
+      }
+    });
+
+    vspImgSrc?.addEventListener('input', () => handleImageSrcChange(vspImgSrc.value));
+    vspImgAlt?.addEventListener('input', () => handleImageAltChange(vspImgAlt.value));
+
+    vspZwnjBtn?.addEventListener('click', () => {
+      if (!state.textCtrl || !('selectionStart' in state.textCtrl)) return;
+      const s = state.textCtrl.selectionStart ?? state.textCtrl.value.length;
+      const end = state.textCtrl.selectionEnd ?? s;
+      state.textCtrl.value = state.textCtrl.value.slice(0, s) + '\u200c' + state.textCtrl.value.slice(end);
+      state.textCtrl.setSelectionRange(s + 1, s + 1);
+      state.textCtrl.focus();
+      handleTextInputChange(state.textCtrl.value);
+    });
+
+    vspNormBtn?.addEventListener('click', () => {
+      if (!state.textCtrl) return;
+      const normalized = state.textCtrl.value
+        .replace(/ي/g, 'ی')
+        .replace(/ك/g, 'ک')
+        .replace(/ة/g, 'ه');
+      if (normalized !== state.textCtrl.value) {
+        state.textCtrl.value = normalized;
+        handleTextInputChange(normalized);
+      }
+      state.textCtrl.focus();
+    });
+
+    vspRevertBtn?.addEventListener('click', () => {
+      if (state.textFormInput && state.textCtrl) {
+        const orig = state.textFormInput.getAttribute('data-orig-val') ?? '';
+        state.textCtrl.value = orig;
+        handleTextInputChange(orig);
+      }
+      if (state.placeholderFormInput && state.textCtrl) {
+        const orig = state.placeholderFormInput.getAttribute('data-orig-val') ?? '';
+        state.textCtrl.value = orig;
+        handleTextInputChange(orig);
+      }
+      if (state.hrefFormInput && vspHrefInput) {
+        const orig = state.hrefFormInput.getAttribute('data-orig-val') ?? '';
+        vspHrefInput.value = orig;
+        handleHrefInputChange(orig);
+      }
+      if (state.srcFormInput && vspImgSrc) {
+        const orig = state.srcFormInput.getAttribute('data-orig-val') ?? '';
+        vspImgSrc.value = orig;
+        handleImageSrcChange(orig);
+      }
+      if (state.altFormInput && vspImgAlt) {
+        const orig = state.altFormInput.getAttribute('data-orig-val') ?? '';
+        vspImgAlt.value = orig;
+        handleImageAltChange(orig);
+      }
+      updateRevertVisibility();
+    });
+
+    vspCloseBtn?.addEventListener('click', closePopover);
+    vspDoneBtn?.addEventListener('click', closePopover);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !popover.hidden && !(mediaModal && mediaModal.open)) {
+        closePopover();
+      }
+    });
+
+    document.addEventListener('mousedown', (e) => {
+      if (popover.hidden) return;
+      const t = e.target instanceof Node ? e.target : null;
+      if (mediaModal && (mediaModal.open || (t && mediaModal.contains(t)))) return;
+      if (t && !popover.contains(t) && t !== iframe) {
+        closePopover();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.anchorEl && !popover.hidden) positionPopover(state.anchorEl);
+    });
+
+    function handleIframeTarget(t) {
+      if (!t || typeof t.closest !== 'function') return;
+
+      // 1. Shared Chrome regions (Header, Footer, Door Menu, Mobile Dock)
+      const chromeEl = t.closest('.site-header, .site-footer, #door-menu, .door-menu, .mobile-dock, [data-door-menu]');
+      if (chromeEl) {
+        openLockedPopover(
+          chromeEl,
+          'منو، لوگو، اطلاعات تماس، هدر و فوتر در کل سایت مشترک هستند و از بخش «تماس و منو» ویرایش می‌شوند.',
+          'global'
+        );
+        return;
+      }
+
+      // 2. Module-locked regions (Products, Articles, Auto Filters)
+      const lockedEl = t.closest('ndt-locked, [data-ndt-locked]');
+      if (lockedEl) {
+        openLockedPopover(
+          lockedEl,
+          lockedEl.getAttribute('data-ndt-reason') || '',
+          lockedEl.getAttribute('data-ndt-route') || 'products'
+        );
+        return;
+      }
+
+      // 3. Editable image
+      const imgEl = t.closest('img[data-ndt-attr-src], img[data-ndt-attr-alt]');
+      const linkEl = t.closest('a[data-ndt-attr-href]');
+      if (imgEl) {
+        openInteractivePopover({ imgEl, linkEl });
+        return;
+      }
+
+      // 4. Editable text slot (or button/summary/link wrapper containing a single slot)
+      let slotEl = t.closest('ndt-slot');
+      if (!slotEl && linkEl) {
+        slotEl = linkEl.querySelector('ndt-slot');
+      }
+      if (!slotEl) {
+        const wrapBtn = t.closest('button, summary');
+        if (wrapBtn) {
+          const innerLocked = wrapBtn.querySelector('ndt-locked, [data-ndt-locked]');
+          if (innerLocked) {
+            openLockedPopover(
+              innerLocked,
+              innerLocked.getAttribute('data-ndt-reason') || '',
+              innerLocked.getAttribute('data-ndt-route') || 'products'
+            );
+            return;
+          }
+          slotEl = wrapBtn.querySelector('ndt-slot');
+        }
+      }
+
+      if (slotEl || linkEl) {
+        openInteractivePopover({ slotEl, linkEl });
+        return;
+      }
+
+      // 5. Editable input / textarea placeholder
+      const fieldEl = t.closest('input[data-ndt-attr-placeholder], textarea[data-ndt-attr-placeholder]');
+      if (fieldEl) {
+        openInteractivePopover({ fieldEl });
+        return;
+      }
+
+      // 6. Locked card edge fallback
+      const cardWrap = t.closest('a, .product-card, .article-card, .svc-item');
+      const nestedLock = cardWrap?.querySelector('ndt-locked, [data-ndt-locked]');
+      if (nestedLock) {
+        openLockedPopover(
+          nestedLock,
+          nestedLock.getAttribute('data-ndt-reason') || '',
+          nestedLock.getAttribute('data-ndt-route') || 'products'
+        );
+        return;
+      }
+
+      if (!popover.hidden) closePopover();
+    }
+
+    function bindIframeFallback() {
+      let doc;
+      let win;
+      try {
+        doc = iframe.contentDocument;
+        win = iframe.contentWindow;
+      } catch {
+        return;
+      }
+      if (!doc || !win || !doc.body) return;
+      const href = String(win.location?.href || '');
+      if (!href || href === 'about:blank') return;
+
+      if (win.__ndtPendingTarget) {
+        const pending = win.__ndtPendingTarget;
+        win.__ndtPendingTarget = null;
+        handleIframeTarget(pending);
+      }
+
+      if (win.__ndtVisualBridgeActive || doc.documentElement.dataset.ndtVisualBound === '1') {
+        return;
+      }
+      doc.documentElement.dataset.ndtVisualBound = '1';
+
+      doc.addEventListener('submit', (e) => e.preventDefault(), true);
+      doc.addEventListener(
+        'click',
+        (e) => {
+          const t = e.target instanceof win.Element
+            ? e.target
+            : (e.target instanceof Element ? e.target : null);
+          if (!t) return;
+          if (t.closest('a, area, ndt-slot, ndt-locked, [data-ndt-locked], img[data-ndt-attr-src], [data-ndt-attr-placeholder], .site-header, .site-footer, #door-menu, .mobile-dock')) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+          handleIframeTarget(t);
+        },
+        true
+      );
+      win.addEventListener(
+        'scroll',
+        () => {
+          if (state.anchorEl && !popover.hidden) positionPopover(state.anchorEl);
+        },
+        { passive: true }
+      );
+    }
+
+    window.addEventListener('ndt:iframe-click', (e) => {
+      const target = e.detail && e.detail.target ? e.detail.target : null;
+      if (iframe.contentWindow) iframe.contentWindow.__ndtPendingTarget = null;
+      if (target) handleIframeTarget(target);
+    });
+
+    window.addEventListener('ndt:iframe-scroll', () => {
+      if (state.anchorEl && !popover.hidden) {
+        positionPopover(state.anchorEl);
+      }
+    });
+
+    window.addEventListener('ndt:iframe-ready', bindIframeFallback);
+    iframe.addEventListener('load', bindIframeFallback);
+    bindIframeFallback();
+  }
+
   initSlotFilters();
   initSlotTools();
   initContentAutosaveAndPreview();
@@ -599,4 +1402,5 @@
   initContentMediaPicker();
   initStructuralActions();
   initGlobalNavRows();
+  initVisualSlotEditor();
 })();

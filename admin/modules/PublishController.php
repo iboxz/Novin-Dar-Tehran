@@ -53,12 +53,23 @@ final class PublishController
             $redirects = [];
         }
 
+        $draftProducts = [];
+        foreach ($this->app->products->all('product') as $pr) {
+            if (($pr['status'] ?? '') === \NdtAdmin\Core\ProductStore::STATUS_DRAFT) {
+                $draftProducts[] = [
+                    'id' => (int) $pr['id'],
+                    'title' => (string) (($pr['data']['title_fa'] ?? '') !== '' ? $pr['data']['title_fa'] : ($pr['title'] ?? $pr['slug'])),
+                ];
+            }
+        }
+
         echo $this->app->view->render('publish', [
             'pageTitle' => 'مرکز انتشار یکپارچهٔ سایت',
             'activeNav' => 'publish',
             'user' => $this->app->auth->currentUser(),
             'timezone' => $timezone,
             'pendingSummary' => $pending,
+            'draftProducts' => $draftProducts,
             'selectedScopes' => $selectedScopes,
             'allScopes' => Publisher::ALL_SCOPES,
             'previewPlan' => $previewPlan,

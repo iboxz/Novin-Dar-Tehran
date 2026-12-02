@@ -120,7 +120,23 @@ foreach ($products as $pr) {
             $slug = (string) $p['slug'];
             $d = is_array($p['data'] ?? null) ? $p['data'] : [];
             $titleFa = (string) ($d['title_fa'] ?? $p['title']);
-            $cover = (string) ($d['cover_image'] ?? '');
+            $coverCandidates = [
+                (string) ($d['cover_image'] ?? ''),
+                is_array($d['images_fa'][0] ?? null) ? (string) ($d['images_fa'][0]['src'] ?? '') : '',
+                (string) ($d['chrome_nav_img'] ?? ''),
+                is_array($d['seo'] ?? null) ? (string) ($d['seo']['og_image'] ?? '') : '',
+            ];
+            $cover = '';
+            foreach ($coverCandidates as $cand) {
+                $clean = basename((string) preg_replace('/[?#].*$/', '', trim($cand)));
+                if ($clean !== '') {
+                    $cover = $clean;
+                    break;
+                }
+            }
+            $listImgBase = isset($imgBase) && is_string($imgBase) && $imgBase !== ''
+                ? $imgBase
+                : (rtrim($config->siteBaseUrlPath, '/') . '/assets/projects-images/');
             $catKey = (string) ($p['category_key'] ?? 'vehicle');
             $catTitle = $catTitles[$catKey] ?? $catKey;
             $status = (string) ($p['status'] ?? ProductStore::STATUS_DRAFT);
@@ -149,7 +165,7 @@ foreach ($products as $pr) {
             <td>
               <div class="list-item-main">
                 <?php if ($cover !== ''): ?>
-                  <img class="admin-thumb" src="../assets/projects-images/<?= View::e(basename($cover)) ?>" alt="<?= View::e($titleFa) ?>" width="56" height="42" loading="lazy">
+                  <img class="admin-thumb" src="<?= View::e($listImgBase . rawurlencode($cover)) ?>" alt="<?= View::e($titleFa) ?>" width="56" height="42" loading="lazy">
                 <?php else: ?>
                   <span class="admin-thumb admin-thumb--empty" aria-hidden="true">تصویر</span>
                 <?php endif; ?>

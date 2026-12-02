@@ -161,12 +161,56 @@ final class ContentController
 
         $isDetailLocked = str_starts_with($relPath, 'products/') || str_starts_with($relPath, 'articles/');
         $isHtml = str_ends_with($relPath, '.html');
+        $isVisualMode = $isHtml && $subTab === 'slots';
+
+        $isEnPage = str_starts_with($relPath, 'en/');
+        $pfx = $isEnPage ? '../' : './';
+        $linkPresets = $isEnPage
+            ? [
+                ['label' => 'English Landing (./)', 'href' => './'],
+                ['label' => 'بخش خدمات (#services)', 'href' => '#services'],
+                ['label' => 'بخش درباره ما (#about)', 'href' => '#about'],
+                ['label' => 'بخش درخواست مشاوره (#contact)', 'href' => '#contact'],
+                ['label' => 'صفحه اصلی فارسی (../)', 'href' => '../'],
+                ['label' => 'محصولات (../products)', 'href' => '../products'],
+                ['label' => 'ارتباط با ما (../contact)', 'href' => '../contact'],
+            ]
+            : [
+                ['label' => 'صفحه اصلی (./)', 'href' => './'],
+                ['label' => 'محصولات و خدمات (./products)', 'href' => './products'],
+                ['label' => 'مقالات فنی (./articles)', 'href' => './articles'],
+                ['label' => 'ارتباط با ما (./contact)', 'href' => './contact'],
+                ['label' => 'نسخه انگلیسی (./en/)', 'href' => './en/'],
+                ['label' => 'بخش تماس همین صفحه (#contact)', 'href' => '#contact'],
+                ['label' => 'بخش محصولات همین صفحه (#services)', 'href' => '#services'],
+            ];
+        foreach ($allProducts as $prod) {
+            $slug = trim((string) ($prod['slug'] ?? ''));
+            $pTitle = trim((string) ($prod['title'] ?? ''));
+            if ($slug !== '' && $pTitle !== '' && ($prod['status'] ?? 'published') === 'published') {
+                $linkPresets[] = [
+                    'label' => 'محصول: ' . $pTitle,
+                    'href' => $pfx . 'products/' . $slug,
+                ];
+            }
+        }
+        foreach ($allArticles as $art) {
+            $slug = trim((string) ($art['slug'] ?? ''));
+            $aTitle = trim((string) ($art['title'] ?? ''));
+            if ($slug !== '' && $aTitle !== '' && ($art['status'] ?? 'published') === 'published') {
+                $linkPresets[] = [
+                    'label' => 'مقاله: ' . $aTitle,
+                    'href' => $pfx . 'articles/' . $slug,
+                ];
+            }
+        }
 
         echo $this->app->view->render('content', [
             'pageTitle' => 'ویرایش محتوا: ' . $relPath,
             'activeNav' => 'content',
             'mode' => 'editor',
             'activeTab' => $subTab,
+            'bodyClass' => $isVisualMode ? 'is-canvas-editor' : '',
             'user' => $this->app->auth->currentUser(),
             'timezone' => $timezone,
             'pagePath' => $relPath,
@@ -179,6 +223,7 @@ final class ContentController
             'diffLines' => $diffLines,
             'roundTrip' => $roundTrip,
             'editableTargets' => $editableTargets,
+            'linkPresets' => $linkPresets,
             'mediaItems' => $mediaItems,
             'publishHistory' => $history,
             'supportedTokens' => $this->app->publisher->supportedTokens(),
@@ -201,10 +246,10 @@ final class ContentController
             exit;
         }
 
-        $built = $this->app->textSlots->buildUpdatedContent($relPath, true, [$this->app->publisher, 'resolveTokens']);
-        $html = (string) $built['updated'];
+        $built = $this->app->textSlots->buildInteractivePreviewHtml($relPath, [$this->app->publisher, 'resolveTokens']);
+        $html = (string) $built['html'];
 
-        if ($this->app->textSlots->isStarterStubHtml($html)) {
+        if (!empty($built['is_starter_stub'])) {
             header('Content-Type: text/html; charset=utf-8');
             echo '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="'
                 . htmlspecialchars($this->app->config->adminBaseUrl, ENT_QUOTES, 'UTF-8')
@@ -212,8 +257,9 @@ final class ContentController
             exit;
         }
 
-        // Remove splash preloader hold class & splash module/inline scripts + inline <style> for strict CSP
+        // Remove splash preloader hold class, data-split wrapper mutation & splash/inline scripts for strict CSP
         $html = preg_replace('/(<html\b[^>]*\bclass="[^"]*)\bsp-hold\b([^"]*")/i', '$1$2', $html) ?? $html;
+        $html = preg_replace('/\s+data-split\b/i', '', $html) ?? $html;
         $html = preg_replace('/<style\b[^>]*>.*?<\/style>/is', '', $html) ?? $html;
         $html = preg_replace('/<script\b[^>]*src="[^"]*splash\.js[^"]*"[^>]*><\/script>/is', '', $html) ?? $html;
         $html = preg_replace('/<script(?![^>]*\bsrc=)[^>]*>.*?<\/script>/is', '', $html) ?? $html;
@@ -223,8 +269,17 @@ final class ContentController
         if ($baseHref === '//') {
             $baseHref = '/';
         }
-        $baseTag = "\n  <base href=\"" . htmlspecialchars($baseHref, ENT_QUOTES, 'UTF-8') . '">';
-        $html = preg_replace('/<head\b[^>]*>/i', '$0' . $baseTag, $html, 1) ?? $html;
+        $adminBaseEsc = htmlspecialchars($this->app->config->adminBaseUrl, ENT_QUOTES, 'UTF-8');
+        $baseAndBridge = "\n  <base href=\"" . htmlspecialchars($baseHref, ENT_QUOTES, 'UTF-8') . '">'
+            . "\n  <script src=\"{$adminBaseEsc}/assets/js/visual-iframe-bridge.js\"></script>";
+        $html = preg_replace('/<head\b[^>]*>/i', '$0' . $baseAndBridge, $html, 1) ?? $html;
+
+        $visualCssTag = "\n  <link rel=\"stylesheet\" href=\"{$adminBaseEsc}/assets/css/visual-editor.css\">\n";
+        if (stripos($html, '</head>') !== false) {
+            $html = preg_replace('/<\/head>/i', $visualCssTag . '</head>', $html, 1) ?? $html;
+        } else {
+            $html .= $visualCssTag;
+        }
 
         header('Content-Type: text/html; charset=utf-8');
         echo $html;

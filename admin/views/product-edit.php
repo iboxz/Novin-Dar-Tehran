@@ -85,9 +85,11 @@ $scopeKickerFa = (string) ($d['scope_kicker_fa'] ?? 'دامنهٔ خدمات');
 $scopeHeadingFa = (string) ($d['scope_heading_fa'] ?? 'خدمات ما برای *این محصول*');
 $scopeItems = is_array($d['scope_items'] ?? null) ? $d['scope_items'] : [];
 
-$faqKickerFa = (string) ($d['faq_kicker_fa'] ?? 'پرسش‌های پرتکرار');
-$faqHeadingFa = (string) ($d['faq_heading_fa'] ?? 'سوالات متداول *خریداران*');
+$faqHeadingFa = (string) ($d['faq_heading_fa'] ?? '') !== ''
+    ? (string) $d['faq_heading_fa']
+    : 'سوالات متداول *خریداران*';
 $faqs = is_array($d['faqs'] ?? null) ? $d['faqs'] : [];
+$customSections = is_array($d['custom_sections'] ?? null) ? array_values(array_filter($d['custom_sections'], static fn ($cs): bool => is_array($cs))) : [];
 
 $finalCtaTitle = (string) ($d['final_cta_title'] ?? '');
 $finalCtaText = (string) ($d['final_cta_text'] ?? '');
@@ -110,14 +112,21 @@ $svgViewbox = (string) ($render['svg_fallback_viewbox'] ?? '0 0 400 260');
 $svgInner = (string) ($render['svg_fallback_inner'] ?? '');
 
 $enSpecs = is_array($en['specs'] ?? null) ? $en['specs'] : [];
-$enAppsText = is_array($en['applications'] ?? null) ? implode("\n", array_map('strval', $en['applications'])) : '';
-$enScopeText = is_array($en['scope'] ?? null) ? implode("\n", array_map('strval', $en['scope'])) : '';
+$enAppsText = is_array($en['applications'] ?? null)
+    ? implode("\n", array_filter(array_map(static fn ($x): string => is_scalar($x) ? (string) $x : '', $en['applications']), static fn (string $v): bool => $v !== ''))
+    : '';
+$enScopeText = is_array($en['scope'] ?? null)
+    ? implode("\n", array_filter(array_map(static fn ($x): string => is_scalar($x) ? (string) $x : '', $en['scope']), static fn (string $v): bool => $v !== ''))
+    : '';
 $enImages = is_array($en['images'] ?? null) ? $en['images'] : [];
 
 $productsUrl = Router::url($config, 'products');
 $publishUrl = Router::url($config, 'publish');
 $slugSuggestUrl = Router::url($config, 'products', ['action' => 'slug-suggest']);
 $previewUrl = $pid > 0 ? Router::url($config, 'products', ['action' => 'preview', 'id' => $pid, 'token' => $previewToken]) : '';
+$imgBase = isset($imgBase) && is_string($imgBase) && $imgBase !== ''
+    ? $imgBase
+    : (rtrim($config->siteBaseUrlPath, '/') . '/assets/projects-images/');
 
 $statusBadge = match ($status) {
     ProductStore::STATUS_PUBLISHED => ['منتشرشده', 'badge--ok'],
@@ -167,23 +176,31 @@ foreach ($allProducts as $other) {
   class="ndt-canvas-shell"
   data-product-id="<?= $pid ?>"
   data-is-new="<?= $isNew ? '1' : '0' ?>"
+  data-has-old-post="<?= !empty($hasOldPost) ? '1' : '0' ?>"
   data-has-3d="<?= $has3d ? '1' : '0' ?>"
   data-slug-locked="<?= $slugLocked ? '1' : '0' ?>"
   data-save-confirmed="<?= !empty($saveConfirmed) ? '1' : '0' ?>"
   data-autosave-url="<?= View::e($productsUrl) ?>"
   data-slug-suggest-url="<?= View::e($slugSuggestUrl) ?>"
   data-upload-url="<?= View::e($productsUrl) ?>"
+  data-img-base="<?= View::e($imgBase) ?>"
   data-csrf="<?= View::e($csrfToken) ?>"
 >
   <?= Csrf::field() ?>
   <input type="hidden" name="id" value="<?= $pid ?>">
   <input type="hidden" name="version" id="product-version-input" value="<?= $version ?>">
+  <input type="hidden" id="p-layout-variant" name="data[layout_variant]" value="<?= View::e($layoutVariant) ?>">
+  <input type="hidden" name="data[_has_custom_sections]" value="1">
 
   <!-- Sticky Minimal Top Bar -->
   <header class="editor-top-bar">
     <div class="editor-top-start">
       <a class="btn btn--sm btn--secondary" href="<?= View::e($productsUrl) ?>" title="بازگشت به فهرست محصولات">← محصولات</a>
-      <span class="badge <?= View::e($statusBadge[1]) ?>"><?= View::e($statusBadge[0]) ?></span>
+      <select class="select select--sm" id="p-status" name="status" aria-label="وضعیت نمایش محصول در سایت">
+        <option value="published"<?= $status === ProductStore::STATUS_PUBLISHED ? ' selected' : '' ?>>منتشر در سایت</option>
+        <option value="draft"<?= $status === ProductStore::STATUS_DRAFT ? ' selected' : '' ?>>پیش‌نویس (مخفی در سایت)</option>
+        <option value="archived"<?= $status === ProductStore::STATUS_ARCHIVED ? ' selected' : '' ?>>آرشیو / زباله‌دان</option>
+      </select>
       <?php if ($has3d): ?>
         <span class="badge badge--ok">نمای سه‌بعدی (۳D)</span>
       <?php else: ?>
@@ -231,10 +248,6 @@ foreach ($allProducts as $other) {
                   placeholder="نام محصول در منو و کارت کاتالوگ (مثال: جک پارکینگی)..."
                 >
               </div>
-              <div class="ndt-variant-pills" role="group" aria-label="انتخاب چیدمان صفحه">
-                <button type="button" class="status-pill<?= $layoutVariant === 'specs' ? ' is-active' : '' ?>" data-pick-variant="specs">قالب فنی و جدول مشخصات</button>
-                <button type="button" class="status-pill<?= $layoutVariant === 'showcase' ? ' is-active' : '' ?>" data-pick-variant="showcase">قالب ویترینی و فضاها</button>
-              </div>
             </div>
 
             <nav class="breadcrumb" aria-label="مسیر صفحه">
@@ -247,16 +260,6 @@ foreach ($allProducts as $other) {
 
             <div class="product-hero-grid">
               <div class="product-hero-copy">
-                <label class="sr-only" for="p-kicker-fa">برچسب بالای تیتر</label>
-                <input
-                  class="page-kicker ndt-inline-plain-input ndt-inline-kicker"
-                  id="p-kicker-fa"
-                  name="data[kicker_fa]"
-                  type="text"
-                  value="<?= View::e($kickerFa) ?>"
-                  placeholder="برچسب بالای تیتر (مثلاً: ورودی ساختمان و پارکینگ)"
-                >
-
                 <input type="hidden" id="p-hero-title-hidden" name="data[hero_title_fa]" value="<?= View::e($heroTitleMarked) ?>">
                 <h1
                   id="canvas-p-hero-h1"
@@ -273,7 +276,6 @@ foreach ($allProducts as $other) {
                   class="page-lead ndt-inline-textarea ndt-autosize"
                   id="p-lead-fa"
                   name="data[lead_fa]"
-                  required
                   rows="2"
                   placeholder="توضیح کوتاه یک تا دو خطی زیر تیتر محصول..."
                 ><?= View::e($leadFa) ?></textarea>
@@ -354,7 +356,7 @@ foreach ($allProducts as $other) {
                       <p class="text-sm text-muted m-0">نمای سه‌بعدی این محصول به‌صورت خودکار توسط موتور گرافیکی سایت نمایش داده می‌شود و نیازی به آپلود عکس اسلایدر ندارد.</p>
                       <div class="ndt-3d-cover-row">
                         <?php if ($coverImage !== ''): ?>
-                          <img class="admin-thumb" id="canvas-3d-cover-thumb" src="../assets/projects-images/<?= View::e($coverImage) ?>" alt="<?= View::e($coverAlt ?: $titleFa) ?>" width="56" height="42">
+                          <img class="admin-thumb" id="canvas-3d-cover-thumb" src="<?= View::e($imgBase . rawurlencode($coverImage)) ?>" alt="<?= View::e($coverAlt ?: $titleFa) ?>" width="56" height="42">
                         <?php else: ?>
                           <img class="admin-thumb" id="canvas-3d-cover-thumb" src="" alt="" width="56" height="42" hidden>
                         <?php endif; ?>
@@ -366,18 +368,23 @@ foreach ($allProducts as $other) {
                   <div class="product-stage ndt-stage-gallery-editor" id="canvas-gallery-stage" aria-label="گالری تصاویر محصول">
                     <div class="ndt-gallery-main-preview" id="gallery-drop-target">
                       <?php $firstImg = is_array($imagesFa[0] ?? null) ? basename((string) ($imagesFa[0]['src'] ?? '')) : $coverImage; ?>
+                      <?php if ($firstImg === '' && $coverImage !== '') { $firstImg = $coverImage; } ?>
                       <img
                         id="canvas-gallery-active-img"
-                        src="<?= $firstImg !== '' ? '../assets/projects-images/' . View::e($firstImg) : '' ?>"
+                        src="<?= $firstImg !== '' ? View::e($imgBase . rawurlencode($firstImg)) : '' ?>"
                         alt="<?= View::e($coverAlt ?: $titleFa) ?>"
                         <?= $firstImg === '' ? 'hidden' : '' ?>
                       >
                       <div class="ndt-cover-empty" id="canvas-gallery-empty"<?= $firstImg !== '' ? ' hidden' : '' ?>>
                         <strong>گالری تصاویر محصول</strong>
-                        <span class="text-sm text-muted">عکس‌ها را بکشید و اینجا رها کنید یا از دکمهٔ پایین اسلاید اضافه کنید</span>
+                        <span class="text-sm text-muted">عکس را بکشید و اینجا رها کنید یا مستقیماً از دکمهٔ پایین آپلود کنید</span>
                       </div>
                       <div class="ndt-cover-overlay-actions">
-                        <button type="button" class="btn btn--sm btn--primary" id="gallery-add-slide-btn">+ افزودن اسلاید از رسانه</button>
+                        <label class="btn btn--sm btn--primary" for="gallery-direct-upload-input">
+                          آپلود مستقیم عکس
+                          <input type="file" id="gallery-direct-upload-input" accept="image/jpeg,image/png,image/webp" multiple hidden>
+                        </label>
+                        <button type="button" class="btn btn--sm btn--secondary" id="gallery-add-slide-btn">+ انتخاب از رسانه</button>
                       </div>
                     </div>
 
@@ -391,7 +398,7 @@ foreach ($allProducts as $other) {
                           ?>
                           <div class="ndt-slide-item<?= $idx === 0 ? ' is-selected-slide' : '' ?>" data-p-repeatable-item data-slide-item>
                             <div class="ndt-slide-thumb-box">
-                              <img class="ndt-slide-thumb-img" data-thumb-preview src="<?= $sSrc !== '' ? '../assets/projects-images/' . View::e($sSrc) : '' ?>" alt=""<?= $sSrc === '' ? ' hidden' : '' ?>>
+                              <img class="ndt-slide-thumb-img" data-thumb-preview src="<?= $sSrc !== '' ? View::e($imgBase . rawurlencode($sSrc)) : '' ?>" alt=""<?= $sSrc === '' ? ' hidden' : '' ?>>
                               <div class="ndt-slide-mini-actions">
                                 <button type="button" class="ndt-blk-btn" data-select-slide title="پیش‌نمایش این اسلاید">👁</button>
                                 <button type="button" class="ndt-blk-btn" data-p-move-row="up" title="جابه جایی به راست/بالا">→</button>
@@ -405,7 +412,7 @@ foreach ($allProducts as $other) {
                                 <button type="button" class="btn btn--sm btn--secondary" data-open-media-picker="img-fa-src-<?= $idx ?>" data-alt-target="img-fa-alt-<?= $idx ?>">تغییر</button>
                               </div>
                               <input class="input input--xs" type="text" name="data[images_fa][<?= $idx ?>][title]" value="<?= View::e($sTitle) ?>" placeholder="عنوان کوتاه اسلاید">
-                              <input class="input input--xs" type="text" id="img-fa-alt-<?= $idx ?>" name="data[images_fa][<?= $idx ?>][alt]" value="<?= View::e($sAlt) ?>" placeholder="توضیح Alt اسلاید (الزامی برای سئو)">
+                              <input class="input input--xs" type="text" id="img-fa-alt-<?= $idx ?>" name="data[images_fa][<?= $idx ?>][alt]" value="<?= View::e($sAlt) ?>" placeholder="توضیح Alt اسلاید">
                             </div>
                           </div>
                         <?php endforeach; ?>
@@ -444,9 +451,6 @@ foreach ($allProducts as $other) {
         <section class="detail-band detail-band--surface" data-variant-section="showcase"<?= $layoutVariant !== 'showcase' ? ' hidden' : '' ?> aria-label="کاربری و فضاهای مناسب">
           <div class="wrap detail-split" data-p-repeatable="spaces">
             <div class="detail-sticky">
-              <label class="sr-only" for="p-aud-kicker">برچسب بخش فضاها</label>
-              <input class="page-kicker ndt-inline-plain-input ndt-inline-kicker" id="p-aud-kicker" name="data[audience_kicker_fa]" type="text" value="<?= View::e($audienceKickerFa) ?>">
-
               <input type="hidden" id="p-aud-heading-hidden" name="data[audience_heading_fa]" value="<?= View::e($audienceHeadingFa) ?>">
               <h2
                 id="canvas-aud-heading"
@@ -497,9 +501,6 @@ foreach ($allProducts as $other) {
         <section class="detail-band detail-band--surface" data-variant-section="specs"<?= $layoutVariant === 'showcase' ? ' hidden' : '' ?> aria-label="شرح کامل محصول">
           <div class="wrap detail-split" data-p-repeatable="prose">
             <div class="detail-sticky">
-              <label class="sr-only" for="p-prose-kicker">برچسب بخش شرح</label>
-              <input class="page-kicker ndt-inline-plain-input ndt-inline-kicker" id="p-prose-kicker" name="data[prose_kicker_fa]" type="text" value="<?= View::e($proseKickerFa) ?>">
-
               <input type="hidden" id="p-prose-heading-hidden" name="data[prose_heading_fa]" value="<?= View::e($proseHeadingFa) ?>">
               <h2
                 id="canvas-prose-heading"
@@ -550,9 +551,6 @@ foreach ($allProducts as $other) {
         <section class="detail-band" data-variant-section="specs"<?= $layoutVariant === 'showcase' ? ' hidden' : '' ?> aria-label="مشخصات فنی پایه">
           <div class="wrap detail-split" data-p-repeatable="specs">
             <div class="detail-sticky">
-              <label class="sr-only" for="p-specs-kicker">برچسب مشخصات فنی</label>
-              <input class="page-kicker ndt-inline-plain-input ndt-inline-kicker" id="p-specs-kicker" name="data[specs_kicker_fa]" type="text" value="<?= View::e($specsKickerFa) ?>">
-
               <input type="hidden" id="p-specs-heading-hidden" name="data[specs_heading_fa]" value="<?= View::e($specsHeadingFa) ?>">
               <h2
                 id="canvas-specs-heading"
@@ -603,9 +601,6 @@ foreach ($allProducts as $other) {
         <section id="canvas-scope-band" class="detail-band<?= $layoutVariant === 'specs' ? ' detail-band--surface' : '' ?>" aria-label="دامنهٔ خدمات">
           <div class="wrap detail-split" data-p-repeatable="scope">
             <div class="detail-sticky">
-              <label class="sr-only" for="p-scope-kicker">برچسب خدمات</label>
-              <input class="page-kicker ndt-inline-plain-input ndt-inline-kicker" id="p-scope-kicker" name="data[scope_kicker_fa]" type="text" value="<?= View::e($scopeKickerFa) ?>">
-
               <input type="hidden" id="p-scope-heading-hidden" name="data[scope_heading_fa]" value="<?= View::e($scopeHeadingFa) ?>">
               <h2
                 id="canvas-scope-heading"
@@ -656,9 +651,6 @@ foreach ($allProducts as $other) {
         <section id="canvas-faq-band" class="detail-band<?= $layoutVariant === 'showcase' ? ' detail-band--surface' : '' ?>" aria-label="سوالات متداول">
           <div class="wrap detail-split" data-p-repeatable="faqs">
             <div class="detail-sticky">
-              <label class="sr-only" for="p-faq-kicker">برچسب سوالات متداول</label>
-              <input class="page-kicker ndt-inline-plain-input ndt-inline-kicker" id="p-faq-kicker" name="data[faq_kicker_fa]" type="text" value="<?= View::e($faqKickerFa) ?>">
-
               <input type="hidden" id="p-faq-heading-hidden" name="data[faq_heading_fa]" value="<?= View::e($faqHeadingFa) ?>">
               <h2
                 id="canvas-faq-heading"
@@ -726,6 +718,297 @@ foreach ($allProducts as $other) {
           </div>
         </section>
 
+        <!-- 6B. Unlimited Custom Sections Builder -->
+        <div id="canvas-custom-sections-wrap">
+          <div id="canvas-custom-sections-list">
+            <?php foreach ($customSections as $sIdx => $cSec): ?>
+              <?php
+                $cKind = in_array((string) ($cSec['kind'] ?? ''), ['specs', 'cards', 'prose'], true) ? (string) $cSec['kind'] : 'specs';
+                $cSurface = !empty($cSec['surface']);
+                $cHeading = (string) ($cSec['heading'] ?? '');
+                $cItems = is_array($cSec['items'] ?? null) ? array_values(array_filter($cSec['items'], static fn ($it): bool => is_array($it))) : [];
+                $cKindLabel = match ($cKind) {
+                    'cards' => 'کارت‌های ویژگی / فضا',
+                    'prose' => 'باکس متن و توضیحات',
+                    default => 'جدول مشخصات',
+                };
+              ?>
+              <section class="detail-band<?= $cSurface ? ' detail-band--surface' : '' ?> ndt-custom-sec-band" data-custom-section data-custom-kind="<?= View::e($cKind) ?>" aria-label="سکشن دلخواه">
+                <input type="hidden" data-cs-field="kind" name="data[custom_sections][<?= $sIdx ?>][kind]" value="<?= View::e($cKind) ?>">
+                <input type="hidden" data-cs-field="surface" name="data[custom_sections][<?= $sIdx ?>][surface]" value="<?= $cSurface ? '1' : '0' ?>">
+                <div class="wrap detail-split">
+                  <div class="detail-sticky">
+                    <div class="ndt-custom-sec-toolbar">
+                      <span class="badge badge--info"><?= View::e($cKindLabel) ?></span>
+                      <div class="ndt-row-mini-actions">
+                        <button type="button" class="btn btn--sm btn--secondary" data-cs-toggle-surface title="تغییر رنگ پس‌زمینه">پس‌زمینه</button>
+                        <button type="button" class="ndt-blk-btn" data-cs-move="up" title="انتقال به بالا">↑</button>
+                        <button type="button" class="ndt-blk-btn" data-cs-move="down" title="انتقال به پایین">↓</button>
+                        <button type="button" class="btn btn--sm btn--danger" data-cs-remove title="حذف کامل سکشن">حذف سکشن</button>
+                      </div>
+                    </div>
+
+                    <input type="hidden" data-cs-heading-hidden name="data[custom_sections][<?= $sIdx ?>][heading]" value="<?= View::e($cHeading) ?>">
+                    <h2
+                      class="detail-heading ndt-inline-editable"
+                      contenteditable="true"
+                      data-ndt-em-only="1"
+                      data-placeholder="عنوان سکشن دلخواه (با انتخاب کلمه و I سبز می‌شود)..."
+                    ><?= ProductStore::formatTitleEm($cHeading) ?></h2>
+
+                    <div class="ndt-band-tools">
+                      <button type="button" class="btn btn--sm btn--secondary" data-cs-add-item>
+                        <?= $cKind === 'specs' ? '+ افزودن ردیف مشخصه' : ($cKind === 'cards' ? '+ افزودن کارت' : '+ افزودن باکس متن') ?>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <?php if ($cKind === 'specs'): ?>
+                      <dl class="specs-list ndt-specs-editable" data-cs-items-list>
+                        <?php foreach ($cItems as $iIdx => $it): ?>
+                          <div class="specs-row ndt-specs-edit-row" data-cs-item>
+                            <dt><input class="ndt-inline-plain-input" type="text" data-cs-item-field="label" name="data[custom_sections][<?= $sIdx ?>][items][<?= $iIdx ?>][label]" value="<?= View::e((string) ($it['label'] ?? '')) ?>" placeholder="عنوان ویژگی یا پارامتر"></dt>
+                            <dd><input class="ndt-inline-plain-input" type="text" data-cs-item-field="value" name="data[custom_sections][<?= $sIdx ?>][items][<?= $iIdx ?>][value]" value="<?= View::e((string) ($it['value'] ?? '')) ?>" placeholder="مقدار یا توضیح"></dd>
+                            <div class="ndt-row-mini-actions">
+                              <button type="button" class="ndt-blk-btn" data-cs-item-move="up" title="بالا">↑</button>
+                              <button type="button" class="ndt-blk-btn" data-cs-item-move="down" title="پایین">↓</button>
+                              <button type="button" class="ndt-blk-btn" data-cs-item-remove title="حذف">×</button>
+                            </div>
+                          </div>
+                        <?php endforeach; ?>
+                      </dl>
+                      <template data-cs-item-tpl>
+                        <div class="specs-row ndt-specs-edit-row" data-cs-item>
+                          <dt><input class="ndt-inline-plain-input" type="text" data-cs-item-field="label" placeholder="عنوان ویژگی یا پارامتر"></dt>
+                          <dd><input class="ndt-inline-plain-input" type="text" data-cs-item-field="value" placeholder="مقدار یا توضیح"></dd>
+                          <div class="ndt-row-mini-actions">
+                            <button type="button" class="ndt-blk-btn" data-cs-item-move="up" title="بالا">↑</button>
+                            <button type="button" class="ndt-blk-btn" data-cs-item-move="down" title="پایین">↓</button>
+                            <button type="button" class="ndt-blk-btn" data-cs-item-remove title="حذف">×</button>
+                          </div>
+                        </div>
+                      </template>
+                    <?php elseif ($cKind === 'cards'): ?>
+                      <div class="service-scope-grid" data-cs-items-list>
+                        <?php foreach ($cItems as $iIdx => $it): ?>
+                          <article class="scope-card ndt-canvas-card-item" data-cs-item>
+                            <div class="ndt-item-mini-bar">
+                              <button type="button" class="ndt-blk-btn" data-cs-item-move="up" title="جابه‌جایی">→</button>
+                              <button type="button" class="ndt-blk-btn" data-cs-item-move="down" title="جابه‌جایی">←</button>
+                              <button type="button" class="ndt-blk-btn" data-cs-item-remove title="حذف">×</button>
+                            </div>
+                            <input class="ndt-inline-card-h3" type="text" data-cs-item-field="title" name="data[custom_sections][<?= $sIdx ?>][items][<?= $iIdx ?>][title]" value="<?= View::e((string) ($it['title'] ?? '')) ?>" placeholder="عنوان کارت">
+                            <textarea class="ndt-inline-textarea ndt-autosize" data-cs-item-field="text" name="data[custom_sections][<?= $sIdx ?>][items][<?= $iIdx ?>][text]" rows="3" placeholder="توضیح کارت..."><?= View::e((string) ($it['text'] ?? '')) ?></textarea>
+                          </article>
+                        <?php endforeach; ?>
+                      </div>
+                      <template data-cs-item-tpl>
+                        <article class="scope-card ndt-canvas-card-item" data-cs-item>
+                          <div class="ndt-item-mini-bar">
+                            <button type="button" class="ndt-blk-btn" data-cs-item-move="up" title="جابه‌جایی">→</button>
+                            <button type="button" class="ndt-blk-btn" data-cs-item-move="down" title="جابه‌جایی">←</button>
+                            <button type="button" class="ndt-blk-btn" data-cs-item-remove title="حذف">×</button>
+                          </div>
+                          <input class="ndt-inline-card-h3" type="text" data-cs-item-field="title" placeholder="عنوان کارت جدید">
+                          <textarea class="ndt-inline-textarea ndt-autosize" data-cs-item-field="text" rows="3" placeholder="توضیح کارت..."></textarea>
+                        </article>
+                      </template>
+                    <?php else: ?>
+                      <div class="prose-slot stack-sm" data-cs-items-list>
+                        <?php foreach ($cItems as $iIdx => $it): ?>
+                          <div class="open-slot ndt-canvas-card-item" data-cs-item>
+                            <div class="ndt-item-mini-bar">
+                              <button type="button" class="ndt-blk-btn" data-cs-item-move="up" title="بالا">↑</button>
+                              <button type="button" class="ndt-blk-btn" data-cs-item-move="down" title="پایین">↓</button>
+                              <button type="button" class="ndt-blk-btn" data-cs-item-remove title="حذف">×</button>
+                            </div>
+                            <input class="open-slot-title ndt-inline-plain-input" type="text" data-cs-item-field="title" name="data[custom_sections][<?= $sIdx ?>][items][<?= $iIdx ?>][title]" value="<?= View::e((string) ($it['title'] ?? '')) ?>" placeholder="عنوان باکس">
+                            <textarea class="ndt-inline-textarea ndt-autosize" data-cs-item-field="text" name="data[custom_sections][<?= $sIdx ?>][items][<?= $iIdx ?>][text]" rows="3" placeholder="متن توضیح..."><?= View::e((string) ($it['text'] ?? '')) ?></textarea>
+                          </div>
+                        <?php endforeach; ?>
+                      </div>
+                      <template data-cs-item-tpl>
+                        <div class="open-slot ndt-canvas-card-item" data-cs-item>
+                          <div class="ndt-item-mini-bar">
+                            <button type="button" class="ndt-blk-btn" data-cs-item-move="up" title="بالا">↑</button>
+                            <button type="button" class="ndt-blk-btn" data-cs-item-move="down" title="پایین">↓</button>
+                            <button type="button" class="ndt-blk-btn" data-cs-item-remove title="حذف">×</button>
+                          </div>
+                          <input class="open-slot-title ndt-inline-plain-input" type="text" data-cs-item-field="title" placeholder="عنوان باکس جدید">
+                          <textarea class="ndt-inline-textarea ndt-autosize" data-cs-item-field="text" rows="3" placeholder="متن توضیح..."></textarea>
+                        </div>
+                      </template>
+                    <?php endif; ?>
+                  </div>
+                </div>
+              </section>
+            <?php endforeach; ?>
+          </div>
+
+          <div class="wrap">
+            <div class="ndt-add-section-bar" id="canvas-add-custom-section-bar">
+              <div>
+                <strong>افزودن سکشن دلخواه به صفحهٔ محصول</strong>
+                <div class="text-sm text-muted">هر تعداد بخش جدید با عنوان و مشخصات دلخواه می‌توانید به صفحه اضافه کنید.</div>
+              </div>
+              <div class="row-actions">
+                <button type="button" class="btn btn--sm btn--secondary" data-add-custom-section="specs">+ سکشن جدول مشخصات</button>
+                <button type="button" class="btn btn--sm btn--secondary" data-add-custom-section="cards">+ سکشن کارت‌های ویژگی / فضا</button>
+                <button type="button" class="btn btn--sm btn--secondary" data-add-custom-section="prose">+ سکشن باکس متن و توضیحات</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Templates for new Custom Sections -->
+          <template data-custom-section-template="specs">
+            <section class="detail-band detail-band--surface ndt-custom-sec-band" data-custom-section data-custom-kind="specs" aria-label="سکشن دلخواه">
+              <input type="hidden" data-cs-field="kind" value="specs">
+              <input type="hidden" data-cs-field="surface" value="1">
+              <div class="wrap detail-split">
+                <div class="detail-sticky">
+                  <div class="ndt-custom-sec-toolbar">
+                    <span class="badge badge--info">جدول مشخصات</span>
+                    <div class="ndt-row-mini-actions">
+                      <button type="button" class="btn btn--sm btn--secondary" data-cs-toggle-surface title="تغییر رنگ پس‌زمینه">پس‌زمینه</button>
+                      <button type="button" class="ndt-blk-btn" data-cs-move="up" title="انتقال به بالا">↑</button>
+                      <button type="button" class="ndt-blk-btn" data-cs-move="down" title="انتقال به پایین">↓</button>
+                      <button type="button" class="btn btn--sm btn--danger" data-cs-remove title="حذف کامل سکشن">حذف سکشن</button>
+                    </div>
+                  </div>
+                  <input type="hidden" data-cs-heading-hidden value="">
+                  <h2 class="detail-heading ndt-inline-editable" contenteditable="true" data-ndt-em-only="1" data-placeholder="عنوان سکشن دلخواه..."></h2>
+                  <div class="ndt-band-tools">
+                    <button type="button" class="btn btn--sm btn--secondary" data-cs-add-item>+ افزودن ردیف مشخصه</button>
+                  </div>
+                </div>
+                <div>
+                  <dl class="specs-list ndt-specs-editable" data-cs-items-list>
+                    <div class="specs-row ndt-specs-edit-row" data-cs-item>
+                      <dt><input class="ndt-inline-plain-input" type="text" data-cs-item-field="label" placeholder="عنوان ویژگی یا پارامتر"></dt>
+                      <dd><input class="ndt-inline-plain-input" type="text" data-cs-item-field="value" placeholder="مقدار یا توضیح"></dd>
+                      <div class="ndt-row-mini-actions">
+                        <button type="button" class="ndt-blk-btn" data-cs-item-move="up" title="بالا">↑</button>
+                        <button type="button" class="ndt-blk-btn" data-cs-item-move="down" title="پایین">↓</button>
+                        <button type="button" class="ndt-blk-btn" data-cs-item-remove title="حذف">×</button>
+                      </div>
+                    </div>
+                  </dl>
+                  <template data-cs-item-tpl>
+                    <div class="specs-row ndt-specs-edit-row" data-cs-item>
+                      <dt><input class="ndt-inline-plain-input" type="text" data-cs-item-field="label" placeholder="عنوان ویژگی یا پارامتر"></dt>
+                      <dd><input class="ndt-inline-plain-input" type="text" data-cs-item-field="value" placeholder="مقدار یا توضیح"></dd>
+                      <div class="ndt-row-mini-actions">
+                        <button type="button" class="ndt-blk-btn" data-cs-item-move="up" title="بالا">↑</button>
+                        <button type="button" class="ndt-blk-btn" data-cs-item-move="down" title="پایین">↓</button>
+                        <button type="button" class="ndt-blk-btn" data-cs-item-remove title="حذف">×</button>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </section>
+          </template>
+
+          <template data-custom-section-template="cards">
+            <section class="detail-band detail-band--surface ndt-custom-sec-band" data-custom-section data-custom-kind="cards" aria-label="سکشن دلخواه">
+              <input type="hidden" data-cs-field="kind" value="cards">
+              <input type="hidden" data-cs-field="surface" value="1">
+              <div class="wrap detail-split">
+                <div class="detail-sticky">
+                  <div class="ndt-custom-sec-toolbar">
+                    <span class="badge badge--info">کارت‌های ویژگی / فضا</span>
+                    <div class="ndt-row-mini-actions">
+                      <button type="button" class="btn btn--sm btn--secondary" data-cs-toggle-surface title="تغییر رنگ پس‌زمینه">پس‌زمینه</button>
+                      <button type="button" class="ndt-blk-btn" data-cs-move="up" title="انتقال به بالا">↑</button>
+                      <button type="button" class="ndt-blk-btn" data-cs-move="down" title="انتقال به پایین">↓</button>
+                      <button type="button" class="btn btn--sm btn--danger" data-cs-remove title="حذف کامل سکشن">حذف سکشن</button>
+                    </div>
+                  </div>
+                  <input type="hidden" data-cs-heading-hidden value="">
+                  <h2 class="detail-heading ndt-inline-editable" contenteditable="true" data-ndt-em-only="1" data-placeholder="عنوان سکشن دلخواه..."></h2>
+                  <div class="ndt-band-tools">
+                    <button type="button" class="btn btn--sm btn--secondary" data-cs-add-item>+ افزودن کارت</button>
+                  </div>
+                </div>
+                <div>
+                  <div class="service-scope-grid" data-cs-items-list>
+                    <article class="scope-card ndt-canvas-card-item" data-cs-item>
+                      <div class="ndt-item-mini-bar">
+                        <button type="button" class="ndt-blk-btn" data-cs-item-move="up" title="جابه‌جایی">→</button>
+                        <button type="button" class="ndt-blk-btn" data-cs-item-move="down" title="جابه‌جایی">←</button>
+                        <button type="button" class="ndt-blk-btn" data-cs-item-remove title="حذف">×</button>
+                      </div>
+                      <input class="ndt-inline-card-h3" type="text" data-cs-item-field="title" placeholder="عنوان کارت جدید">
+                      <textarea class="ndt-inline-textarea ndt-autosize" data-cs-item-field="text" rows="3" placeholder="توضیح کارت..."></textarea>
+                    </article>
+                  </div>
+                  <template data-cs-item-tpl>
+                    <article class="scope-card ndt-canvas-card-item" data-cs-item>
+                      <div class="ndt-item-mini-bar">
+                        <button type="button" class="ndt-blk-btn" data-cs-item-move="up" title="جابه‌جایی">→</button>
+                        <button type="button" class="ndt-blk-btn" data-cs-item-move="down" title="جابه‌جایی">←</button>
+                        <button type="button" class="ndt-blk-btn" data-cs-item-remove title="حذف">×</button>
+                      </div>
+                      <input class="ndt-inline-card-h3" type="text" data-cs-item-field="title" placeholder="عنوان کارت جدید">
+                      <textarea class="ndt-inline-textarea ndt-autosize" data-cs-item-field="text" rows="3" placeholder="توضیح کارت..."></textarea>
+                    </article>
+                  </template>
+                </div>
+              </div>
+            </section>
+          </template>
+
+          <template data-custom-section-template="prose">
+            <section class="detail-band detail-band--surface ndt-custom-sec-band" data-custom-section data-custom-kind="prose" aria-label="سکشن دلخواه">
+              <input type="hidden" data-cs-field="kind" value="prose">
+              <input type="hidden" data-cs-field="surface" value="1">
+              <div class="wrap detail-split">
+                <div class="detail-sticky">
+                  <div class="ndt-custom-sec-toolbar">
+                    <span class="badge badge--info">باکس متن و توضیحات</span>
+                    <div class="ndt-row-mini-actions">
+                      <button type="button" class="btn btn--sm btn--secondary" data-cs-toggle-surface title="تغییر رنگ پس‌زمینه">پس‌زمینه</button>
+                      <button type="button" class="ndt-blk-btn" data-cs-move="up" title="انتقال به بالا">↑</button>
+                      <button type="button" class="ndt-blk-btn" data-cs-move="down" title="انتقال به پایین">↓</button>
+                      <button type="button" class="btn btn--sm btn--danger" data-cs-remove title="حذف کامل سکشن">حذف سکشن</button>
+                    </div>
+                  </div>
+                  <input type="hidden" data-cs-heading-hidden value="">
+                  <h2 class="detail-heading ndt-inline-editable" contenteditable="true" data-ndt-em-only="1" data-placeholder="عنوان سکشن دلخواه..."></h2>
+                  <div class="ndt-band-tools">
+                    <button type="button" class="btn btn--sm btn--secondary" data-cs-add-item>+ افزودن باکس متن</button>
+                  </div>
+                </div>
+                <div>
+                  <div class="prose-slot stack-sm" data-cs-items-list>
+                    <div class="open-slot ndt-canvas-card-item" data-cs-item>
+                      <div class="ndt-item-mini-bar">
+                        <button type="button" class="ndt-blk-btn" data-cs-item-move="up" title="بالا">↑</button>
+                        <button type="button" class="ndt-blk-btn" data-cs-item-move="down" title="پایین">↓</button>
+                        <button type="button" class="ndt-blk-btn" data-cs-item-remove title="حذف">×</button>
+                      </div>
+                      <input class="open-slot-title ndt-inline-plain-input" type="text" data-cs-item-field="title" placeholder="عنوان باکس جدید">
+                      <textarea class="ndt-inline-textarea ndt-autosize" data-cs-item-field="text" rows="3" placeholder="متن توضیح..."></textarea>
+                    </div>
+                  </div>
+                  <template data-cs-item-tpl>
+                    <div class="open-slot ndt-canvas-card-item" data-cs-item>
+                      <div class="ndt-item-mini-bar">
+                        <button type="button" class="ndt-blk-btn" data-cs-item-move="up" title="بالا">↑</button>
+                        <button type="button" class="ndt-blk-btn" data-cs-item-move="down" title="پایین">↓</button>
+                        <button type="button" class="ndt-blk-btn" data-cs-item-remove title="حذف">×</button>
+                      </div>
+                      <input class="open-slot-title ndt-inline-plain-input" type="text" data-cs-item-field="title" placeholder="عنوان باکس جدید">
+                      <textarea class="ndt-inline-textarea ndt-autosize" data-cs-item-field="text" rows="3" placeholder="متن توضیح..."></textarea>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </section>
+          </template>
+        </div>
+
         <!-- 7. Related Products Band -->
         <section class="related-band" aria-label="محصولات مرتبط">
           <div class="wrap">
@@ -771,29 +1054,12 @@ foreach ($allProducts as $other) {
       </div>
 
       <div class="ndt-drawer-body stack-sm">
-        <!-- Accordion 1: عمومی، وضعیت و چیدمان -->
+        <!-- Accordion 1: عمومی و وضعیت -->
         <details class="card accordion-card" open data-prod-sec="general">
           <summary class="card-head accordion-summary">
-            <h2 class="card-title">۱. عمومی، وضعیت و چیدمان</h2>
+            <h2 class="card-title">۱. عمومی و وضعیت</h2>
           </summary>
           <div class="card-body stack-sm">
-            <div class="field">
-              <label for="p-status">وضعیت نمایش در سایت</label>
-              <select class="select" id="p-status" name="status">
-                <option value="draft"<?= $status === ProductStore::STATUS_DRAFT ? ' selected' : '' ?>>پیش‌نویس (مخفی در سایت)</option>
-                <option value="published"<?= $status === ProductStore::STATUS_PUBLISHED ? ' selected' : '' ?>>آمادهٔ نمایش در سایت</option>
-                <option value="archived"<?= $status === ProductStore::STATUS_ARCHIVED ? ' selected' : '' ?>>آرشیو / زباله‌دان</option>
-              </select>
-            </div>
-
-            <div class="field">
-              <label for="p-layout-variant">قالب چیدمان صفحهٔ محصول</label>
-              <select class="select" id="p-layout-variant" name="data[layout_variant]">
-                <option value="specs"<?= $layoutVariant === 'specs' ? ' selected' : '' ?>>قالب فنی و مشخصات (معرفی کوتاه + شرح + جدول)</option>
-                <option value="showcase"<?= $layoutVariant === 'showcase' ? ' selected' : '' ?>>قالب ویترینی (مناسب چه فضایی + بنر پایانی)</option>
-              </select>
-            </div>
-
             <div class="field">
               <label>دسته‌بندی‌ها در صفحهٔ کاتالوگ</label>
               <div class="checkbox-group">
@@ -1066,7 +1332,7 @@ foreach ($allProducts as $other) {
           </summary>
           <div class="card-body stack-sm">
             <div class="field">
-              <label for="p-slug">نشانی انگلیسی صفحه (Slug) *</label>
+              <label for="p-slug">نشانی انگلیسی صفحه (Slug)</label>
               <div class="media-input-row">
                 <input
                   class="input mono"
@@ -1074,10 +1340,9 @@ foreach ($allProducts as $other) {
                   name="slug"
                   type="text"
                   dir="ltr"
-                  required
                   pattern="[a-z][a-z0-9-]{1,40}"
                   value="<?= View::e($slug) ?>"
-                  placeholder="revolving-door"
+                  placeholder="خالی = ساخت خودکار از نام محصول"
                   <?= $slugLocked ? 'readonly' : '' ?>
                 >
                 <?php if (!$slugLocked): ?>
@@ -1245,7 +1510,7 @@ foreach ($allProducts as $other) {
           <input class="input" id="quick-upload-file" type="file" accept="image/jpeg,image/png,image/webp">
         </div>
         <div class="field">
-          <label for="quick-upload-alt">متن Alt تصویر (الزامی)</label>
+          <label for="quick-upload-alt">متن Alt تصویر (اختیاری — از نام محصول پر می‌شود)</label>
           <div class="media-input-row">
             <input class="input" id="quick-upload-alt" type="text" placeholder="توضیح تصویر">
             <button type="button" class="btn btn--primary" id="quick-upload-btn" data-upload-url="<?= View::e($productsUrl) ?>" data-csrf="<?= View::e($csrfToken) ?>">آپلود</button>
@@ -1266,7 +1531,7 @@ foreach ($allProducts as $other) {
           data-pick-filename="<?= View::e($fn) ?>"
           data-pick-alt="<?= View::e($alt) ?>"
         >
-          <img src="../assets/projects-images/<?= View::e($fn) ?>" alt="<?= View::e($alt ?: $fn) ?>" loading="lazy">
+          <img src="<?= View::e($imgBase . rawurlencode($fn)) ?>" alt="<?= View::e($alt ?: $fn) ?>" loading="lazy">
           <span class="mono text-sm break-all"><?= View::e($fn) ?></span>
         </button>
       <?php endforeach; ?>

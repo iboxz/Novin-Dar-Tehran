@@ -1,0 +1,219 @@
+/* Interactive Visual Page Editor Overlays (Strict CSP External Stylesheet) */
+ndt-slot,
+ndt-locked,
+[data-ndt-attr-href],
+[data-ndt-attr-src],
+[data-ndt-attr-alt],
+[data-ndt-attr-placeholder] {
+  pointer-events: auto !important;
+}
+
+ndt-slot {
+  display: inline;
+  cursor: pointer;
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: outline-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+ndt-slot:hover {
+  outline: 1.5px dashed rgba(54, 92, 40, 0.72);
+  outline-offset: 2px;
+  background-color: rgba(154, 198, 83, 0.16);
+}
+
+ndt-slot[data-ndt-tag="em"]:hover,
+em > ndt-slot:hover {
+  outline: 1.5px dashed rgba(31, 81, 20, 0.85);
+  background-color: rgba(154, 198, 83, 0.28);
+}
+
+ndt-slot[data-ndt-edited="1"] {
+  background-color: rgba(154, 198, 83, 0.18);
+  text-decoration: underline rgba(54, 92, 40, 0.52) 2px;
+  text-underline-offset: 4px;
+}
+
+ndt-slot[data-ndt-active="1"],
+[data-ndt-active="1"] {
+  outline: 2px solid #365c28 !important;
+  outline-offset: 3px;
+  background-color: rgba(154, 198, 83, 0.3) !important;
+}
+
+/* Editable Links (text + href) */
+a[data-ndt-attr-href]:not([data-ndt-locked]) {
+  cursor: pointer;
+  transition: outline-color 0.12s ease, background-color 0.12s ease;
+}
+
+a[data-ndt-attr-href]:not([data-ndt-locked]):hover {
+  outline: 1.5px dashed rgba(13, 110, 140, 0.8);
+  outline-offset: 3px;
+}
+
+a[data-ndt-attr-href][data-ndt-attr-edited="1"]:not([data-ndt-locked]) {
+  outline: 1.5px dotted rgba(13, 110, 140, 0.65);
+  outline-offset: 2px;
+}
+
+a[data-ndt-attr-href][data-ndt-active="1"] {
+  outline: 2px solid #0d6e8c !important;
+  outline-offset: 3px;
+}
+
+/* Editable Images */
+img[data-ndt-attr-src]:not([data-ndt-locked]),
+img[data-ndt-attr-alt]:not([data-ndt-locked]) {
+  cursor: pointer;
+  transition: outline-color 0.12s ease, filter 0.12s ease;
+}
+
+img[data-ndt-attr-src]:not([data-ndt-locked]):hover,
+img[data-ndt-attr-alt]:not([data-ndt-locked]):hover {
+  outline: 2px dashed rgba(54, 92, 40, 0.85);
+  outline-offset: 3px;
+  filter: brightness(0.96);
+}
+
+img[data-ndt-active="1"] {
+  outline: 3px solid #365c28 !important;
+  outline-offset: 3px;
+}
+
+/* Editable Input/Textarea Placeholders */
+input[data-ndt-attr-placeholder]:not([data-ndt-locked]),
+textarea[data-ndt-attr-placeholder]:not([data-ndt-locked]) {
+  cursor: pointer;
+}
+
+input[data-ndt-attr-placeholder]:not([data-ndt-locked]):hover,
+textarea[data-ndt-attr-placeholder]:not([data-ndt-locked]):hover {
+  outline: 1.5px dashed rgba(54, 92, 40, 0.65);
+  outline-offset: 2px;
+}
+
+/* Repeatable Section Groups (FAQ, Process Steps, Stats, Hero Reel) */
+[data-ndt-struct-group]:hover {
+  outline: 1.5px dashed rgba(54, 92, 40, 0.28);
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+
+/* Locked & Shared Chrome Regions */
+ndt-locked {
+  display: inline;
+  cursor: help;
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: outline-color 0.12s ease, background-color 0.12s ease;
+}
+
+ndt-locked:hover,
+[data-ndt-locked]:hover {
+  outline: 1.5px dashed rgba(180, 110, 12, 0.72);
+  outline-offset: 2px;
+  background-color: rgba(245, 158, 11, 0.1);
+}
+
+.site-header:hover,
+.site-footer:hover,
+#door-menu:hover,
+.door-menu:hover,
+.mobile-dock:hover {
+  outline: 1.5px dashed rgba(180, 110, 12, 0.45);
+  outline-offset: -2px;
+}
+
+/* Prevent pinned/scroll-stacked Hero layers from overlapping inside Visual Editor Preview */
+.hero,
+.hero .hero-stage,
+.hero .hero-layer,
+.hero .hero-intro,
+.hero .hero-story,
+.hero .hero-statement,
+.hero .hero-reel {
+  position: relative !important;
+  inset: auto !important;
+  left: auto !important;
+  top: auto !important;
+  transform: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  filter: none !important;
+  height: auto !important;
+  block-size: auto !important;
+  pointer-events: auto !important;
+}
+
+.hero {
+  margin-block-start: 0 !important;
+  padding-block-end: 2.5rem !important;
+}
+
+.hero .hero-stage {
+  display: grid !important;
+  gap: 2.5rem !important;
+  padding-block: 2rem 1rem !important;
+  overflow: visible !important;
+}
+
+.hero .hero-layer {
+  display: grid !important;
+  gap: 2.25rem !important;
+}
+
+.hero .hero-intro {
+  justify-items: center !important;
+}
+
+.hero .hero-intro .hero-title {
+  padding-block: 2.5rem !important;
+  max-inline-size: 100% !important;
+  white-space: normal !important;
+}
+
+.hero .hero-story > * {
+  grid-area: auto !important;
+}
+
+.hero .hero-statement,
+.hero .hero-actions,
+.hero .w {
+  opacity: 1 !important;
+  visibility: visible !important;
+  filter: none !important;
+  transform: none !important;
+}
+
+.hero .hero-reel__list {
+  block-size: auto !important;
+  overflow: visible !important;
+  display: grid !important;
+  gap: 0.45rem !important;
+}
+
+.hero .hero-reel__list li {
+  position: static !important;
+  margin: 0 !important;
+  block-size: auto !important;
+  opacity: 1 !important;
+  filter: none !important;
+  transform: none !important;
+  white-space: normal !important;
+}
+
+.hero .hero-arc {
+  pointer-events: none !important;
+}
+
+.hero .hero-arc--reel {
+  display: none !important;
+}
+
+.services.is-under-hero {
+  margin-block-start: 0 !important;
+}
+

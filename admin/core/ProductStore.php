@@ -187,11 +187,49 @@ final class ProductStore implements ContentStoreInterface
             return ['ok' => false, 'errors' => ['این محصول هم‌زمان در پنجره یا نشست دیگری تغییر کرده است. لطفاً صفحه را تازه کرده و دوباره ذخیره کنید.']];
         }
 
-        // Slug handling: immutable once ever published
+        // Derive title_fa from hero_title_fa if omitted
+        $dIn = is_array($input['data'] ?? null) ? $input['data'] : $input;
+        if (trim((string) ($dIn['title_fa'] ?? '')) === '' && trim((string) ($dIn['hero_title_fa'] ?? '')) !== '') {
+            $derived = trim(strip_tags(self::stripEmMarkers((string) $dIn['hero_title_fa'])));
+            if ($derived !== '') {
+                if (is_array($input['data'] ?? null)) {
+                    $input['data']['title_fa'] = $derived;
+                } else {
+                    $input['title_fa'] = $derived;
+                }
+                $dIn['title_fa'] = $derived;
+            }
+        }
+
+        // Slug handling: immutable once ever published; auto-generate for new products if empty
         $rawSlug = trim((string) ($input['slug'] ?? ($existing['slug'] ?? '')));
-        $slug = $existing !== null && !empty($existing['published_at'])
-            ? (string) $existing['slug']
-            : $this->normalizeSlug($rawSlug);
+        if ($existing !== null && !empty($existing['published_at'])) {
+            $slug = (string) $existing['slug'];
+        } else {
+            $slug = $this->normalizeSlug($rawSlug);
+            if ($existing === null && ($slug === '' || !preg_match('/^[a-z][a-z0-9-]{1,40}$/', $slug))) {
+                $baseSlug = $this->normalizeSlug(ArticleStore::transliterateSlug((string) ($dIn['title_fa'] ?? '')));
+                if (!preg_match('/^[a-z]/', $baseSlug)) {
+                    $baseSlug = 'product-' . $baseSlug;
+                }
+                $baseSlug = trim(substr($baseSlug, 0, 34), '-');
+                if (strlen($baseSlug) < 2) {
+                    $baseSlug = 'product-' . substr(bin2hex(random_bytes(3)), 0, 6);
+                }
+                $reserved = ['all', 'new', 'edit', 'delete', 'admin', 'index', 'general'];
+                $cand = in_array($baseSlug, $reserved, true) ? ('item-' . $baseSlug) : $baseSlug;
+                $checkStmt = $pdo->prepare('SELECT 1 FROM products WHERE slug = :s LIMIT 1');
+                $suffix = 2;
+                while (true) {
+                    $checkStmt->execute([':s' => $cand]);
+                    if ($checkStmt->fetchColumn() === false && !in_array($cand, $reserved, true)) {
+                        break;
+                    }
+                    $cand = substr($baseSlug, 0, 34) . '-' . $suffix++;
+                }
+                $slug = $cand;
+            }
+        }
 
         $errors = $this->validateProductInput($slug, $input, $existing);
         if ($errors !== []) {
@@ -221,9 +259,9 @@ final class ProductStore implements ContentStoreInterface
         if ($existing === null) {
             $maxOrder = (int) $pdo->query('SELECT COALESCE(MAX(sort_order), 0) FROM products')->fetchColumn();
             $sortOrder = isset($input['sort_order']) ? (int) $input['sort_order'] : ($maxOrder + 1);
-            $pubJson = $status === self::STATUS_PUBLISHED ? $dataJson : null;
-            $pubAt = $status === self::STATUS_PUBLISHED ? $now : null;
-            $pubHash = $status === self::STATUS_PUBLISHED ? hash('sha256', $dataJson) : '';
+            $pubJson = $markPublishedImmediately ? $dataJson : null;
+            $pubAt = $markPublishedImmediately ? $now : null;
+            $pubHash = $markPublishedImmediately ? hash('sha256', $dataJson) : '';
 
             $stmt = $pdo->prepare(
                 'INSERT INTO products (slug, status, title, category_key, sort_order, version, has_3d, data_json, published_data_json, published_hash, created_at, updated_at, published_at)
@@ -880,14 +918,14 @@ final class ProductStore implements ContentStoreInterface
 
         $d = is_array($input['data'] ?? null) ? $input['data'] : $input;
         $title = trim((string) ($d['title_fa'] ?? ''));
+        if ($title === '' && trim((string) ($d['hero_title_fa'] ?? '')) !== '') {
+            $title = trim(strip_tags(self::stripEmMarkers((string) $d['hero_title_fa'])));
+        }
         if ($title === '' || mb_strlen($title, 'UTF-8') < 2) {
             $errors[] = 'عنوان فارسی محصول الزامی است.';
         }
 
         $lead = trim((string) ($d['lead_fa'] ?? ''));
-        if ($lead === '') {
-            $errors[] = 'توضیح کوتاه بالای صفحه (Lead) الزامی است.';
-        }
 
         // Reject raw HTML tags in plain-text fields
         $checkFields = [
@@ -956,7 +994,7 @@ final class ProductStore implements ContentStoreInterface
                 if (!is_array($row)) {
                     continue;
                 }
-                $src = basename($cleanText($row['src'] ?? ''));
+                $src = basename((string) preg_replace('/[?#].*$/', '', $cleanText($row['src'] ?? '')));
                 if ($src === '') {
                     continue;
                 }
@@ -974,27 +1012,43 @@ final class ProductStore implements ContentStoreInterface
             (array) ($d['catalog_features'] ?? ($prev['catalog_features'] ?? []))
         ), static fn ($v) => $v !== ''));
 
+        $renderPrev = is_array($prev['rendering'] ?? null) ? $prev['rendering'] : [];
+        $has3d = !empty($renderPrev['has_3d']);
+
         $imagesFa = isset($d['images_fa']) && is_array($d['images_fa'])
             ? $cleanImages($d['images_fa'])
             : ($prev['images_fa'] ?? []);
 
-        $coverImg = basename($cleanText($d['cover_image'] ?? '', (string) ($prev['cover_image'] ?? '')));
+        $seoIn = is_array($d['seo'] ?? null) ? $d['seo'] : [];
+        $seoPrev = is_array($prev['seo'] ?? null) ? $prev['seo'] : [];
+
+        $coverImg = basename((string) preg_replace('/[?#].*$/', '', $cleanText($d['cover_image'] ?? '', (string) ($prev['cover_image'] ?? ''))));
         if ($coverImg === '' && !empty($imagesFa[0]['src'])) {
             $coverImg = (string) $imagesFa[0]['src'];
         }
+        if ($coverImg === '') {
+            $navFallback = basename((string) preg_replace('/[?#].*$/', '', $cleanText($d['chrome_nav_img'] ?? '')));
+            $ogFallback = basename((string) preg_replace('/[?#].*$/', '', $cleanText($seoIn['og_image'] ?? '')));
+            $coverImg = $navFallback !== '' ? $navFallback : $ogFallback;
+        }
         $coverAlt = $cleanNonEmpty($d['cover_alt'] ?? null, (string) ($imagesFa[0]['alt'] ?? ($prev['cover_alt'] ?? $title)));
+        if (!$has3d && $imagesFa === [] && $coverImg !== '') {
+            $imagesFa = [[
+                'src' => $coverImg,
+                'title' => $title,
+                'alt' => $coverAlt,
+            ]];
+        }
         [$cw, $ch] = $this->resolveImageDimensions($coverImg, (int) ($d['cover_width'] ?? ($prev['cover_width'] ?? 1200)), (int) ($d['cover_height'] ?? ($prev['cover_height'] ?? 896)));
 
-        $seoIn = is_array($d['seo'] ?? null) ? $d['seo'] : [];
-        $seoPrev = is_array($prev['seo'] ?? null) ? $prev['seo'] : [];
-        $ogImg = basename($cleanNonEmpty($seoIn['og_image'] ?? null, $coverImg));
+        $ogImg = basename((string) preg_replace('/[?#].*$/', '', $cleanNonEmpty($seoIn['og_image'] ?? null, $coverImg)));
         if ($ogImg === '') {
             $ogImg = $coverImg;
         }
         [$ogW, $ogH] = $this->resolveImageDimensions($ogImg, (int) ($seoIn['og_image_width'] ?? ($seoPrev['og_image_width'] ?? $cw)), (int) ($seoIn['og_image_height'] ?? ($seoPrev['og_image_height'] ?? $ch)));
 
         $metaTitle = $cleanNonEmpty($seoIn['meta_title'] ?? null, $title . ' | نوین درب تهران');
-        $metaDesc = $cleanNonEmpty($seoIn['meta_description'] ?? null, $lead);
+        $metaDesc = $cleanNonEmpty($seoIn['meta_description'] ?? null, $lead !== '' ? $lead : $title);
 
         $enIn = is_array($d['en'] ?? null) ? $d['en'] : [];
         $enPrev = is_array($prev['en'] ?? null) ? $prev['en'] : [];
@@ -1022,8 +1076,6 @@ final class ProductStore implements ContentStoreInterface
             }
         }
 
-        $renderPrev = is_array($prev['rendering'] ?? null) ? $prev['rendering'] : [];
-        $has3d = !empty($renderPrev['has_3d']);
         $layoutVariant = $cleanNonEmpty($d['layout_variant'] ?? null, (string) ($prev['layout_variant'] ?? 'specs'));
         if (!in_array($layoutVariant, ['showcase', 'specs'], true)) {
             $layoutVariant = 'specs';
@@ -1061,11 +1113,39 @@ final class ProductStore implements ContentStoreInterface
             $productsJsSum = $cleanNonEmpty($d['products_js_summary'] ?? null, $homeSum);
         }
 
+        $cleanCustomSections = [];
+        $hasCustomKey = !empty($d['_has_custom_sections']) || array_key_exists('custom_sections', $d);
+        $rawCustomSections = $hasCustomKey
+            ? (array) ($d['custom_sections'] ?? [])
+            : (array) ($prev['custom_sections'] ?? []);
+        foreach ($rawCustomSections as $cSec) {
+            if (!is_array($cSec)) {
+                continue;
+            }
+            $cKind = trim((string) ($cSec['kind'] ?? 'specs'));
+            if (!in_array($cKind, ['specs', 'cards', 'prose'], true)) {
+                $cKind = 'specs';
+            }
+            $cHeading = $cleanText($cSec['heading'] ?? '');
+            $cSurface = !empty($cSec['surface']);
+            $cItems = $cKind === 'specs'
+                ? $cleanPairs((array) ($cSec['items'] ?? []), 'label', 'value')
+                : $cleanPairs((array) ($cSec['items'] ?? []), 'title', 'text');
+            if ($cHeading !== '' || $cItems !== []) {
+                $cleanCustomSections[] = [
+                    'kind' => $cKind,
+                    'surface' => $cSurface,
+                    'heading' => $cHeading,
+                    'items' => $cItems,
+                ];
+            }
+        }
+
         return [
             'slug' => $slug,
             'title_fa' => $title,
             'hero_title_fa' => $heroTitle,
-            'kicker_fa' => $cleanText($d['kicker_fa'] ?? '', (string) ($prev['kicker_fa'] ?? 'محصولات و راهکارهای تخصصی')),
+            'kicker_fa' => $cleanText($d['kicker_fa'] ?? '', (string) ($prev['kicker_fa'] ?? '')),
             'lead_fa' => $lead,
             'short_intro_title_fa' => $cleanText($d['short_intro_title_fa'] ?? '', (string) ($prev['short_intro_title_fa'] ?? '')),
             'short_intro_fa' => $cleanText($d['short_intro_fa'] ?? '', (string) ($prev['short_intro_fa'] ?? '')),
@@ -1080,21 +1160,22 @@ final class ProductStore implements ContentStoreInterface
             'catalog_categories' => $cats,
             'catalog_features' => $features,
             'products_js_summary' => $productsJsSum,
-            'audience_kicker_fa' => $cleanText($d['audience_kicker_fa'] ?? '', (string) ($prev['audience_kicker_fa'] ?? 'کاربری و فضا')),
+            'audience_kicker_fa' => $cleanText($d['audience_kicker_fa'] ?? '', (string) ($prev['audience_kicker_fa'] ?? '')),
             'audience_heading_fa' => $cleanText($d['audience_heading_fa'] ?? '', (string) ($prev['audience_heading_fa'] ?? 'مناسب چه *فضایی* است؟')),
             'suitable_spaces' => isset($d['suitable_spaces']) ? $cleanPairs((array) $d['suitable_spaces'], 'title', 'text') : ($prev['suitable_spaces'] ?? []),
-            'prose_kicker_fa' => $cleanText($d['prose_kicker_fa'] ?? '', (string) ($prev['prose_kicker_fa'] ?? 'معرفی و کاربردها')),
+            'prose_kicker_fa' => $cleanText($d['prose_kicker_fa'] ?? '', (string) ($prev['prose_kicker_fa'] ?? '')),
             'prose_heading_fa' => $cleanText($d['prose_heading_fa'] ?? '', (string) ($prev['prose_heading_fa'] ?? 'شرح کامل *' . $title . '*')),
             'prose_blocks' => isset($d['prose_blocks']) ? $cleanPairs((array) $d['prose_blocks'], 'title', 'text') : ($prev['prose_blocks'] ?? []),
-            'specs_kicker_fa' => $cleanText($d['specs_kicker_fa'] ?? '', (string) ($prev['specs_kicker_fa'] ?? 'مشخصات فنی')),
+            'specs_kicker_fa' => $cleanText($d['specs_kicker_fa'] ?? '', (string) ($prev['specs_kicker_fa'] ?? '')),
             'specs_heading_fa' => $cleanText($d['specs_heading_fa'] ?? '', (string) ($prev['specs_heading_fa'] ?? 'پارامترها و *مشخصات پایه*')),
             'specs' => isset($d['specs']) ? $cleanPairs((array) $d['specs'], 'label', 'value') : ($prev['specs'] ?? []),
-            'scope_kicker_fa' => $cleanText($d['scope_kicker_fa'] ?? '', (string) ($prev['scope_kicker_fa'] ?? 'دامنهٔ خدمات')),
+            'scope_kicker_fa' => $cleanText($d['scope_kicker_fa'] ?? '', (string) ($prev['scope_kicker_fa'] ?? '')),
             'scope_heading_fa' => $cleanText($d['scope_heading_fa'] ?? '', (string) ($prev['scope_heading_fa'] ?? 'خدمات ما برای *این محصول*')),
             'scope_items' => isset($d['scope_items']) ? $cleanPairs((array) $d['scope_items'], 'title', 'text') : ($prev['scope_items'] ?? []),
-            'faq_kicker_fa' => $cleanText($d['faq_kicker_fa'] ?? '', (string) ($prev['faq_kicker_fa'] ?? 'پرسش‌های پرتکرار')),
+            'faq_kicker_fa' => $cleanText($d['faq_kicker_fa'] ?? '', (string) ($prev['faq_kicker_fa'] ?? '')),
             'faq_heading_fa' => $cleanText($d['faq_heading_fa'] ?? '', (string) ($prev['faq_heading_fa'] ?? 'سوالات متداول *خریداران*')),
             'faqs' => isset($d['faqs']) ? $cleanPairs((array) $d['faqs'], 'question', 'answer') : ($prev['faqs'] ?? []),
+            'custom_sections' => $cleanCustomSections,
             'final_cta_title' => $cleanText($d['final_cta_title'] ?? '', (string) ($prev['final_cta_title'] ?? '')),
             'final_cta_text' => $cleanText($d['final_cta_text'] ?? '', (string) ($prev['final_cta_text'] ?? '')),
             'final_cta_button' => $cleanNonEmpty($d['final_cta_button'] ?? null, (string) ($prev['final_cta_button'] ?? 'درخواست مشاوره')),
@@ -1135,7 +1216,15 @@ final class ProductStore implements ContentStoreInterface
                 'applications' => array_values(array_filter(array_map(static fn ($x) => $cleanText($x), (array) ($enIn['applications'] ?? ($enPrev['applications'] ?? []))))),
                 'scope' => array_values(array_filter(array_map(static fn ($x) => $cleanText($x), (array) ($enIn['scope'] ?? ($enPrev['scope'] ?? []))))),
                 'jsonld_description' => $cleanText($enIn['jsonld_description'] ?? '', $enSummary),
-                'images' => isset($enIn['images']) && is_array($enIn['images']) ? $cleanImages($enIn['images']) : ($enPrev['images'] ?? $imagesFa),
+                'images' => (static function () use ($enIn, $enPrev, $imagesFa, $has3d, $cleanImages): array {
+                    $imgs = isset($enIn['images']) && is_array($enIn['images'])
+                        ? $cleanImages($enIn['images'])
+                        : (array) ($enPrev['images'] ?? $imagesFa);
+                    if (!$has3d && $imgs === [] && $imagesFa !== []) {
+                        $imgs = $imagesFa;
+                    }
+                    return $imgs;
+                })(),
                 'model_aria_label' => (string) ($enPrev['model_aria_label'] ?? ''),
                 'toggle_aria_label' => (string) ($enPrev['toggle_aria_label'] ?? ''),
             ],

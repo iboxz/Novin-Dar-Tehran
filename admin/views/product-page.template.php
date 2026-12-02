@@ -172,11 +172,20 @@ $heroViewportLabel = trim((string) ($render['gallery_viewport_label_fa'] ?? ''))
 $svgViewbox = (string) ($render['svg_fallback_viewbox'] ?? '0 0 400 260');
 $svgInner = (string) ($render['svg_fallback_inner'] ?? '');
 
-$coverSrc = trim((string) ($data['cover_image'] ?? ''));
-if ($coverSrc === '' && is_array($imagesFa[0] ?? null)) {
-    $coverSrc = trim((string) ($imagesFa[0]['src'] ?? ''));
+$coverCandidates = [
+    (string) ($data['cover_image'] ?? ''),
+    is_array($imagesFa[0] ?? null) ? (string) ($imagesFa[0]['src'] ?? '') : '',
+    (string) ($data['chrome_nav_img'] ?? ''),
+    is_array($data['seo'] ?? null) ? (string) ($data['seo']['og_image'] ?? '') : '',
+];
+$coverSrc = '';
+foreach ($coverCandidates as $cand) {
+    $clean = basename((string) preg_replace('/[?#].*$/', '', trim($cand)));
+    if ($clean !== '') {
+        $coverSrc = $clean;
+        break;
+    }
 }
-$coverSrc = $coverSrc !== '' ? basename((string) preg_replace('/[?#].*$/', '', $coverSrc)) : '';
 $coverAlt = trim((string) ($data['cover_alt'] ?? '')) !== ''
     ? (string) $data['cover_alt']
     : (is_array($imagesFa[0] ?? null) && trim((string) ($imagesFa[0]['alt'] ?? '')) !== '' ? (string) $imagesFa[0]['alt'] : $titleFa);
@@ -285,7 +294,6 @@ $assetPrefix = $isPreview ? '../' : '../';
 
       <div class="product-hero-grid">
         <div class="product-hero-copy">
-          <span class="page-kicker"><?= View::e((string) ($data['kicker_fa'] ?? 'محصول تخصصی')) ?></span>
           <h1 id="product-title" class="page-title"><?= ProductStore::formatTitleEm($heroTitleMarked) ?></h1>
           <p class="page-lead"><?= View::e((string) ($data['lead_fa'] ?? '')) ?></p>
 <?php if ($layoutVariant !== 'showcase' && !empty($data['short_intro_fa'])): ?>
@@ -343,10 +351,10 @@ if ($photoSlides === [] && $coverSrc !== '') {
 }
 $slideCount = count($photoSlides);
 ?>
-<?php if ($slideCount > 0): ?>
         <div class="product-stage" data-gallery data-slide-kind="photo" aria-roledescription="گالری" aria-label="<?= View::e($heroStageLabel) ?>">
           <div class="gallery-viewport" id="gallery-<?= View::e($slug) ?>" data-gallery-viewport role="group" aria-roledescription="اسلایدر" tabindex="0" aria-label="<?= View::e($heroViewportLabel) ?>">
             <div class="gallery-track" data-gallery-track>
+<?php if ($slideCount > 0): ?>
 <?php foreach ($photoSlides as $idx => $img): ?>
 <?php
     $slideSrc = basename((string) preg_replace('/[?#].*$/', '', trim((string) ($img['src'] ?? ''))));
@@ -357,6 +365,11 @@ $slideCount = count($photoSlides);
                 <img src="../assets/projects-images/<?= View::e(rawurlencode($slideSrc)) ?>" alt="<?= View::e($slideAlt) ?>" loading="<?= $idx === 0 ? 'eager' : 'lazy' ?>"<?= $idx === 0 ? ' fetchpriority="high"' : '' ?> decoding="async">
               </figure>
 <?php endforeach; ?>
+<?php else: ?>
+              <figure class="gallery-slide gallery-slide--photo is-active" role="group" aria-roledescription="اسلاید" aria-label="1 از 1: <?= View::e($titleFa) ?>">
+                <img src="../assets/logo/NDT-logo-white-bg.png" alt="<?= View::e($titleFa) ?>" loading="eager" fetchpriority="high" decoding="async">
+              </figure>
+<?php endif; ?>
             </div>
           </div>
 <?php if ($slideCount > 1): ?>
@@ -377,7 +390,6 @@ $slideCount = count($photoSlides);
 <?php endif; ?>
         </div>
 <?php endif; ?>
-<?php endif; ?>
       </div>
     </div>
   </section>
@@ -388,7 +400,6 @@ $slideCount = count($photoSlides);
   <section class="detail-band detail-band--surface" aria-labelledby="audience-title">
     <div class="wrap detail-split">
       <div class="detail-sticky">
-        <span class="page-kicker"><?= View::e((string) ($data['audience_kicker_fa'] ?? 'کاربری و فضا')) ?></span>
         <h2 id="audience-title" class="detail-heading"><?= ProductStore::formatTitleEm((string) ($data['audience_heading_fa'] ?? 'مناسب چه *فضایی* است؟')) ?></h2>
       </div>
       <div class="audience-grid">
@@ -409,7 +420,6 @@ $slideCount = count($photoSlides);
   <section class="detail-band" aria-labelledby="scope-title">
     <div class="wrap detail-split">
       <div class="detail-sticky">
-        <span class="page-kicker"><?= View::e((string) ($data['scope_kicker_fa'] ?? 'دامنهٔ خدمات')) ?></span>
         <h2 id="scope-title" class="detail-heading"><?= ProductStore::formatTitleEm((string) ($data['scope_heading_fa'] ?? ('خدمات ما برای *' . $titleFa . '*'))) ?></h2>
       </div>
       <div class="service-scope-grid">
@@ -430,7 +440,6 @@ $slideCount = count($photoSlides);
   <section class="detail-band detail-band--surface" aria-labelledby="faq-title">
     <div class="wrap detail-split">
       <div class="detail-sticky">
-        <span class="page-kicker"><?= View::e((string) ($data['faq_kicker_fa'] ?? 'پرسش‌های پرتکرار')) ?></span>
         <h2 id="faq-title" class="detail-heading"><?= ProductStore::formatTitleEm((string) ($data['faq_heading_fa'] ?? ('سوالات متداول *' . $titleFa . '*'))) ?></h2>
       </div>
       <div class="faq-list">
@@ -463,7 +472,6 @@ $slideCount = count($photoSlides);
   <section class="detail-band detail-band--surface" aria-labelledby="desc-title">
     <div class="wrap detail-split">
       <div class="detail-sticky">
-        <span class="page-kicker"><?= View::e((string) ($data['prose_kicker_fa'] ?? 'معرفی و کاربردها')) ?></span>
         <h2 id="desc-title" class="detail-heading"><?= ProductStore::formatTitleEm((string) ($data['prose_heading_fa'] ?? ('شرح کامل *' . $titleFa . '*'))) ?></h2>
       </div>
       <div class="prose-slot">
@@ -483,7 +491,6 @@ $slideCount = count($photoSlides);
   <section class="detail-band" aria-labelledby="specs-title">
     <div class="wrap detail-split">
       <div class="detail-sticky">
-        <span class="page-kicker"><?= View::e((string) ($data['specs_kicker_fa'] ?? 'مشخصات فنی')) ?></span>
         <h2 id="specs-title" class="detail-heading"><?= ProductStore::formatTitleEm((string) ($data['specs_heading_fa'] ?? 'پارامترها و *مشخصات پایه*')) ?></h2>
       </div>
       <dl class="specs-list">
@@ -500,7 +507,6 @@ $slideCount = count($photoSlides);
   <section class="detail-band detail-band--surface" aria-labelledby="scope-title">
     <div class="wrap">
       <div class="detail-band-head">
-        <span class="page-kicker"><?= View::e((string) ($data['scope_kicker_fa'] ?? 'دامنهٔ خدمات')) ?></span>
         <h2 id="scope-title" class="detail-heading"><?= ProductStore::formatTitleEm((string) ($data['scope_heading_fa'] ?? 'خدمات ما برای *این محصول*')) ?></h2>
       </div>
       <div class="service-scope-grid">
@@ -520,7 +526,6 @@ $slideCount = count($photoSlides);
   <section class="detail-band" aria-labelledby="faq-title">
     <div class="wrap detail-split">
       <div class="detail-sticky">
-        <span class="page-kicker"><?= View::e((string) ($data['faq_kicker_fa'] ?? 'پرسش‌های پرتکرار')) ?></span>
         <h2 id="faq-title" class="detail-heading"><?= ProductStore::formatTitleEm((string) ($data['faq_heading_fa'] ?? 'سوالات متداول *خریداران*')) ?></h2>
       </div>
       <div class="faq-list">
@@ -536,6 +541,51 @@ $slideCount = count($photoSlides);
   </section>
 <?php endif; ?>
 <?php endif; ?>
+
+<?php foreach ((array) ($data['custom_sections'] ?? []) as $csIdx => $cSec): ?>
+<?php
+    if (!is_array($cSec)) { continue; }
+    $cHeading = trim((string) ($cSec['heading'] ?? ''));
+    $cKind = (string) ($cSec['kind'] ?? 'specs');
+    if (!in_array($cKind, ['specs', 'cards', 'prose'], true)) { $cKind = 'specs'; }
+    $cSurface = !empty($cSec['surface']);
+    $cItems = array_values(array_filter((array) ($cSec['items'] ?? []), static fn ($it): bool => is_array($it)));
+    if ($cHeading === '' && $cItems === []) { continue; }
+    $cSectionId = 'custom-sec-' . ($csIdx + 1);
+?>
+  <section class="detail-band<?= $cSurface ? ' detail-band--surface' : '' ?>" aria-labelledby="<?= View::e($cSectionId) ?>">
+    <div class="wrap detail-split">
+      <div class="detail-sticky">
+        <h2 id="<?= View::e($cSectionId) ?>" class="detail-heading"><?= ProductStore::formatTitleEm($cHeading !== '' ? $cHeading : 'بخش تکمیلی') ?></h2>
+      </div>
+<?php if ($cKind === 'specs'): ?>
+      <dl class="specs-list">
+<?php foreach ($cItems as $it): ?>
+        <div class="specs-row"><dt><?= View::e((string) ($it['label'] ?? '')) ?></dt><dd><?= View::e((string) ($it['value'] ?? '')) ?></dd></div>
+<?php endforeach; ?>
+      </dl>
+<?php elseif ($cKind === 'cards'): ?>
+      <div class="service-scope-grid">
+<?php foreach ($cItems as $it): ?>
+        <article class="scope-card">
+          <h3><?= View::e((string) ($it['title'] ?? '')) ?></h3>
+          <div class="open-slot open-slot--subtle"><p><?= View::e((string) ($it['text'] ?? '')) ?></p></div>
+        </article>
+<?php endforeach; ?>
+      </div>
+<?php else: ?>
+      <div class="prose-slot">
+<?php foreach ($cItems as $it): ?>
+        <div class="open-slot">
+          <span class="open-slot-title"><?= View::e((string) ($it['title'] ?? '')) ?></span>
+          <p><?= View::e((string) ($it['text'] ?? '')) ?></p>
+        </div>
+<?php endforeach; ?>
+      </div>
+<?php endif; ?>
+    </div>
+  </section>
+<?php endforeach; ?>
 
 <?php if ($resolvedRelated !== []): ?>
   <section class="related-band" aria-labelledby="related-title">

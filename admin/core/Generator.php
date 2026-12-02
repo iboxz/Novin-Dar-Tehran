@@ -788,7 +788,7 @@ final class Generator implements GeneratorInterface
         }
 
         $applyRegions = function (string $relFile, array $regions, string $syntax, bool $optional = false) use (&$writes, &$errors, &$warnings, &$regionHashes, $skipRegions): void {
-            $orig = $this->writer->readSiteFile($relFile);
+            $orig = $writes[$relFile] ?? $this->writer->readSiteFile($relFile);
             if ($orig === null) {
                 if ($optional) {
                     $warnings[] = "فایل اختیاری {$relFile} یافت نشد و به‌روزرسانی نشد.";
@@ -951,7 +951,7 @@ final class Generator implements GeneratorInterface
             ], 'html');
 
             // Optional index.html:home_articles
-            $indexRaw = $this->writer->readSiteFile('index.html') ?? '';
+            $indexRaw = $writes['index.html'] ?? $this->writer->readSiteFile('index.html') ?? '';
             if (str_contains($indexRaw, 'NDT:region:home_articles:start')) {
                 $applyRegions('index.html', [
                     'home_articles' => $this->renderHomeArticlesHtml($catalogArticles, $articleCatTitles),
@@ -1023,9 +1023,9 @@ final class Generator implements GeneratorInterface
             $slug = (string) $p['slug'];
             $d = is_array($p['data'] ?? null) ? $p['data'] : [];
             $seo = is_array($d['seo'] ?? null) ? $d['seo'] : [];
-            $cover = basename(trim((string) ($d['cover_image'] ?? '')));
+            $cover = $this->resolveProductCoverImage($d);
             $imgUrl = $cover !== ''
-                ? ($baseUrl . '/assets/projects-images/' . $cover)
+                ? ($baseUrl . '/assets/projects-images/' . rawurlencode($cover))
                 : ($baseUrl . '/assets/logo/NDT-logo-white-bg.png');
             $items[] = [
                 '@type' => 'ListItem',
@@ -1131,7 +1131,8 @@ final class Generator implements GeneratorInterface
             $d = $p['data'];
             $cats = (array) ($d['catalog_categories'] ?? ['vehicle']);
             $catAttr = View::e(implode(' ', $cats));
-            $coverImg = View::e((string) ($d['cover_image'] ?? ''));
+            $cover = $this->resolveProductCoverImage($d);
+            $cardImgSrc = View::e($cover !== '' ? ('./assets/projects-images/' . rawurlencode($cover)) : './assets/logo/NDT-logo-white-bg.png');
             $coverAlt = View::e((string) ($d['cover_alt'] ?? ($d['title_fa'] ?? '')));
             $w = (int) ($d['cover_width'] ?? 1200);
             $h = (int) ($d['cover_height'] ?? 896);
@@ -1152,7 +1153,7 @@ final class Generator implements GeneratorInterface
 
             $cards[] = "      <article id=\"product-{$num}\" class=\"product-card\" data-category=\"{$catAttr}\">\n"
                 . "        <a class=\"product-card-media\" href=\"./products/{$slug}\">\n"
-                . "          <img src=\"./assets/projects-images/{$coverImg}\" alt=\"{$coverAlt}\" width=\"{$w}\" height=\"{$h}\" sizes=\"(max-width: 63.99em) 100vw, 33vw\" loading=\"{$loading}\"{$fetchPrio} decoding=\"async\">\n"
+                . "          <img src=\"{$cardImgSrc}\" alt=\"{$coverAlt}\" width=\"{$w}\" height=\"{$h}\" sizes=\"(max-width: 63.99em) 100vw, 33vw\" loading=\"{$loading}\"{$fetchPrio} decoding=\"async\">\n"
                 . "        </a>\n"
                 . "        <div class=\"product-card-body\">\n"
                 . "          <div class=\"product-card-meta\">\n"
@@ -1419,29 +1420,42 @@ final class Generator implements GeneratorInterface
                     . "          </div>";
             } else {
                 // Image-only photo gallery for newly created products
-                $photos = $isEn ? ($en['images'] ?? $d['images_fa'] ?? []) : ($d['images_fa'] ?? []);
-                if ($photos === [] && !empty($d['cover_image'])) {
-                    $photos = [['src' => $d['cover_image'], 'title' => $title, 'alt' => $d['cover_alt'] ?? $title]];
-                }
-                $slideFigs = [];
-                $totalPhotos = count($photos);
-                foreach ($photos as $pIdx => $img) {
+                $rawPhotos = $isEn ? ($en['images'] ?? $d['images_fa'] ?? []) : ($d['images_fa'] ?? []);
+                $photos = [];
+                foreach ((array) $rawPhotos as $img) {
                     if (!is_array($img)) {
                         continue;
                     }
-                    $imgSrc = View::e(basename((string) ($img['src'] ?? '')));
-                    if ($imgSrc === '') {
+                    $fn = basename((string) preg_replace('/[?#].*$/', '', trim((string) ($img['src'] ?? ''))));
+                    if ($fn === '') {
                         continue;
                     }
-                    $imgAlt = View::e((string) ($img['alt'] ?? $title));
-                    $imgTitle = View::e((string) ($img['title'] ?? $title));
+                    $photos[] = [
+                        'src' => $fn,
+                        'title' => (string) ($img['title'] ?? ''),
+                        'alt' => (string) ($img['alt'] ?? ''),
+                    ];
+                }
+                if ($photos === []) {
+                    $fallbackCover = $this->resolveProductCoverImage($d);
+                    if ($fallbackCover !== '') {
+                        $photos[] = ['src' => $fallbackCover, 'title' => $title, 'alt' => (string) ($d['cover_alt'] ?? $title)];
+                    }
+                }
+                $slideFigs = [];
+                $totalPhotos = count($photos);
+                $prefix = $isEn ? '../' : './';
+                foreach ($photos as $pIdx => $img) {
+                    $imgSrc = View::e(rawurlencode($img['src']));
+                    $imgAlt = View::e($img['alt'] !== '' ? $img['alt'] : $title);
+                    $imgTitle = View::e($img['title'] !== '' ? $img['title'] : $title);
                     $actCls = $pIdx === 0 ? ' is-active' : '';
                     $sLabel = $isEn ? (($pIdx + 1) . ' of ' . $totalPhotos . ': ' . $imgTitle) : (($pIdx + 1) . ' از ' . $totalPhotos . ': ' . $imgTitle);
-                    $slideFigs[] = "                <figure class=\"gallery-slide gallery-slide--photo{$actCls}\" role=\"group\" aria-roledescription=\"{$slideRole}\" aria-label=\"{$sLabel}\"><img src=\"../assets/projects-images/{$imgSrc}\" alt=\"{$imgAlt}\" loading=\"lazy\" decoding=\"async\"></figure>";
-                    if (!$isEn) {
-                        // Index.html is at root so ./assets/... works cleanly
-                        $slideFigs[count($slideFigs) - 1] = str_replace('../assets/projects-images/', './assets/projects-images/', $slideFigs[count($slideFigs) - 1]);
-                    }
+                    $slideFigs[] = "                <figure class=\"gallery-slide gallery-slide--photo{$actCls}\" role=\"group\" aria-roledescription=\"{$slideRole}\" aria-label=\"{$sLabel}\"><img src=\"{$prefix}assets/projects-images/{$imgSrc}\" alt=\"{$imgAlt}\" loading=\"lazy\" decoding=\"async\"></figure>";
+                }
+                if ($slideFigs === []) {
+                    $fallbackLabel = $isEn ? ('1 of 1: ' . $title) : ('1 از 1: ' . $title);
+                    $slideFigs[] = "                <figure class=\"gallery-slide gallery-slide--photo is-active\" role=\"group\" aria-roledescription=\"{$slideRole}\" aria-label=\"{$fallbackLabel}\"><img src=\"{$prefix}assets/logo/NDT-logo-white-bg.png\" alt=\"{$title}\" loading=\"lazy\" decoding=\"async\"></figure>";
                 }
                 $deckHtml = count($slideFigs) > 1
                     ? "            <div class=\"gallery-progress\" aria-hidden=\"true\"><span></span></div>\n"
@@ -1544,7 +1558,11 @@ final class Generator implements GeneratorInterface
         foreach ($products as $p) {
             $slug = (string) $p['slug'];
             $d = $p['data'];
-            $img = 'assets/projects-images/' . basename((string) ($d['chrome_nav_img'] ?: ($d['cover_image'] ?? '')));
+            $navImg = basename((string) preg_replace('/[?#].*$/', '', trim((string) ($d['chrome_nav_img'] ?? ''))));
+            $resolvedImg = $navImg !== '' ? $navImg : $this->resolveProductCoverImage($d);
+            $img = $resolvedImg !== ''
+                ? ('assets/projects-images/' . rawurlencode($resolvedImg))
+                : 'assets/logo/NDT-logo-white-bg.png';
             if ($lang === 'en') {
                 $title = (string) ($d['en']['chrome_title'] ?: ($d['en']['title'] ?? $slug));
                 $href = '#svc-' . $slug;
@@ -1587,26 +1605,29 @@ final class Generator implements GeneratorInterface
         foreach ($products as $p) {
             $slug = (string) $p['slug'];
             $d = $p['data'];
-            $imgs = $lang === 'en' ? ($d['en']['images'] ?? []) : ($d['images_fa'] ?? []);
-            if ($imgs === [] && !empty($d['cover_image'])) {
-                $imgs = [[
-                    'src' => $d['cover_image'],
-                    'title' => $lang === 'en' ? ($d['en']['title'] ?? $slug) : ($d['title_fa'] ?? $slug),
-                    'alt' => $d['cover_alt'] ?? ($d['title_fa'] ?? $slug),
-                ]];
-            }
+            $imgs = $lang === 'en' ? ($d['en']['images'] ?? $d['images_fa'] ?? []) : ($d['images_fa'] ?? []);
             $rows = [];
-            foreach ($imgs as $img) {
+            foreach ((array) $imgs as $img) {
                 if (!is_array($img)) {
                     continue;
                 }
-                $src = basename((string) ($img['src'] ?? ''));
+                $src = basename((string) preg_replace('/[?#].*$/', '', trim((string) ($img['src'] ?? ''))));
                 if ($src === '') {
                     continue;
                 }
                 $rows[] = '    { src: ' . $this->jsStr($src)
                     . ', title: ' . $this->jsStr((string) ($img['title'] ?? ''))
                     . ', alt: ' . $this->jsStr((string) ($img['alt'] ?? '')) . ' },';
+            }
+            if ($rows === []) {
+                $fallback = $this->resolveProductCoverImage($d);
+                if ($fallback !== '') {
+                    $titleVal = (string) ($lang === 'en' ? ($d['en']['title'] ?? $slug) : ($d['title_fa'] ?? $slug));
+                    $altVal = (string) ($d['cover_alt'] ?? $titleVal);
+                    $rows[] = '    { src: ' . $this->jsStr($fallback)
+                        . ', title: ' . $this->jsStr($titleVal)
+                        . ', alt: ' . $this->jsStr($altVal) . ' },';
+                }
             }
             // Quote slug cleanly if hyphenated
             $jsKey = preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $slug) ? $slug : $this->jsStr($slug);
@@ -2482,6 +2503,28 @@ final class Generator implements GeneratorInterface
     private function normalizeEol(string $s): string
     {
         return str_replace(["\r\n", "\r"], "\n", $s);
+    }
+
+    private function resolveProductCoverImage(array $d): string
+    {
+        $candidates = [(string) ($d['cover_image'] ?? '')];
+        foreach ((array) ($d['images_fa'] ?? []) as $im) {
+            if (is_array($im) && !empty($im['src'])) {
+                $candidates[] = (string) $im['src'];
+                break;
+            }
+        }
+        $candidates[] = (string) ($d['chrome_nav_img'] ?? '');
+        if (is_array($d['seo'] ?? null)) {
+            $candidates[] = (string) ($d['seo']['og_image'] ?? '');
+        }
+        foreach ($candidates as $raw) {
+            $clean = basename((string) preg_replace('/[?#].*$/', '', trim($raw)));
+            if ($clean !== '') {
+                return $clean;
+            }
+        }
+        return '';
     }
 
     private function normalizeWs(string $s): string
