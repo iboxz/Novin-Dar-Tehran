@@ -189,7 +189,14 @@ html.menu-open .site-header,
 }
 
 html[lang="en"] .logo-type {
-  font-size: .78rem;
+  font-size: .9rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 24.5em) {
+  html[lang="en"] .logo-type {
+    font-size: .78rem;
+  }
 }
 
 .header-actions {
@@ -720,8 +727,8 @@ html[dir="ltr"] .door-link-arrow {
 }
 
 .hero.is-pinned .hero-intro .hero-arc.hero-arc--tunnel {
-  inset-block-end: calc(var(--hero-bar-h, 0px) + .6rem);
-  block-size: clamp(18.5rem, 48svh, 30rem);
+  inset-block-end: calc(var(--hero-bar-h, 0px) + clamp(.6rem, 2.5svh, 1.5rem));
+  block-size: min(clamp(13.5rem, 58vw, 28rem), 42svh);
 }
 
 .hero.is-pinned .hero-statement {
@@ -734,8 +741,13 @@ html[dir="ltr"] .door-link-arrow {
   line-height: 1.28;
 }
 
+html[lang="en"] .hero-headline {
+  font-size: clamp(2.15rem, 9.2vw, 3.35rem);
+  line-height: 1.1;
+}
+
 html[lang="en"] .hero .hero-title {
-  font-size: clamp(1.32rem, 5.2vw, 2.4rem);
+  font-size: clamp(2.05rem, 8.8vw, 4.5rem);
 }
 
 .hero-statement .hero-actions {
@@ -761,6 +773,10 @@ html[lang="en"] .hero .hero-title {
   --fs: clamp(1.05rem, 4.7vw, 1.45rem);
   gap: .85rem;
   padding-block: calc(var(--header-h) + clamp(7.5rem, 22svh, 10.25rem)) calc(var(--hero-bar-h) + .75rem);
+}
+
+html[lang="en"] .hero.is-pinned .hero-reel {
+  --fs: clamp(1.28rem, 5.3vw, 1.9rem);
 }
 
 .hero.is-pinned .hero-arc--reel {
@@ -914,17 +930,7 @@ html[lang="en"] .hero .hero-title {
 }
 
 html[lang="en"] .services .svc-body p {
-  display: block;
-  -webkit-line-clamp: unset;
-  overflow: visible;
-  line-height: 1.7;
-}
-
-html[lang="en"] .services .svc-specs {
-  margin-block-start: .6rem;
-  padding-block-start: .6rem;
-  font-size: .84rem;
-  line-height: 1.5;
+  line-height: 1.65;
 }
 
 .services .svc-body .hero-actions {

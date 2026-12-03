@@ -854,13 +854,59 @@ final class Seo
                 }
                 $node['url'] = $baseUrl . '/';
 
-                $phone = trim((string) ($profile['phones'][0] ?? ''));
-                if ($phone !== '' && !str_contains($phone, 'PLACEHOLDER')) {
-                    $node['telephone'] = $phone;
+                $telephones = [];
+                foreach ((array) ($profile['phones'] ?? []) as $rawPh) {
+                    $ph = trim((string) $rawPh);
+                    if ($ph === '' || str_contains($ph, 'PLACEHOLDER')) {
+                        continue;
+                    }
+                    $e164 = $this->formatPhoneE164($ph);
+                    if ($e164 !== '') {
+                        $telephones[] = $e164;
+                    }
                 }
+                if (count($telephones) === 1) {
+                    $node['telephone'] = $telephones[0];
+                } elseif (count($telephones) > 1) {
+                    $node['telephone'] = array_values(array_unique($telephones));
+                }
+
                 $email = trim((string) ($profile['email'] ?? ''));
                 if ($email !== '' && !str_contains($email, 'PLACEHOLDER')) {
                     $node['email'] = $email;
+                }
+
+                $street = $lang === 'en'
+                    ? trim((string) ($profile['address']['street_en'] ?? ''))
+                    : trim((string) ($profile['address']['street'] ?? ''));
+                if ($street === '' && $lang === 'en') {
+                    $street = trim((string) ($profile['address']['street'] ?? '')) !== ''
+                        ? 'Unit 4 South, No. 34, 2nd Alley, Shah Nazari St., MirDamad Blvd., Tehran, Iran'
+                        : '';
+                }
+                if ($street !== '') {
+                    $addrNode = [
+                        '@type' => 'PostalAddress',
+                        'streetAddress' => $street,
+                        'addressLocality' => $lang === 'en' ? 'Tehran' : ((string) ($profile['address']['city'] ?? 'تهران') ?: 'تهران'),
+                        'addressRegion' => $lang === 'en' ? 'Tehran' : ((string) ($profile['address']['province'] ?? 'تهران') ?: 'تهران'),
+                        'addressCountry' => 'IR',
+                    ];
+                    $postal = trim((string) ($profile['address']['postal_code'] ?? ''));
+                    if ($postal !== '') {
+                        $addrNode['postalCode'] = $postal;
+                    }
+                    $node['address'] = $addrNode;
+                }
+
+                $hs = (array) ($profile['hours_structured'] ?? []);
+                if (!empty($hs['dayOfWeek']) && !empty($hs['opens']) && !empty($hs['closes'])) {
+                    $node['openingHoursSpecification'] = [
+                        '@type' => 'OpeningHoursSpecification',
+                        'dayOfWeek' => array_values((array) $hs['dayOfWeek']),
+                        'opens' => (string) $hs['opens'],
+                        'closes' => (string) $hs['closes'],
+                    ];
                 }
 
                 $area = $lang === 'en'
@@ -872,7 +918,7 @@ final class Seo
 
                 $sameAs = array_values(array_filter(array_map(
                     static fn ($u): string => trim((string) $u),
-                    (array) ($profile['same_as'] ?? [])
+                    (array) ($profile['socials'] ?? ($profile['same_as'] ?? []))
                 ), static fn (string $u): bool => $u !== '' && !str_contains($u, 'PLACEHOLDER')));
                 if ($sameAs !== []) {
                     $node['sameAs'] = $sameAs;
@@ -1002,6 +1048,30 @@ final class Seo
             $parts[] = $seg;
         }
         return implode('/', $parts);
+    }
+
+    private function formatPhoneE164(string $raw): string
+    {
+        $persian = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹', '٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+        $ascii = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+        $digits = preg_replace('/[^\d+]/', '', str_replace($persian, $ascii, $raw)) ?? '';
+        if ($digits === '') {
+            return '';
+        }
+        if (str_starts_with($digits, '0098')) {
+            $digits = '+98' . substr($digits, 4);
+        } elseif (str_starts_with($digits, '0')) {
+            $digits = '+98' . substr($digits, 1);
+        } elseif (!str_starts_with($digits, '+')) {
+            $digits = '+98' . $digits;
+        }
+        if (preg_match('/^\+9821(\d{8})$/', $digits, $m)) {
+            return '+98-21-' . $m[1];
+        }
+        if (preg_match('/^\+98(9\d{2})(\d{3})(\d{4})$/', $digits, $m)) {
+            return '+98-' . $m[1] . '-' . $m[2] . '-' . $m[3];
+        }
+        return $digits;
     }
 
     private function normalizeEol(string $s): string

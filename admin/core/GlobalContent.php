@@ -281,6 +281,7 @@ final class GlobalContent implements ContentStoreInterface
             'email' => $email,
             'address' => [
                 'street' => $this->cleanText($addrIn['street'] ?? ($input['address_street'] ?? ($prev['address']['street'] ?? ''))),
+                'street_en' => $this->cleanText($addrIn['street_en'] ?? ($input['address_street_en'] ?? ($prev['address']['street_en'] ?? ''))),
                 'city' => $this->cleanText($addrIn['city'] ?? ($input['address_city'] ?? ($prev['address']['city'] ?? 'تهران'))),
                 'province' => $this->cleanText($addrIn['province'] ?? ($input['address_province'] ?? ($prev['address']['province'] ?? 'تهران'))),
                 'postal_code' => $this->cleanText($addrIn['postal_code'] ?? ($input['address_postal'] ?? ($prev['address']['postal_code'] ?? ''))),
@@ -525,8 +526,18 @@ final class GlobalContent implements ContentStoreInterface
         array $chromeFa,
         array $chromeEn
     ): string {
-        $phone = (string) ($profile['phones'][0] ?? '');
+        $phonesList = array_values(array_filter(
+            array_map(static fn ($v): string => trim((string) $v), (array) ($profile['phones'] ?? [])),
+            static fn (string $v): bool => $v !== '' && !str_contains(strtoupper($v), 'PLACEHOLDER')
+        ));
+        $phone = (string) ($phonesList[0] ?? '');
+        $phonesJs = json_encode($phonesList, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]';
         $messenger = (string) ($profile['messenger'] ?? '');
+        $streetFa = trim((string) ($profile['address']['street'] ?? ''));
+        $streetEn = trim((string) ($profile['address']['street_en'] ?? ''));
+        if ($streetEn === '' && $streetFa !== '') {
+            $streetEn = 'Unit 4 South, No. 34, 2nd Alley, Shah Nazari St., MirDamad Blvd., Tehran, Iran';
+        }
         $legalFa = $this->resolveYearTokens((string) ($chromeFa['legal'] ?? ''));
         $legalEn = $this->resolveYearTokens((string) ($chromeEn['legal'] ?? ''));
 
@@ -538,9 +549,11 @@ final class GlobalContent implements ContentStoreInterface
             ]),
             'chrome_contact_fa' => implode("\n", [
                 '    phone: ' . $this->jsStr($phone) . ',',
+                '    phones: ' . $phonesJs . ',',
                 '    messenger: ' . $this->jsStr($messenger) . ',',
                 '    hoursShort: ' . $this->jsStr((string) $profile['hours_short_fa']) . ',',
                 '    areaLabel: ' . $this->jsStr((string) $profile['area_served_fa']) . ',',
+                '    address: ' . $this->jsStr($streetFa) . ',',
             ]),
             'chrome_nav_fa' => $this->buildNavLines($navFa),
             'chrome_header_cta_fa' => implode("\n", [
@@ -571,9 +584,11 @@ final class GlobalContent implements ContentStoreInterface
             ]),
             'chrome_contact_en' => implode("\n", [
                 '    phone: ' . $this->jsStr($phone) . ',',
+                '    phones: ' . $phonesJs . ',',
                 '    messenger: ' . $this->jsStr($messenger) . ',',
                 '    hoursShort: ' . $this->jsStr((string) $profile['hours_short_en']) . ',',
                 '    areaLabel: ' . $this->jsStr((string) $profile['area_served_en']) . ',',
+                '    address: ' . $this->jsStr($streetEn) . ',',
             ]),
             'chrome_nav_en' => $this->buildNavLines($navEn),
             'chrome_header_cta_en' => implode("\n", [
@@ -652,11 +667,34 @@ final class GlobalContent implements ContentStoreInterface
             1
         ) ?? $out;
 
+        $phonesList = array_values(array_filter(
+            array_map(static fn ($v): string => trim((string) $v), (array) ($profile['phones'] ?? [])),
+            static fn (string $v): bool => $v !== '' && !str_contains(strtoupper($v), 'PLACEHOLDER')
+        ));
         $hoursLine = '- **ساعات پاسخگویی و خدمات**: ' . $profile['hours_short_fa'] . ' (' . $profile['hours_short_en'] . ')';
-        if (!empty($profile['phones'][0])) {
-            $hoursLine .= ' — تلفن: ' . $profile['phones'][0];
+        if ($phonesList !== []) {
+            $hoursLine .= ' — تلفن: ' . implode('، ', $phonesList);
         }
         $out = preg_replace('/^- \*\*ساعات پاسخگویی و خدمات\*\*:.*$/mu', $hoursLine, $out, 1) ?? $out;
+
+        if ($phonesList !== []) {
+            $out = preg_replace(
+                '/^- \*\*تلفن‌های تماس\*\*:.*$/mu',
+                '- **تلفن‌های تماس**: ' . implode(' — ', $phonesList),
+                $out,
+                1
+            ) ?? $out;
+        }
+
+        $streetFa = trim((string) ($profile['address']['street'] ?? ''));
+        if ($streetFa !== '') {
+            $out = preg_replace(
+                '/^- \*\*نشانی دفتر مرکزی\*\*:.*$/mu',
+                '- **نشانی دفتر مرکزی**: ' . $streetFa,
+                $out,
+                1
+            ) ?? $out;
+        }
 
         if ($validBaseUrl !== '') {
             $out = str_replace('https://YOUR-DOMAIN.com', $validBaseUrl, $out);
@@ -732,10 +770,36 @@ final class GlobalContent implements ContentStoreInterface
             return '';
         };
 
+        $extractArr = static function (string $region, string $prop) use ($chromeRaw): array {
+            $startM = "/* NDT:region:{$region}:start */";
+            $endM = "/* NDT:region:{$region}:end */";
+            $s = strpos($chromeRaw, $startM);
+            $e = $s === false ? false : strpos($chromeRaw, $endM, $s);
+            if ($s === false || $e === false) {
+                return [];
+            }
+            $block = substr($chromeRaw, $s, $e - $s);
+            if (preg_match('/\b' . preg_quote($prop, '/') . ':\s*(\[[^\]]*\])/s', $block, $m)) {
+                $decoded = json_decode($m[1], true);
+                if (is_array($decoded)) {
+                    return array_values(array_filter(array_map('strval', $decoded), static fn (string $v): bool => trim($v) !== '' && !str_contains(strtoupper($v), 'PLACEHOLDER')));
+                }
+            }
+            return [];
+        };
+
+        $phones = $extractArr('chrome_contact_fa', 'phones');
         $phoneFa = $extractVal('chrome_contact_fa', 'phone');
+        if ($phones === [] && $phoneFa !== '' && !str_contains(strtoupper($phoneFa), 'PLACEHOLDER')) {
+            $phones = [$phoneFa];
+        }
+        if ($phones === []) {
+            $phones = ['021 22223221', '09127758006', '09125226593'];
+        }
         $messengerFa = $extractVal('chrome_contact_fa', 'messenger');
-        $phones = ($phoneFa !== '' && !str_contains(strtoupper($phoneFa), 'PLACEHOLDER')) ? [$phoneFa] : [];
         $messenger = ($messengerFa !== '' && !str_contains(strtoupper($messengerFa), 'PLACEHOLDER')) ? $messengerFa : '';
+        $streetFa = $extractVal('chrome_contact_fa', 'address') ?: 'تهران، بلوار میرداماد، خیابان شاه نظری، کوچه دوم، نرسیده به حصاری، پلاک ۳۴، طبقه چهارم جنوبی';
+        $streetEn = $extractVal('chrome_contact_en', 'address') ?: 'Unit 4 South, No. 34, 2nd Alley, Shah Nazari St., MirDamad Blvd., Tehran, Iran';
 
         return [
             self::KEY_BUSINESS_PROFILE => [
@@ -746,7 +810,8 @@ final class GlobalContent implements ContentStoreInterface
                 'messenger' => $messenger,
                 'email' => '',
                 'address' => [
-                    'street' => '',
+                    'street' => $streetFa,
+                    'street_en' => $streetEn,
                     'city' => 'تهران',
                     'province' => 'تهران',
                     'postal_code' => '',

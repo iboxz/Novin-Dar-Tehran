@@ -77,12 +77,26 @@ $graph = [
         'name' => 'نوین درب تهران',
         'alternateName' => ['NDT', 'Novin Darb Tehran'],
         'url' => $normalizedBase . '/',
+        'telephone' => ['+98-21-22223221', '+98-912-775-8006', '+98-912-522-6593'],
         'logo' => [
             '@type' => 'ImageObject',
             'url' => $normalizedBase . '/assets/logo/NDT-logo.png',
             'width' => 2400,
             'height' => 1628,
         ],
+        'address' => [
+            '@type' => 'PostalAddress',
+            'streetAddress' => 'بلوار میرداماد، خیابان شاه نظری، کوچه دوم، نرسیده به حصاری، پلاک ۳۴، طبقه چهارم جنوبی',
+            'addressLocality' => 'تهران',
+            'addressRegion' => 'تهران',
+            'addressCountry' => 'IR',
+        ],
+        'openingHoursSpecification' => [[
+            '@type' => 'OpeningHoursSpecification',
+            'dayOfWeek' => ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
+            'opens' => '08:00',
+            'closes' => '18:00',
+        ]],
         'areaServed' => ['@type' => 'City', 'name' => 'تهران'],
     ],
     [
@@ -103,6 +117,10 @@ $graph = [
         'isPartOf' => ['@id' => $normalizedBase . '/#website'],
         'breadcrumb' => ['@id' => $pageUrl . '#breadcrumb'],
         'mainEntity' => ['@id' => $pageUrl . '#service'],
+        'speakable' => [
+            '@type' => 'SpeakableSpecification',
+            'cssSelector' => ['#product-title', '.page-lead'],
+        ],
     ],
     [
         '@type' => 'BreadcrumbList',
@@ -123,6 +141,33 @@ $graph = [
         'image' => $ogImgUrl,
         'provider' => ['@id' => $normalizedBase . '/#organization'],
         'areaServed' => ['@type' => 'City', 'name' => 'تهران'],
+        'hasOfferCatalog' => [
+            '@type' => 'OfferCatalog',
+            'name' => 'خدمات تخصصی ' . $titleFa,
+            'itemListElement' => [
+                [
+                    '@type' => 'Offer',
+                    'itemOffered' => [
+                        '@type' => 'Service',
+                        'name' => 'نصب و راه‌اندازی تخصصی ' . $titleFa,
+                    ],
+                ],
+                [
+                    '@type' => 'Offer',
+                    'itemOffered' => [
+                        '@type' => 'Service',
+                        'name' => 'عیب‌یابی و تعمیر تخصصی ' . $titleFa,
+                    ],
+                ],
+                [
+                    '@type' => 'Offer',
+                    'itemOffered' => [
+                        '@type' => 'Service',
+                        'name' => 'سرویس دوره‌ای و نگهداری پیشگیرانه ' . $titleFa,
+                    ],
+                ],
+            ],
+        ],
     ],
 ];
 
@@ -296,13 +341,6 @@ $assetPrefix = $isPreview ? '../' : '../';
         <div class="product-hero-copy">
           <h1 id="product-title" class="page-title"><?= ProductStore::formatTitleEm($heroTitleMarked) ?></h1>
           <p class="page-lead"><?= View::e((string) ($data['lead_fa'] ?? '')) ?></p>
-<?php if ($layoutVariant !== 'showcase' && !empty($data['short_intro_fa'])): ?>
-
-          <div class="open-slot">
-            <span class="open-slot-title"><?= View::e((string) ($data['short_intro_title_fa'] ?? 'معرفی کوتاه محصول')) ?></span>
-            <p><?= View::e((string) $data['short_intro_fa']) ?></p>
-          </div>
-<?php endif; ?>
           <div class="product-hero-actions">
             <a class="btn btn--primary" href="../contact?service=<?= View::e($slug) ?>"><?= View::e((string) ($data['hero_primary_cta_label'] ?? 'درخواست مشاوره و قیمت')) ?></a>
             <a class="btn btn--secondary" href="<?= View::e(preg_replace('/^(.*?)(?:index)?\.html(?=[?#]|$)/', '$1', (string) ($data['hero_secondary_cta_href'] ?? '../products')) ?? '../products') ?>"><?= View::e((string) ($data['hero_secondary_cta_label'] ?? 'بازگشت به لیست محصولات')) ?></a>
@@ -472,7 +510,7 @@ $slideCount = count($photoSlides);
   <section class="detail-band detail-band--surface" aria-labelledby="desc-title">
     <div class="wrap detail-split">
       <div class="detail-sticky">
-        <h2 id="desc-title" class="detail-heading"><?= ProductStore::formatTitleEm((string) ($data['prose_heading_fa'] ?? ('شرح کامل *' . $titleFa . '*'))) ?></h2>
+        <h2 id="desc-title" class="detail-heading"><?= ProductStore::formatTitleEm((string) ($data['prose_heading_fa'] ?? 'معرفی و *عملکرد سیستم*')) ?></h2>
       </div>
       <div class="prose-slot">
 <?php foreach ((array) $data['prose_blocks'] as $block): ?>
@@ -514,7 +552,7 @@ $slideCount = count($photoSlides);
 <?php if (!is_array($item)) { continue; } ?>
         <article class="scope-card">
           <h3><?= View::e((string) ($item['title'] ?? '')) ?></h3>
-          <div class="open-slot open-slot--subtle"><p><?= View::e((string) ($item['text'] ?? '')) ?></p></div>
+          <p><?= View::e((string) ($item['text'] ?? '')) ?></p>
         </article>
 <?php endforeach; ?>
       </div>
@@ -569,7 +607,7 @@ $slideCount = count($photoSlides);
 <?php foreach ($cItems as $it): ?>
         <article class="scope-card">
           <h3><?= View::e((string) ($it['title'] ?? '')) ?></h3>
-          <div class="open-slot open-slot--subtle"><p><?= View::e((string) ($it['text'] ?? '')) ?></p></div>
+          <p><?= View::e((string) ($it['text'] ?? '')) ?></p>
         </article>
 <?php endforeach; ?>
       </div>
@@ -615,7 +653,7 @@ $slideCount = count($photoSlides);
 
 <noscript>
   <footer>
-    <p><?= View::e((string) ($render['noscript_footer_text_fa'] ?? ('نوین درب تهران — فروش، نصب، تعمیر و سرویس ' . $titleFa . ' در تهران (شنبه تا پنج‌شنبه، ۸ تا ۱۸).'))) ?></p>
+    <p><?= View::e((string) ($render['noscript_footer_text_fa'] ?? ('نوین درب تهران — فروش، نصب، تعمیر و سرویس ' . $titleFa . ' در تهران (شنبه تا پنج‌شنبه، ۸ تا ۱۸) — نشانی: تهران، بلوار میرداماد، خیابان شاه نظری، کوچه دوم، نرسیده به حصاری، پلاک ۳۴، طبقه چهارم جنوبی — تلفن: 021 22223221، 09127758006، 09125226593.'))) ?></p>
     <nav aria-label="دسترسی سریع فوتر">
       <a href="../">صفحه اصلی</a> |
       <a href="../products">محصولات و خدمات</a> |

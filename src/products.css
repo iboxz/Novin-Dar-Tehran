@@ -818,6 +818,14 @@
     color: var(--accent-deep);
   }
 
+  .detail-lead {
+    margin-block-start: .7rem;
+    font-size: .92rem;
+    color: var(--muted);
+    line-height: 1.85;
+    max-inline-size: 38ch;
+  }
+
   /* بخش ۲ جدید: مناسب چه فضایی است (۳ مورد کوتاه) */
   .audience-grid {
     display: grid;
@@ -1033,36 +1041,42 @@
     line-height: 1.75;
   }
 
-  /* کلاس‌های پشتیبانی موقت برای ۶ صفحهٔ دیگر تا پس از تأیید الگوی jack */
+  /* بلوک‌های متنی یکپارچه با خطوط تفکیک‌کننده (بدون کادر نقطه‌چین) */
+  .prose-slot {
+    display: grid;
+    gap: 0;
+    max-inline-size: 52rem;
+    border-block-start: 1px solid var(--line);
+    font-size: .96rem;
+    line-height: 1.95;
+    color: var(--ink);
+  }
+
   .open-slot {
-    padding: clamp(1rem, 2vw, 1.5rem);
-    background: var(--surface);
-    border: 1px dashed var(--line);
-    border-radius: var(--r);
+    padding-block: 1.25rem;
+    padding-inline: 0;
+    background: transparent;
+    border: 0;
+    border-block-end: 1px solid var(--line);
+    border-radius: 0;
     color: var(--muted);
-    font-size: .92rem;
+    font-size: .95rem;
     line-height: 1.95;
   }
 
   .open-slot--subtle {
+    padding: 0;
+    border: 0;
     background: transparent;
   }
 
   .open-slot-title {
     display: block;
-    font-size: .78rem;
-    font-weight: 700;
-    color: var(--accent-deep);
-    margin-block-end: .45rem;
-  }
-
-  .prose-slot {
-    display: grid;
-    gap: 1.25rem;
-    max-inline-size: 52rem;
-    font-size: 1rem;
-    line-height: 2;
+    font-size: 1.06rem;
+    font-weight: 800;
+    line-height: 1.45;
     color: var(--ink);
+    margin-block-end: .45rem;
   }
 
   .prose-slot p {
@@ -1875,17 +1889,23 @@
 
     .prose-slot {
       display: grid;
-      gap: 20px;
+      gap: 0;
       max-inline-size: 62ch;
-      font-size: 1rem;
-      line-height: 1.95;
+      font-size: .96rem;
+      line-height: 1.9;
     }
 
     .open-slot {
       max-inline-size: 62ch;
-      font-size: 1rem;
-      line-height: 1.95;
+      padding-block: 16px;
+      font-size: .95rem;
+      line-height: 1.9;
       overflow-wrap: anywhere;
+    }
+
+    .open-slot-title {
+      font-size: 1.05rem;
+      margin-block-end: 6px;
     }
 
     /* سوالات متداول با آکاردئون هم‌نام و باز و بسته شدن نرم */

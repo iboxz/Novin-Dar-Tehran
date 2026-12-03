@@ -1044,20 +1044,7 @@ final class Generator implements GeneratorInterface
         $doc = [
             '@context' => 'https://schema.org',
             '@graph' => [
-                [
-                    '@type' => 'LocalBusiness',
-                    '@id' => $baseUrl . '/#organization',
-                    'name' => 'نوین درب تهران',
-                    'alternateName' => ['NDT', 'Novin Darb Tehran'],
-                    'url' => $baseUrl . '/',
-                    'logo' => [
-                        '@type' => 'ImageObject',
-                        'url' => $baseUrl . '/assets/logo/NDT-logo.png',
-                        'width' => 2400,
-                        'height' => 1628,
-                    ],
-                    'areaServed' => ['@type' => 'City', 'name' => 'تهران'],
-                ],
+                $this->localBusinessNode($baseUrl, false, false),
                 [
                     '@type' => 'WebSite',
                     '@id' => $baseUrl . '/#website',
@@ -1214,27 +1201,7 @@ final class Generator implements GeneratorInterface
         $doc = [
             '@context' => 'https://schema.org',
             '@graph' => [
-                [
-                    '@type' => 'LocalBusiness',
-                    '@id' => $baseUrl . '/#organization',
-                    'name' => 'نوین درب تهران',
-                    'alternateName' => ['NDT', 'Novin Darb Tehran'],
-                    'url' => $baseUrl . '/',
-                    'logo' => [
-                        '@type' => 'ImageObject',
-                        'url' => $baseUrl . '/assets/logo/NDT-logo.png',
-                        'width' => 2400,
-                        'height' => 1628,
-                    ],
-                    'image' => $baseUrl . '/assets/logo/NDT-logo-white-bg.png',
-                    'areaServed' => ['@type' => 'City', 'name' => 'تهران'],
-                    'openingHoursSpecification' => [[
-                        '@type' => 'OpeningHoursSpecification',
-                        'dayOfWeek' => ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
-                        'opens' => '08:00',
-                        'closes' => '18:00',
-                    ]],
-                ],
+                $this->localBusinessNode($baseUrl, false, true),
                 [
                     '@type' => 'WebSite',
                     '@id' => $baseUrl . '/#website',
@@ -1294,27 +1261,7 @@ final class Generator implements GeneratorInterface
         $doc = [
             '@context' => 'https://schema.org',
             '@graph' => [
-                [
-                    '@type' => 'LocalBusiness',
-                    '@id' => $baseUrl . '/#organization',
-                    'name' => 'نوین درب تهران',
-                    'alternateName' => ['NDT', 'Novin Darb Tehran'],
-                    'url' => $baseUrl . '/',
-                    'logo' => [
-                        '@type' => 'ImageObject',
-                        'url' => $baseUrl . '/assets/logo/NDT-logo.png',
-                        'width' => 2400,
-                        'height' => 1628,
-                    ],
-                    'image' => $baseUrl . '/assets/logo/NDT-logo-white-bg.png',
-                    'areaServed' => ['@type' => 'City', 'name' => 'Tehran'],
-                    'openingHoursSpecification' => [[
-                        '@type' => 'OpeningHoursSpecification',
-                        'dayOfWeek' => ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
-                        'opens' => '08:00',
-                        'closes' => '18:00',
-                    ]],
-                ],
+                $this->localBusinessNode($baseUrl, true, true),
                 [
                     '@type' => 'WebSite',
                     '@id' => $baseUrl . '/#website',
@@ -1731,20 +1678,7 @@ final class Generator implements GeneratorInterface
         $doc = [
             '@context' => 'https://schema.org',
             '@graph' => [
-                [
-                    '@type' => 'LocalBusiness',
-                    '@id' => $baseUrl . '/#organization',
-                    'name' => 'نوین درب تهران',
-                    'alternateName' => ['NDT', 'Novin Darb Tehran'],
-                    'url' => $baseUrl . '/',
-                    'logo' => [
-                        '@type' => 'ImageObject',
-                        'url' => $baseUrl . '/assets/logo/NDT-logo.png',
-                        'width' => 2400,
-                        'height' => 1628,
-                    ],
-                    'areaServed' => ['@type' => 'City', 'name' => 'تهران'],
-                ],
+                $this->localBusinessNode($baseUrl, false, false),
                 [
                     '@type' => 'WebSite',
                     '@id' => $baseUrl . '/#website',
@@ -1911,6 +1845,47 @@ final class Generator implements GeneratorInterface
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    private function localBusinessNode(string $baseUrl, bool $isEn = false, bool $includeImage = false): array
+    {
+        $node = [
+            '@type' => 'LocalBusiness',
+            '@id' => $baseUrl . '/#organization',
+            'name' => 'نوین درب تهران',
+            'alternateName' => ['NDT', 'Novin Darb Tehran'],
+            'url' => $baseUrl . '/',
+            'telephone' => ['+98-21-22223221', '+98-912-775-8006', '+98-912-522-6593'],
+            'logo' => [
+                '@type' => 'ImageObject',
+                'url' => $baseUrl . '/assets/logo/NDT-logo.png',
+                'width' => 2400,
+                'height' => 1628,
+            ],
+            'address' => [
+                '@type' => 'PostalAddress',
+                'streetAddress' => $isEn
+                    ? 'Unit 4 South, No. 34, 2nd Alley, Shah Nazari St., MirDamad Blvd., Tehran, Iran'
+                    : 'بلوار میرداماد، خیابان شاه نظری، کوچه دوم، نرسیده به حصاری، پلاک ۳۴، طبقه چهارم جنوبی',
+                'addressLocality' => $isEn ? 'Tehran' : 'تهران',
+                'addressRegion' => $isEn ? 'Tehran' : 'تهران',
+                'addressCountry' => 'IR',
+            ],
+            'openingHoursSpecification' => [[
+                '@type' => 'OpeningHoursSpecification',
+                'dayOfWeek' => ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
+                'opens' => '08:00',
+                'closes' => '18:00',
+            ]],
+            'areaServed' => ['@type' => 'City', 'name' => $isEn ? 'Tehran' : 'تهران'],
+        ];
+        if ($includeImage) {
+            $node['image'] = $baseUrl . '/assets/logo/NDT-logo-white-bg.png';
+        }
+        return $node;
+    }
+
+    /**
      * @param array<int, array<string, mixed>> $products
      */
     private function renderLlmsFullProducts(array $products, string $baseUrl): string
@@ -1928,7 +1903,50 @@ final class Generator implements GeneratorInterface
                 $block .= "- **کاربرد**: {$summary}\n";
             }
             if ($features !== '') {
-                $block .= "- **ویژگی‌ها**: {$features}.";
+                $block .= "- **ویژگی‌ها**: {$features}.\n";
+            }
+            if (!empty($d['specs']) && is_array($d['specs'])) {
+                $specParts = [];
+                foreach ($d['specs'] as $sp) {
+                    if (is_array($sp) && !empty($sp['label']) && !empty($sp['value'])) {
+                        $specParts[] = trim((string) $sp['label']) . ': ' . trim((string) $sp['value']);
+                    }
+                }
+                if ($specParts !== []) {
+                    $block .= '- **مشخصات فنی**: ' . implode(' | ', $specParts) . "\n";
+                }
+            }
+            foreach ((array) ($d['custom_sections'] ?? []) as $cSec) {
+                if (!is_array($cSec)) {
+                    continue;
+                }
+                $cH = trim(ProductStore::stripEmMarkers((string) ($cSec['heading'] ?? '')));
+                $cKind = (string) ($cSec['kind'] ?? 'specs');
+                $parts = [];
+                foreach ((array) ($cSec['items'] ?? []) as $it) {
+                    if (!is_array($it)) {
+                        continue;
+                    }
+                    if ($cKind === 'specs' && !empty($it['label']) && !empty($it['value'])) {
+                        $parts[] = trim((string) $it['label']) . ': ' . trim((string) $it['value']);
+                    } elseif (!empty($it['title']) && !empty($it['text'])) {
+                        $parts[] = trim((string) $it['title']) . ' (' . trim((string) $it['text']) . ')';
+                    }
+                }
+                if ($cH !== '' && $parts !== []) {
+                    $block .= "- **{$cH}**: " . implode('؛ ', $parts) . "\n";
+                }
+            }
+            if (!empty($d['faqs']) && is_array($d['faqs'])) {
+                $faqQ = [];
+                foreach ($d['faqs'] as $fq) {
+                    if (is_array($fq) && !empty($fq['question'])) {
+                        $faqQ[] = trim((string) $fq['question']);
+                    }
+                }
+                if ($faqQ !== []) {
+                    $block .= '- **پرسش‌های کلیدی**: ' . implode(' | ', $faqQ) . "\n";
+                }
             }
             $sections[] = rtrim($block);
         }

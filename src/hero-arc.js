@@ -1,21 +1,29 @@
 // ▼ مسیر تصاویر خودتان را اینجا بنویسید (هر تعداد که خواستید)
 const IMAGES = [
   /* NDT:region:hero_arc_images:start */
-  "assets/projects-images/automatic-barriers.jpg",
-  "assets/projects-images/automatic-glass-doors.png",
-  "assets/projects-images/folding-doors.jpg",
-  "assets/projects-images/glass-balustrade-2.jpg",
-  "assets/projects-images/glass-balustrade.jpg",
-  "assets/projects-images/parking-gate-openers.png",
-  "assets/projects-images/roller-shutters-2.jpg",
-  "assets/projects-images/roller-shutters-3.jpg",
-  "assets/projects-images/roller-shutters.jpg",
-  "assets/projects-images/glass-facade.jpg",
-  "assets/projects-images/sectional-doors.jpg",
-  "assets/projects-images/glass-balust-3.jpg",
-  "assets/projects-images/sectional-doors-2.jpg",
-  "assets/projects-images/transparent-roller-shutters.jpg",
-  "assets/projects-images/gate-system-1.jpg",
+  "assets/projects-images/jack-1.png",
+  "assets/projects-images/glass-1.png",
+  "assets/projects-images/shutter-1.jpg",
+  "assets/projects-images/barrier-1.jpg",
+  "assets/projects-images/balcony-1.jpg",
+  "assets/projects-images/folding-1.jpg",
+  "assets/projects-images/sectional-1.jpg",
+  "assets/projects-images/jack-2.jpg",
+  "assets/projects-images/glass-2.jpg",
+  "assets/projects-images/shutter-2.jpg",
+  "assets/projects-images/barrier-2.jpg",
+  "assets/projects-images/balcony-2.jpg",
+  "assets/projects-images/sectional-2.jpg",
+  "assets/projects-images/jack-3.jpg",
+  "assets/projects-images/glass-3.jpg",
+  "assets/projects-images/shutter-3.jpg",
+  "assets/projects-images/barrier-3.jpg",
+  "assets/projects-images/balcony-3.jpg",
+  "assets/projects-images/sectional-3.jpg",
+  "assets/projects-images/jack-4.jpg",
+  "assets/projects-images/shutter-4.jpg",
+  "assets/projects-images/jack-5.jpg",
+  "assets/projects-images/shutter-5.jpg",
   /* NDT:region:hero_arc_images:end */
 ].map((src) => new URL(`../${src}`, import.meta.url).href);
 
@@ -216,7 +224,8 @@ void main(){
   float Q=(left?-1.:1.)*K*atan(ax/x0)+.109-S+7.;
   dy-=tiltU*(fract(Q)-.5)*2.*(.35+ax);
   ady=abs(dy);
-  float soft=1.5/(res.y*H)+.045*ax*ax*ax;
+  float edgeBlur=clamp((1.1-x0)/.7,.28,1.)*.045;
+  float soft=1.5/(res.y*H)+edgeBlur*ax*ax*ax;
   float a=1.-smoothstep(1.-soft,1.+soft,ady);
   float lod=log2(max(1.,CHt/(2.*H*res.y)))+1.25*smoothstep(.80,1.,ax);
   float ambientDist=length(vec2((xn-ptr.x)*.75,(y-.18-ptr.y)*1.25));
@@ -378,9 +387,17 @@ void main(){
   const drawFrame = () => {
     if (gl.isContextLost() || !canvas.width || !canvas.height) return;
     const asp = cssW / Math.max(1, cssH);
-    const narrow = clampN(1 - (asp - 0.95) / 1.25, 0, 1);
-    const x0u = 0.40 + 0.10 * narrow;
-    const maxH = (0.475 - 0.03 * narrow) / (1 + Math.abs(tiltPos) * 1.0);
+    const wNarrow = clampN((1200 - cssW) / (1200 - 360), 0, 1);
+    const sNarrow = wNarrow * wNarrow * (3 - 2 * wNarrow);
+    const aNarrow = clampN(1 - (asp - 1.3) / 0.85, 0, 1);
+    const depthMix = Math.max(sNarrow, aNarrow);
+    const tiltDamp = 1 + Math.abs(tiltPos) * 1.0;
+
+    // هر چه عرض صفحه کمتر می‌شود، عمق تونل کاهش می‌یابد و کارت‌ها متناسب باقی می‌مانند
+    const x0u = 0.40 + 0.62 * depthMix;
+    const maxV = (0.475 - 0.035 * depthMix) / tiltDamp;
+    const maxFromW = (asp * 0.56) / (2 * AR * tiltDamp);
+    const maxH = Math.min(maxV, maxFromW);
     const h0u = maxH / (1 + 1 / (x0u * x0u));
     const Smod = ((S % N) + N) % N;
 

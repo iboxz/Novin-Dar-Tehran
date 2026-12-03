@@ -35,10 +35,12 @@ const CHROME_CONFIG_FA = {
 
   contact: {
     /* NDT:region:chrome_contact_fa:start */
-    phone: "",
+    phone: "021 22223221",
+    phones: ["021 22223221", "09127758006", "09125226593"],
     messenger: "",
     hoursShort: "شنبه تا پنج‌شنبه، ۸ تا ۱۸",
     areaLabel: "تهران",
+    address: "تهران، بلوار میرداماد، خیابان شاه نظری، کوچه دوم، نرسیده به حصاری، پلاک ۳۴، طبقه چهارم جنوبی",
     /* NDT:region:chrome_contact_fa:end */
   },
 
@@ -77,13 +79,13 @@ const CHROME_CONFIG_FA = {
     /* NDT:region:chrome_footer_heading_fa:end */
     services: [
       /* NDT:region:chrome_services_fa:start */
-      { id: "jack", title: "جک‌های پارکینگی", href: "products/jack", img: "assets/projects-images/parking-gate-openers.png" },
-      { id: "glass", title: "درب‌های شیشه‌ای اتوماتیک", href: "products/glass", img: "assets/projects-images/automatic-glass-doors.png" },
-      { id: "shutter", title: "درب‌های کرکره‌ای", href: "products/shutter", img: "assets/projects-images/roller-shutters.jpg" },
-      { id: "barrier", title: "راهبندهای اتوماتیک", href: "products/barrier", img: "assets/projects-images/automatic-barriers.jpg" },
-      { id: "balcony", title: "شیشهٔ بالکنی", href: "products/balcony", img: "assets/projects-images/glass-balustrade.jpg" },
-      { id: "folding", title: "درب‌های فولدینگ", href: "products/folding", img: "assets/projects-images/folding-doors.jpg" },
-      { id: "sectional", title: "درب‌های سکشنال", href: "products/sectional", img: "assets/projects-images/sectional-doors.jpg" },
+      { id: "jack", title: "جک‌های پارکینگی", href: "products/jack", img: "assets/projects-images/jack-1.png" },
+      { id: "glass", title: "درب‌های شیشه‌ای اتوماتیک", href: "products/glass", img: "assets/projects-images/glass-1.png" },
+      { id: "shutter", title: "درب‌های کرکره‌ای", href: "products/shutter", img: "assets/projects-images/shutter-1.jpg" },
+      { id: "barrier", title: "راهبندهای اتوماتیک", href: "products/barrier", img: "assets/projects-images/barrier-1.jpg" },
+      { id: "balcony", title: "شیشهٔ بالکنی", href: "products/balcony", img: "assets/projects-images/balcony-1.jpg" },
+      { id: "folding", title: "درب‌های فولدینگ", href: "products/folding", img: "assets/projects-images/folding-1.jpg" },
+      { id: "sectional", title: "درب‌های سکشنال", href: "products/sectional", img: "assets/projects-images/sectional-1.jpg" },
       /* NDT:region:chrome_services_fa:end */
     ],
     /* NDT:region:chrome_footer_legal_fa:start */
@@ -97,18 +99,20 @@ const CHROME_CONFIG_FA = {
 const CHROME_CONFIG_EN = {
   brand: {
     /* NDT:region:chrome_brand_en:start */
-    name: "NDT - Novin Darb Tehran",
-    homeAriaLabel: "NDT - Novin Darb Tehran, home",
+    name: "Novin Darb Tehran",
+    homeAriaLabel: "Novin Darb Tehran, home",
     logoSrc: DEFAULT_LOGO_URL,
     /* NDT:region:chrome_brand_en:end */
   },
 
   contact: {
     /* NDT:region:chrome_contact_en:start */
-    phone: "",
+    phone: "021 22223221",
+    phones: ["021 22223221", "09127758006", "09125226593"],
     messenger: "",
     hoursShort: "Sat–Thu, 8:00 AM – 6:00 PM",
     areaLabel: "Tehran",
+    address: "Unit 4 South, No. 34, 2nd Alley, Shah Nazari St., MirDamad Blvd., Tehran, Iran",
     /* NDT:region:chrome_contact_en:end */
   },
 
@@ -135,7 +139,7 @@ const CHROME_CONFIG_EN = {
       titleStart: "Start Your ",
       titleAccent: "Project.",
       description:
-        "Whether you need system selection, installation, troubleshooting, or preventive servicing, share your opening requirements for clear engineering guidance.",
+        "Share your entrance requirements for clear system sizing and transparent pricing.",
       primaryLabel: "Contact Us",
       primaryHref: "#contact",
       secondaryLabel: "Explore Products",
@@ -147,18 +151,18 @@ const CHROME_CONFIG_EN = {
     /* NDT:region:chrome_footer_heading_en:end */
     services: [
       /* NDT:region:chrome_services_en:start */
-      { id: "jack", title: "Parking Gate Openers", href: "#svc-jack", img: "assets/projects-images/parking-gate-openers.png" },
-      { id: "glass", title: "Automatic Glass Doors", href: "#svc-glass", img: "assets/projects-images/automatic-glass-doors.png" },
-      { id: "shutter", title: "Rolling Shutters", href: "#svc-shutter", img: "assets/projects-images/roller-shutters.jpg" },
-      { id: "barrier", title: "Automatic Boom Barriers", href: "#svc-barrier", img: "assets/projects-images/automatic-barriers.jpg" },
-      { id: "balcony", title: "Balcony Glass Systems", href: "#svc-balcony", img: "assets/projects-images/glass-balustrade.jpg" },
-      { id: "folding", title: "Folding Doors", href: "#svc-folding", img: "assets/projects-images/folding-doors.jpg" },
-      { id: "sectional", title: "Sectional Doors", href: "#svc-sectional", img: "assets/projects-images/sectional-doors.jpg" },
+      { id: "jack", title: "Parking Gate Openers", href: "#svc-jack", img: "assets/projects-images/jack-1.png" },
+      { id: "glass", title: "Automatic Glass Doors", href: "#svc-glass", img: "assets/projects-images/glass-1.png" },
+      { id: "shutter", title: "Rolling Shutters", href: "#svc-shutter", img: "assets/projects-images/shutter-1.jpg" },
+      { id: "barrier", title: "Automatic Boom Barriers", href: "#svc-barrier", img: "assets/projects-images/barrier-1.jpg" },
+      { id: "balcony", title: "Balcony Glass Systems", href: "#svc-balcony", img: "assets/projects-images/balcony-1.jpg" },
+      { id: "folding", title: "Folding Doors", href: "#svc-folding", img: "assets/projects-images/folding-1.jpg" },
+      { id: "sectional", title: "Sectional Doors", href: "#svc-sectional", img: "assets/projects-images/sectional-1.jpg" },
       /* NDT:region:chrome_services_en:end */
     ],
     /* NDT:region:chrome_footer_legal_en:start */
-    wordmark: "NDT - Novin Darb Tehran",
-    legal: "© 2026 NDT - Novin Darb Tehran. All rights reserved.",
+    wordmark: "Novin Darb Tehran",
+    legal: "© 2026 Novin Darb Tehran. All rights reserved.",
     toTopLabel: "Back to top",
     /* NDT:region:chrome_footer_legal_en:end */
   },
@@ -192,6 +196,7 @@ const UI_TEXT = IS_EN
       hoursAndAreaHeading: "Hours & Coverage",
       hoursMetaLabel: "Hours",
       areaMetaLabel: "Service Area",
+      addressMetaLabel: "Address",
       footerServicesAccLabel: "Products",
       mobileContactHours: "Sat–Thu, 8:00 AM – 6:00 PM — Service Area: Tehran",
       mobileContactOpenBtn: "Request Consultation & Site Visit",
@@ -226,6 +231,7 @@ const UI_TEXT = IS_EN
       hoursAndAreaHeading: "ساعات و محدوده",
       hoursMetaLabel: "پاسخ‌گویی",
       areaMetaLabel: "محدودهٔ خدمات",
+      addressMetaLabel: "نشانی",
       footerServicesAccLabel: "محصولات",
       mobileContactHours: "شنبه تا پنج‌شنبه، ۸ تا ۱۸ — محدودهٔ خدمات: تهران",
       mobileContactOpenBtn: "ثبت درخواست مشاوره و بازدید",
@@ -345,12 +351,25 @@ function createElementFromHtml(html) {
 }
 
 function getVerifiedContact() {
-  const normalizedPhone = cleanPhone(CHROME_CONFIG.contact.phone);
-  const validPhone = isValidIranPhone(normalizedPhone)
-    ? { display: CHROME_CONFIG.contact.phone, href: `tel:${normalizedPhone}` }
-    : null;
+  const rawPhones =
+    Array.isArray(CHROME_CONFIG.contact.phones) && CHROME_CONFIG.contact.phones.length
+      ? CHROME_CONFIG.contact.phones
+      : [CHROME_CONFIG.contact.phone];
+  const seen = new Set();
+  const validPhones = [];
+  for (const entry of rawPhones) {
+    const display = String(entry || "").trim();
+    const normalizedPhone = cleanPhone(display);
+    if (!display || !isValidIranPhone(normalizedPhone) || seen.has(normalizedPhone)) {
+      continue;
+    }
+    seen.add(normalizedPhone);
+    validPhones.push({ display, href: `tel:${normalizedPhone}` });
+  }
+  const validPhone = validPhones[0] || null;
   const messengerHref = parseHttpsUrl(CHROME_CONFIG.contact.messenger);
-  return { validPhone, messengerHref };
+  const address = String(CHROME_CONFIG.contact.address || "").trim();
+  return { validPhone, validPhones, messengerHref, address };
 }
 
 function renderHeaderMarkup() {
@@ -606,7 +625,7 @@ function renderFooterMarkup() {
   const { nav, contact, footer } = CHROME_CONFIG;
   const primaryHref = resolveHref(footer.cta.primaryHref);
   const secondaryHref = resolveHref(footer.cta.secondaryHref);
-  const { validPhone, messengerHref } = getVerifiedContact();
+  const { validPhones, messengerHref, address } = getVerifiedContact();
 
   const mainLinksHtml = nav
     .map(
@@ -622,17 +641,23 @@ function renderFooterMarkup() {
     )
     .join("");
 
-  const phoneLineHtml = validPhone
-    ? `<a class="footer-verified-link" href="${escapeHtml(validPhone.href)}" data-phone-link>${escapeHtml(validPhone.display)}</a>`
-    : "";
+  const phoneLinksHtml = validPhones
+    .map(
+      (p, idx) =>
+        `<a class="footer-verified-link" href="${escapeHtml(p.href)}" dir="ltr"${idx === 0 ? " data-phone-link" : ""}>${escapeHtml(p.display)}</a>`
+    )
+    .join("");
   const messengerLineHtml = messengerHref
     ? `<a class="footer-verified-link" href="${escapeHtml(messengerHref)}" data-messenger-link rel="noopener noreferrer">${escapeHtml(UI_TEXT.messengerLabel)}</a>`
     : "";
 
   const verifiedLinksHtml =
-    phoneLineHtml || messengerLineHtml
-      ? `<div class="footer-verified-links">${phoneLineHtml}${messengerLineHtml}</div>`
+    phoneLinksHtml || messengerLineHtml
+      ? `<div class="footer-verified-links">${phoneLinksHtml}${messengerLineHtml}</div>`
       : "";
+  const addressMetaHtml = address
+    ? `<p><strong>${escapeHtml(UI_TEXT.addressMetaLabel)}:</strong> <span class="footer-address">${escapeHtml(address)}</span></p>`
+    : "";
 
   return `
 <footer class="site-footer" id="contact-info">
@@ -666,6 +691,7 @@ function renderFooterMarkup() {
                 <div class="footer-hours-meta">
                   <p><strong>${escapeHtml(UI_TEXT.hoursMetaLabel)}:</strong> ${escapeHtml(contact.hoursShort)}</p>
                   <p><strong>${escapeHtml(UI_TEXT.areaMetaLabel)}:</strong> ${escapeHtml(contact.areaLabel)}</p>
+                  ${addressMetaHtml}
                 </div>
                 ${verifiedLinksHtml}
               </div>

@@ -742,6 +742,7 @@ final class ProductStore implements ContentStoreInterface
                     'faq_kicker_fa' => $parsedDetail['faq_kicker_fa'],
                     'faq_heading_fa' => $parsedDetail['faq_heading_fa'],
                     'faqs' => $parsedDetail['faqs'],
+                    'custom_sections' => $parsedDetail['custom_sections'] ?? [],
                     'final_cta_title' => $parsedDetail['final_cta_title'],
                     'final_cta_text' => $parsedDetail['final_cta_text'],
                     'final_cta_button' => $parsedDetail['final_cta_button'],
@@ -1690,6 +1691,58 @@ final class ProductStore implements ContentStoreInterface
             }
         }
 
+        $customSections = [];
+        foreach ($xpath->query('//section[starts-with(@aria-labelledby,"custom-sec-")]') ?: [] as $cSec) {
+            if (!$cSec instanceof DOMElement) {
+                continue;
+            }
+            $secId = $cSec->getAttribute('aria-labelledby');
+            $ch = $xpath->query('.//h2[@id="' . $secId . '"]', $cSec)->item(0);
+            $cHeading = self::domInnerToMarked($ch);
+            $cSurface = str_contains($cSec->getAttribute('class'), 'detail-band--surface');
+            $cItems = [];
+            $cKind = 'specs';
+            if ($xpath->query('.//dl[contains(@class,"specs-list")]', $cSec)->length > 0) {
+                $cKind = 'specs';
+                foreach ($xpath->query('.//div[contains(@class,"specs-row")]', $cSec) ?: [] as $row) {
+                    $dt = $xpath->query('./dt', $row)->item(0);
+                    $dd = $xpath->query('./dd', $row)->item(0);
+                    $cItems[] = [
+                        'label' => $dt ? trim((string) $dt->textContent) : '',
+                        'value' => $dd ? trim((string) $dd->textContent) : '',
+                    ];
+                }
+            } elseif ($xpath->query('.//div[contains(@class,"service-scope-grid")]', $cSec)->length > 0) {
+                $cKind = 'cards';
+                foreach ($xpath->query('.//article[contains(@class,"scope-card")]', $cSec) ?: [] as $card) {
+                    $ct = $xpath->query('./h3', $card)->item(0);
+                    $cp = $xpath->query('.//p', $card)->item(0);
+                    $cItems[] = [
+                        'title' => $ct ? trim((string) $ct->textContent) : '',
+                        'text' => $cp ? trim((string) $cp->textContent) : '',
+                    ];
+                }
+            } else {
+                $cKind = 'prose';
+                foreach ($xpath->query('.//div[contains(@class,"prose-slot")]/div[contains(@class,"open-slot")]', $cSec) ?: [] as $slot) {
+                    $st = $xpath->query('.//*[contains(@class,"open-slot-title")]', $slot)->item(0);
+                    $sp = $xpath->query('.//p', $slot)->item(0);
+                    $cItems[] = [
+                        'title' => $st ? trim((string) $st->textContent) : '',
+                        'text' => $sp ? trim((string) $sp->textContent) : '',
+                    ];
+                }
+            }
+            if ($cHeading !== '' || $cItems !== []) {
+                $customSections[] = [
+                    'kind' => $cKind,
+                    'surface' => $cSurface,
+                    'heading' => $cHeading,
+                    'items' => $cItems,
+                ];
+            }
+        }
+
         $finalSec = $xpath->query('//section[contains(@class,"final-cta-band")]')->item(0);
         $finalTitle = '';
         $finalText = '';
@@ -1796,6 +1849,7 @@ final class ProductStore implements ContentStoreInterface
             'faq_kicker_fa' => $faqKicker,
             'faq_heading_fa' => $faqHeading,
             'faqs' => $faqs,
+            'custom_sections' => $customSections,
             'final_cta_title' => $finalTitle,
             'final_cta_text' => $finalText,
             'final_cta_button' => $finalBtn,

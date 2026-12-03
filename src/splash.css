@@ -120,8 +120,8 @@ html[dir="ltr"] #ndt-splash {
 html[lang="en"] .ndt-wordmark-text {
   font-family: "Bricolage Grotesque", "Manrope", system-ui, sans-serif;
   font-weight: 800;
-  font-size: clamp(1.5rem, 5.4vw, 6.25rem);
-  letter-spacing: -0.025em;
+  font-size: clamp(2.05rem, 8.8vw, 8.75rem);
+  letter-spacing: -0.03em;
 }
 
 .ndt-trace-rect {
@@ -189,7 +189,7 @@ html[lang="en"] .ndt-wordmark-text {
 html[lang="en"] .ndt-brand-type {
   font-family: "Bricolage Grotesque", "Manrope", system-ui, sans-serif;
   font-weight: 800;
-  font-size: .92rem;
+  font-size: 1.05rem;
   letter-spacing: -0.02em;
 }
 
@@ -203,8 +203,15 @@ html[lang="en"] .ndt-brand-type {
     block-size: 1.65rem;
   }
   .ndt-brand-type {
-    font-size: .9rem;
+    font-size: .92rem;
   }
+  html[lang="en"] .ndt-brand-type {
+    font-size: .9rem;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 24.5em) {
   html[lang="en"] .ndt-brand-type {
     font-size: .78rem;
   }
@@ -242,11 +249,15 @@ html[lang="en"] .ndt-brand-type {
 
 html[lang="en"] .ndt-splash-counter {
   font-family: "Bricolage Grotesque", "Manrope", system-ui, sans-serif;
+  font-size: clamp(1.35rem, 2.2vw, 1.8rem);
   font-weight: 800;
 }
 
 html[lang="en"] .ndt-splash-label {
   font-family: "Manrope", system-ui, sans-serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
 }
 
 /* درهای دو‌لنگه با شتاب سخت‌افزاری (GPU transform فقط) */

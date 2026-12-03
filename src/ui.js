@@ -25,7 +25,7 @@ const MSG = IS_EN
       /* NDT:region:ui_msg_en:start */
       nameRequired: "Please enter your name.",
       phoneInvalid: "Please enter a valid phone number (e.g., +98 912 345 6789).",
-      requestTitle: "Consultation & Quote Request — NDT - Novin Darb Tehran",
+      requestTitle: "Consultation & Quote Request — Novin Darb Tehran",
       nameLabel: "Name",
       phoneLabel: "Phone",
       serviceLabel: "System",
@@ -250,7 +250,7 @@ function renderDialogDetails(serviceKey) {
   scopeBlock.className = "dialog-dossier-block";
   const scopeTitle = document.createElement("h3");
   scopeTitle.className = "dialog-dossier-title";
-  scopeTitle.textContent = "NDT Engineering & Service Scope";
+  scopeTitle.textContent = "Engineering & Service Scope";
   const scopeList = document.createElement("ul");
   scopeList.className = "dialog-dossier-list";
   info.scope.forEach((text) => {

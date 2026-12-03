@@ -35,13 +35,13 @@ const easePower2Out = (t) => {
 };
 
 /* NDT:region:splash_wordmark:start */
-const WORDMARK_TEXT = IS_EN ? "NDT - Novin Darb Tehran" : "نوین درب تهران";
+const WORDMARK_TEXT = IS_EN ? "Novin Darb Tehran" : "نوین درب تهران";
 /* NDT:region:splash_wordmark:end */
 
 const STREAM_ITEMS = IS_EN
   ? [
       /* NDT:region:splash_stream_en:start */
-      "NDT - Novin Darb Tehran",
+      "Novin Darb Tehran",
       "Parking Gate Openers",
       "Automatic Glass Doors",
       "Rolling Shutters",
@@ -144,7 +144,7 @@ function createWordmarkTextEl({ id = "", className = "", outline = false, clipPa
     direction: IS_EN ? "ltr" : "rtl",
     "unicode-bidi": "plaintext",
     style: IS_EN
-      ? 'font-family:"Bricolage Grotesque","Manrope",system-ui,sans-serif;font-weight:800;font-size:clamp(1.5rem,5.4vw,6.25rem);letter-spacing:-0.025em'
+      ? 'font-family:"Bricolage Grotesque","Manrope",system-ui,sans-serif;font-weight:800;font-size:clamp(2.05rem,8.8vw,8.75rem);letter-spacing:-0.03em'
       : "font-family:Ayandeh,Vazirmatn,system-ui,sans-serif;font-weight:900;font-size:clamp(2.75rem,8.5vw,9.5rem);letter-spacing:0",
   };
   if (id) attrs.id = id;
@@ -1087,9 +1087,13 @@ function initSplashSystem() {
         const vh = window.innerHeight || 900;
         const isMobile = window.matchMedia("(max-width: 47.99em)").matches;
         const rowCount = isMobile ? 3 : 5;
-        const fontSize = isMobile
-          ? Math.max(38, Math.min(62, vh * 0.105))
-          : Math.max(58, Math.min(126, vh * 0.145));
+        const fontSize = IS_EN
+          ? isMobile
+            ? Math.max(44, Math.min(72, vh * 0.12))
+            : Math.max(68, Math.min(144, vh * 0.165))
+          : isMobile
+            ? Math.max(38, Math.min(62, vh * 0.105))
+            : Math.max(58, Math.min(126, vh * 0.145));
         const gap = fontSize * 0.36;
         const sqSize = Math.max(6, Math.round(fontSize * 0.085));
         const yMin = isMobile ? vh * 0.17 : vh * 0.13;
