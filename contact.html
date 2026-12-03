@@ -80,10 +80,11 @@
             "Monday",
             "Tuesday",
             "Wednesday",
-            "Thursday"
+            "Thursday",
+            "Friday"
           ],
-          "opens": "08:00",
-          "closes": "18:00"
+          "opens": "00:00",
+          "closes": "23:59"
         }
       ]
     },
@@ -239,7 +240,7 @@
 
         <div class="contact-meta">
           <!-- NDT:region:contact_hours:start -->
-          <p class="contact-meta-hours">شنبه تا پنج‌شنبه، ۸ تا ۱۸ · تهران</p>
+          <p class="contact-meta-hours">شبانه‌روزی، همه روزهای هفته · تهران</p>
           <!-- NDT:region:contact_hours:end -->
           <div class="contact-meta-address">
             <p data-contact-address>تهران، بلوار میرداماد، خیابان شاه نظری، کوچه دوم، نرسیده به حصاری، پلاک ۳۴، طبقه چهارم جنوبی</p>
@@ -248,8 +249,10 @@
         </div>
       </div>
 
-      <form id="quote-form" class="form" aria-label="فرم درخواست مشاوره و بازدید" novalidate>
+      <form id="quote-form" class="form" action="./inquiry.php" method="post" aria-label="فرم درخواست مشاوره و بازدید" novalidate>
         <div class="form-in">
+          <input type="hidden" name="source_page" value="contact">
+          <input type="hidden" name="lang" value="fa">
           <input class="vh" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 
           <div class="field">
@@ -309,7 +312,7 @@
               <div class="field">
                 <label for="preferred-time">بازهٔ مناسب تماس</label>
                 <select id="preferred-time" name="preferred_time" class="input">
-                  <option value="">هر زمان در ساعات کاری</option>
+                  <option value="">در تمام ساعات شبانه‌روز</option>
                   <option value="morning">صبح (۸ تا ۱۲)</option>
                   <option value="afternoon">ظهر تا عصر (۱۲ تا ۱۶)</option>
                   <option value="evening">عصر (۱۶ تا ۱۸)</option>
@@ -400,7 +403,7 @@
 
 <noscript>
   <footer>
-    <p>نوین درب تهران — ساعات کاری: شنبه تا پنج‌شنبه، ۸ تا ۱۸ — محدودهٔ خدمات: تهران — نشانی: تهران، بلوار میرداماد، خیابان شاه نظری، کوچه دوم، نرسیده به حصاری، پلاک ۳۴، طبقه چهارم جنوبی — تلفن: 021 22223221، 09127758006، 09125226593.</p>
+    <p>نوین درب تهران — پاسخ‌گویی: شبانه‌روزی، همه روزهای هفته — محدودهٔ خدمات: تهران — نشانی: تهران، بلوار میرداماد، خیابان شاه نظری، کوچه دوم، نرسیده به حصاری، پلاک ۳۴، طبقه چهارم جنوبی — تلفن: 021 22223221، 09127758006، 09125226593.</p>
     <nav aria-label="دسترسی سریع فوتر">
       <a href="./">صفحه اصلی</a> |
       <a href="./products">محصولات و خدمات</a> |

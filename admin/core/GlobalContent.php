@@ -251,14 +251,14 @@ final class GlobalContent implements ContentStoreInterface
         }
         $altNames = array_values(array_filter(array_map([$this, 'cleanText'], (array) $rawAlts), static fn (string $v): bool => $v !== ''));
 
-        $opens = trim((string) ($input['opens'] ?? '08:00'));
-        $closes = trim((string) ($input['closes'] ?? '18:00'));
+        $opens = trim((string) ($input['opens'] ?? '00:00'));
+        $closes = trim((string) ($input['closes'] ?? '23:59'));
         if (!preg_match('/^\d{2}:\d{2}$/', $opens) || !preg_match('/^\d{2}:\d{2}$/', $closes)) {
-            $errors[] = 'ساعت شروع و پایان باید به فرمت HH:MM (مانند 08:00 و 18:00) باشد.';
+            $errors[] = 'ساعت شروع و پایان باید به فرمت HH:MM (مانند 00:00 و 23:59) باشد.';
         }
 
         $allowedDays = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-        $days = array_values(array_intersect($allowedDays, (array) ($input['day_of_week'] ?? ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'])));
+        $days = array_values(array_intersect($allowedDays, (array) ($input['day_of_week'] ?? $allowedDays)));
 
         foreach (['name_fa' => $nameFa, 'name_en' => $nameEn, 'hours_short_fa' => (string) ($input['hours_short_fa'] ?? ''), 'hours_detail_fa' => (string) ($input['hours_detail_fa'] ?? ''), 'hours_short_en' => (string) ($input['hours_short_en'] ?? ''), 'area_served_fa' => (string) ($input['area_served_fa'] ?? ''), 'area_served_en' => (string) ($input['area_served_en'] ?? '')] as $fld => $val) {
             if ($this->containsHtmlTag($val)) {
@@ -816,13 +816,13 @@ final class GlobalContent implements ContentStoreInterface
                     'province' => 'تهران',
                     'postal_code' => '',
                 ],
-                'hours_short_fa' => $extractVal('chrome_contact_fa', 'hoursShort') ?: 'شنبه تا پنج‌شنبه، ۸ تا ۱۸',
-                'hours_detail_fa' => 'شنبه تا پنج‌شنبه، ۸ تا ۱۸ (به‌جز روزهای تعطیل)',
-                'hours_short_en' => $extractVal('chrome_contact_en', 'hoursShort') ?: 'Sat–Thu, 8:00 AM – 6:00 PM',
+                'hours_short_fa' => $extractVal('chrome_contact_fa', 'hoursShort') ?: 'شبانه‌روزی، همه روزهای هفته',
+                'hours_detail_fa' => 'شبانه‌روزی، همه روزهای هفته',
+                'hours_short_en' => $extractVal('chrome_contact_en', 'hoursShort') ?: '24/7, Every day of the week',
                 'hours_structured' => [
-                    'dayOfWeek' => ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
-                    'opens' => '08:00',
-                    'closes' => '18:00',
+                    'dayOfWeek' => ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+                    'opens' => '00:00',
+                    'closes' => '23:59',
                 ],
                 'area_served_fa' => $extractVal('chrome_contact_fa', 'areaLabel') ?: 'تهران',
                 'area_served_en' => $extractVal('chrome_contact_en', 'areaLabel') ?: 'Tehran',

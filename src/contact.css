@@ -434,7 +434,7 @@
       grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
     }
 
-    .faq-aside {
+    html:not([data-smoother="on"]) .faq-aside {
       position: sticky;
       inset-block-start: calc(var(--header-h) + 1.5rem);
     }

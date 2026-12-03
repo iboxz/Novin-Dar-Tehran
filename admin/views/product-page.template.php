@@ -93,9 +93,9 @@ $graph = [
         ],
         'openingHoursSpecification' => [[
             '@type' => 'OpeningHoursSpecification',
-            'dayOfWeek' => ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
-            'opens' => '08:00',
-            'closes' => '18:00',
+            'dayOfWeek' => ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+            'opens' => '00:00',
+            'closes' => '23:59',
         ]],
         'areaServed' => ['@type' => 'City', 'name' => 'تهران'],
     ],
@@ -653,7 +653,7 @@ $slideCount = count($photoSlides);
 
 <noscript>
   <footer>
-    <p><?= View::e((string) ($render['noscript_footer_text_fa'] ?? ('نوین درب تهران — فروش، نصب، تعمیر و سرویس ' . $titleFa . ' در تهران (شنبه تا پنج‌شنبه، ۸ تا ۱۸) — نشانی: تهران، بلوار میرداماد، خیابان شاه نظری، کوچه دوم، نرسیده به حصاری، پلاک ۳۴، طبقه چهارم جنوبی — تلفن: 021 22223221، 09127758006، 09125226593.'))) ?></p>
+    <p><?= View::e((string) ($render['noscript_footer_text_fa'] ?? ('نوین درب تهران — فروش، نصب، تعمیر و سرویس ' . $titleFa . ' در تهران (شبانه‌روزی، همه روزهای هفته) — نشانی: تهران، بلوار میرداماد، خیابان شاه نظری، کوچه دوم، نرسیده به حصاری، پلاک ۳۴، طبقه چهارم جنوبی — تلفن: 021 22223221، 09127758006، 09125226593.'))) ?></p>
     <nav aria-label="دسترسی سریع فوتر">
       <a href="../">صفحه اصلی</a> |
       <a href="../products">محصولات و خدمات</a> |

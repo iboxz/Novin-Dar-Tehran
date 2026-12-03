@@ -1881,9 +1881,9 @@ final class Generator implements GeneratorInterface
             ],
             'openingHoursSpecification' => [[
                 '@type' => 'OpeningHoursSpecification',
-                'dayOfWeek' => ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
-                'opens' => '08:00',
-                'closes' => '18:00',
+                'dayOfWeek' => ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+                'opens' => '00:00',
+                'closes' => '23:59',
             ]],
             'areaServed' => ['@type' => 'City', 'name' => $isEn ? 'Tehran' : 'تهران'],
         ];

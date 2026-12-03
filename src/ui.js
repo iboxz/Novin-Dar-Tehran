@@ -490,7 +490,19 @@ function initQuoteForm() {
     );
     serviceSelect.setCustomValidity(serviceSelect.value ? "" : UI_EXTRA.serviceRequired);
 
-    if (!form.reportValidity()) return;
+    const firstInvalid = [fullNameInput, phoneInput, serviceSelect].find(
+      (field) => !field.checkValidity()
+    );
+    if (!form.reportValidity() || firstInvalid) {
+      const invalidField =
+        firstInvalid ||
+        [fullNameInput, phoneInput, serviceSelect].find((field) => field.validationMessage);
+      if (invalidField?.validationMessage) {
+        setStatus(invalidField.validationMessage, true);
+      }
+      invalidField?.focus();
+      return;
+    }
 
     const selectedServiceLabel = serviceSelect.selectedOptions[0]?.textContent || "";
     const selectedKindLabel =
@@ -522,6 +534,16 @@ function initQuoteForm() {
       description,
     };
 
+    const rawAction = form.getAttribute("action");
+    let submitUrl = INQUIRY_ENDPOINT;
+    if (rawAction) {
+      try {
+        submitUrl = new URL(rawAction, window.location.href).href;
+      } catch {
+        submitUrl = INQUIRY_ENDPOINT;
+      }
+    }
+
     isSubmitting = true;
     if (submitBtn) submitBtn.disabled = true;
     setStatus(UI_EXTRA.submittingStatus);
@@ -531,7 +553,7 @@ function initQuoteForm() {
     let serverError = "";
 
     try {
-      const response = await fetch(INQUIRY_ENDPOINT, {
+      const response = await fetch(submitUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

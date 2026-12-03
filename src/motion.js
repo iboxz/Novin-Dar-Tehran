@@ -208,17 +208,117 @@ export function initTextRoll(el) {
 }
 
 /**
- * اسکرول روان به بالا یا المان هدف با ScrollToPlugin
+ * سرعت اسکرول نرم دسکتاپ: کمی سریع‌تر و چابک‌تر از پیش‌فرض (0.8–1.05) برای واکنش فوری و بدون کش‌آمدن
  */
-export function scrollToTop(reduced = isMotionReduced()) {
+export const SMOOTH_SCROLL_SPEED = 0.72;
+
+export function isDesktopSmootherEligible() {
+  if (typeof window === "undefined") return false;
+  return (
+    !isMotionReduced() &&
+    matchMedia(MEDIA_QUERIES.desktop).matches &&
+    matchMedia(MEDIA_QUERIES.fineHover).matches
+  );
+}
+
+/**
+ * ایجاد خودکار #smooth-wrapper و #smooth-content در صفحاتی که در HTML استاتیک ندارند
+ * تا هدر، منوی کشویی و داک موبایل بیرون از کانتینر transform باقی بمانند.
+ */
+export function ensureSmoothWrapper() {
+  if (typeof document === "undefined") return null;
+  const existingWrapper = document.getElementById("smooth-wrapper");
+  const existingContent = document.getElementById("smooth-content");
+  if (existingWrapper && existingContent) {
+    return { wrapper: existingWrapper, content: existingContent };
+  }
+
+  const main = document.querySelector("main");
+  if (!main || !main.parentNode) return null;
+
+  const wrapper = document.createElement("div");
+  wrapper.id = "smooth-wrapper";
+
+  const content = document.createElement("div");
+  content.id = "smooth-content";
+
+  main.before(wrapper);
+  wrapper.append(content);
+  content.append(main);
+
+  const footer = document.querySelector(".site-footer");
+  if (footer && !content.contains(footer)) {
+    content.append(footer);
+  }
+
+  return { wrapper, content };
+}
+
+/**
+ * موقعیت اسکرول فعلی با اولویت ScrollSmoother فعال
+ */
+export function getCurrentScrollY() {
+  return ScrollSmoother.get()?.scrollTop() ?? window.scrollY;
+}
+
+/**
+ * اسکرول برنامه‌ای بدون جیتر:
+ * حین حرکت با ScrollToPlugin نرمی اسموثر موقتاً کاهش می‌یابد تا اسکرول‌بار و محتوا هم‌گام بمانند.
+ */
+export function scrollToY(getY, { onDone, isRetry = false, immediate = false } = {}) {
+  const smoother = ScrollSmoother.get();
+  const maxScroll = Math.max(0, ScrollTrigger.maxScroll(window) || document.documentElement.scrollHeight - window.innerHeight);
+  const clampY = (v) => Math.min(maxScroll, Math.max(0, v));
+  const rawY = typeof getY === "function" ? getY() : Number(getY);
+  const y = clampY(Number.isFinite(rawY) ? rawY : 0);
+  const reduced = immediate || isMotionReduced();
+
   if (reduced) {
-    window.scrollTo({ top: 0, behavior: "auto" });
+    gsap.killTweensOf(window);
+    window.scrollTo({ top: y, behavior: "auto" });
+    onDone?.();
     return;
   }
+
+  const dist = Math.abs(y - window.scrollY);
+  const restoreSmooth = () => smoother?.smooth(SMOOTH_SCROLL_SPEED);
+  if (!isRetry && smoother) smoother.smooth(0.05);
+
   gsap.to(window, {
-    scrollTo: { y: 0, autoKill: true },
-    duration: 0.85,
-    ease: MOTION_EASE.door,
-    overwrite: "auto",
+    scrollTo: { y, autoKill: true },
+    duration: isRetry ? 0.24 : Math.min(1.35, Math.max(0.45, dist / 2800)),
+    ease: "power2.inOut",
+    overwrite: true,
+    onComplete() {
+      const targetNow = typeof getY === "function" ? clampY(getY()) : y;
+      if (!isRetry && Math.abs(targetNow - window.scrollY) > 6) {
+        scrollToY(getY, { onDone, isRetry: true });
+        return;
+      }
+      restoreSmooth();
+      onDone?.();
+    },
+    onInterrupt: restoreSmooth,
   });
 }
+
+/**
+ * اسکرول روان به المان هدف (هم‌ساز با هدر ثابت و ScrollSmoother)
+ */
+export function scrollToElement(el, { offset = 104, onDone } = {}) {
+  if (!el) return;
+  const resolveY = () => {
+    const smoother = ScrollSmoother.get();
+    if (smoother) return smoother.offset(el, `top ${offset}px`);
+    return el.getBoundingClientRect().top + window.scrollY - offset;
+  };
+  scrollToY(resolveY, { onDone });
+}
+
+/**
+ * اسکرول روان به بالا با ScrollToPlugin و هماهنگی با ScrollSmoother
+ */
+export function scrollToTop(reduced = isMotionReduced()) {
+  scrollToY(0, { immediate: reduced });
+}
+

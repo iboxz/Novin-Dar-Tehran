@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مقایسه موتورها، برد کنترل و UPS درب اتوماتیک | نوین درب تهران</title>
+<meta name="description" content="مقایسه مهندسی موتورهای ۲۲۰ ولت AC، براشلس ۲۴ ولت DC، هیدرولیک، توبولار و ساید همراه با تحلیل برد کنترل، انکدر، استاندارد EN 12453 و محاسبه باتری UPS در تهران.">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="author" content="تیم فنی نوین درب تهران">
+<meta name="publisher" content="نوین درب تهران">
+<meta name="geo.region" content="IR-07">
+<meta name="geo.placename" content="Tehran">
+<link rel="canonical" href="https://YOUR-DOMAIN.com/articles/motors-control-boards-and-ups-guide">
+<link rel="icon" type="image/svg+xml" href="../assets/logo/NDT-logo-mark.svg">
+<link rel="icon" type="image/png" sizes="800x543" href="../assets/logo/NDT-logo-800.png">
+<link rel="apple-touch-icon" href="../assets/logo/NDT-logo-white-bg.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta property="og:type" content="article">
+<meta property="article:published_time" content="2026-12-03">
+<meta property="article:modified_time" content="2026-12-03">
+<meta property="article:section" content="راهنمای انتخاب">
+<meta property="og:locale" content="fa_IR">
+<meta property="og:site_name" content="نوین درب تهران">
+<meta property="og:title" content="مقایسه فنی موتورها، برد کنترل و سیستم برق اضطراری UPS در درب‌های اتوماتیک | نوین درب تهران">
+<meta property="og:description" content="تحلیل علمی و کاربردی انواع موتور، معماری برد کنترل، انکدر و تشخیص مانع، محاسبهٔ ظرفیت باتری UPS و تلهٔ موج شبه‌سینوسی برای مدیران ساختمان و سازندگان در تهران.">
+<meta property="og:url" content="https://YOUR-DOMAIN.com/articles/motors-control-boards-and-ups-guide">
+<meta property="og:image" content="https://YOUR-DOMAIN.com/assets/projects-images/motors-control-boards-ups-cover.jpg">
+<meta property="og:image:alt" content="برش مهندسی موتور براشلس ۲۴ ولت، چرخ‌دنده حلزونی، برد کنترل میکروپروسسوری، باتری UPS و چشمی ایمنی درب اتوماتیک">
+<meta property="og:image:width" content="1376">
+<meta property="og:image:height" content="768">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="مقایسه فنی موتورها، برد کنترل و سیستم برق اضطراری UPS | نوین درب تهران">
+<meta name="twitter:description" content="راهنمای مهندسی انتخاب موتور، برد کنترل و برق اضطراری UPS برای جک پارکینگی، درب شیشه‌ای، کرکره برقی، راهبند، سکشنال و فولدینگ.">
+<meta name="twitter:image" content="https://YOUR-DOMAIN.com/assets/projects-images/motors-control-boards-ups-cover.jpg">
+<meta name="twitter:image:alt" content="برش مهندسی موتور براشلس ۲۴ ولت، برد کنترل، باتری UPS و سنسور ایمنی درب اتوماتیک">
+<meta name="theme-color" content="#eeede6">
+<meta name="color-scheme" content="only light">
+<link rel="preload" as="image" href="../assets/projects-images/motors-control-boards-ups-cover.jpg" fetchpriority="high">
+<script>try{history.scrollRestoration="manual";document.documentElement.classList.add("sp-hold","is-loading");var m=document.querySelector('meta[name="theme-color"]');if(m)m.content="#17251d"}catch(e){}</script>
+<style>html.sp-hold{background:#17251d;overflow:hidden}html.sp-hold::before{content:"";position:fixed;inset:0;background:#17251d;z-index:2147483647}</style>
+<link rel="preload" as="font" type="font/woff2" href="../src/fonts/Ayandeh-Black.woff2" crossorigin>
+<link rel="stylesheet" href="../src/chrome.css">
+<link rel="stylesheet" href="../src/articles.css">
+<link rel="stylesheet" href="../src/mobile.css" media="(max-width: 63.99em)">
+<link rel="stylesheet" href="../src/splash.css">
+<script type="module" src="../src/splash.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "LocalBusiness",
+      "@id": "https://YOUR-DOMAIN.com/#organization",
+      "name": "نوین درب تهران",
+      "alternateName": ["NDT", "Novin Darb Tehran"],
+      "url": "https://YOUR-DOMAIN.com/",
+      "telephone": [
+        "+98-21-22223221",
+        "+98-912-775-8006",
+        "+98-912-522-6593"
+      ],
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://YOUR-DOMAIN.com/assets/logo/NDT-logo.png",
+        "width": 2400,
+        "height": 1628
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "بلوار میرداماد، خیابان شاه نظری، کوچه دوم، نرسیده به حصاری، پلاک ۳۴، طبقه چهارم جنوبی",
+        "addressLocality": "تهران",
+        "addressRegion": "تهران",
+        "addressCountry": "IR"
+      },
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "Saturday",
+            "Sunday",
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday"
+          ],
+          "opens": "00:00",
+          "closes": "23:59"
+        }
+      ],
+      "areaServed": { "@type": "City", "name": "تهران" }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://YOUR-DOMAIN.com/#website",
+      "url": "https://YOUR-DOMAIN.com/",
+      "name": "نوین درب تهران",
+      "inLanguage": "fa-IR",
+      "publisher": { "@id": "https://YOUR-DOMAIN.com/#organization" }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://YOUR-DOMAIN.com/articles/motors-control-boards-and-ups-guide#webpage",
+      "url": "https://YOUR-DOMAIN.com/articles/motors-control-boards-and-ups-guide",
+      "name": "مقایسه فنی موتورها، برد کنترل و سیستم برق اضطراری UPS در درب‌های اتوماتیک | نوین درب تهران",
+      "description": "مقایسه مهندسی موتورهای ۲۲۰ ولت AC، براشلس ۲۴ ولت DC، هیدرولیک، توبولار و ساید همراه با تحلیل برد کنترل، انکدر، استاندارد EN 12453 و محاسبه باتری UPS در تهران.",
+      "inLanguage": "fa-IR",
+      "isPartOf": { "@id": "https://YOUR-DOMAIN.com/#website" },
+      "breadcrumb": { "@id": "https://YOUR-DOMAIN.com/articles/motors-control-boards-and-ups-guide#breadcrumb" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://YOUR-DOMAIN.com/articles/motors-control-boards-and-ups-guide#breadcrumb",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "صفحه اصلی", "item": "https://YOUR-DOMAIN.com/" },
+        { "@type": "ListItem", "position": 2, "name": "مقالات", "item": "https://YOUR-DOMAIN.com/articles" },
+        { "@type": "ListItem", "position": 3, "name": "مقایسه موتورها، برد کنترل و UPS", "item": "https://YOUR-DOMAIN.com/articles/motors-control-boards-and-ups-guide" }
+      ]
+    },
+    {
+      "@type": "BlogPosting",
+      "@id": "https://YOUR-DOMAIN.com/articles/motors-control-boards-and-ups-guide#article",
+      "headline": "مقایسه فنی موتورها، برد کنترل و سیستم برق اضطراری UPS در درب‌های اتوماتیک",
+      "description": "مقایسه مهندسی موتورهای ۲۲۰ ولت AC، براشلس ۲۴ ولت DC، هیدرولیک، توبولار و ساید همراه با تحلیل برد کنترل، انکدر، استاندارد EN 12453 و محاسبه باتری UPS در تهران.",
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://YOUR-DOMAIN.com/assets/projects-images/motors-control-boards-ups-cover.jpg",
+        "width": 1376,
+        "height": 768
+      },
+      "datePublished": "2026-12-03",
+      "dateModified": "2026-12-03",
+      "articleSection": "راهنمای انتخاب",
+      "inLanguage": "fa-IR",
+      "author": { "@id": "https://YOUR-DOMAIN.com/#organization" },
+      "publisher": { "@id": "https://YOUR-DOMAIN.com/#organization" },
+      "mainEntityOfPage": { "@id": "https://YOUR-DOMAIN.com/articles/motors-control-boards-and-ups-guide#webpage" }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://YOUR-DOMAIN.com/articles/motors-control-boards-and-ups-guide#faq",
+      "isPartOf": { "@id": "https://YOUR-DOMAIN.com/articles/motors-control-boards-and-ups-guide#webpage" },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "موتور براشلس ۲۴ ولت DC برای ساختمان‌های پرتردد بهتر است یا موتور ۲۲۰ ولت AC؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "برای ورودی مجتمع‌های مسکونی بالای ۲۰ واحد، پارکینگ‌های اداری و درب‌های شیشه‌ای پرتردد، موتور براشلس ۲۴ ولت DC به دلیل حذف جاروبک، راندمان ۸۵ تا ۹۰ درصدی، سیکل کاری تا ۱۰۰ درصد مداوم و امکان اتصال مستقیم به دو باتری ۱۲ ولت پشتیبان برتری قاطعی دارد. موتور ۲۲۰ ولت AC بیشتر برای ترددهای مسکونی کم‌واحد تا متوسط یا زمانی کاربرد دارد که هزینهٔ اولیه اولویت اصلی باشد و تغذیهٔ اضطراری آن به UPS سینوسی خالص خارجی متکی شود."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "آیا می‌توان برای کرکره برقی یا جک پارکینگی ۲۲۰ ولت از UPS معمولی کامپیوتر استفاده کرد؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "در اغلب موارد خیر؛ بخش بزرگی از UPSهای ارزان‌قیمت اداری دارای موج خروجی شبه‌سینوسی (Modified Sine Wave) هستند و توان لحظه‌ای آن‌ها برای تحمل جریان هجومی راه‌اندازی موتورهای القایی طراحی نشده است. موج شبه‌سینوسی در موتورهای AC باعث ایجاد هارمونیک‌های گرمایی، لرزش و وزوز استاتور، افت گشتاور و داغ شدن شدید خازن راه‌انداز می‌شود که در کوتاه‌مدت به سوختن خازن یا برد منجر می‌گردد. برای موتورهای ۲۲۰ ولت باید از UPS صنعتی با خروجی سینوسی خالص و ظرفیت حداقل سه برابر توان نامی موتور استفاده کرد."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "چرا موتور توبولار کرکره برقی بعد از چند بار بالا و پایین رفتن متوالی از کار می‌افتد؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "موتور توبولار درون لولهٔ بستهٔ شفت قرار می‌گیرد و فضای بسیار محدودی برای تبادل حرارت دارد؛ به همین دلیل اکثر موتورهای توبولار استاندارد دارای محدودیت کارکرد پیوسته حدود ۴ دقیقه هستند و سنسور حرارتی دوفلزی آن‌ها در دمای ۱۲۰ تا ۱۴۰ درجهٔ سانتی‌گراد فرمان قطع موقت صادر می‌کند تا عایق لاکی سیم‌پیچ ذوب نشود. در چنین حالتی سیستم آسیب ندیده و پس از ۱۵ تا ۳۰ دقیقه خنک شدن مجدداً فعال می‌شود؛ اما تکرار مداوم این اتفاق نشانهٔ نامناسب بودن کاربری و لزوم ارتقا به موتور ساید گیربکسی است."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "دو باتری ۱۲ ولت ۷ آمپرساعت یا ۱۲ آمپرساعت روی سیستم ۲۴ ولت چند تردد در زمان قطع برق ارائه می‌دهند؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "تعداد چرخه به مصرف استندبای برد و سنسورها (معمولاً ۴۰ تا ۱۰۰ میلی‌آمپر) و جریان موتور هنگام حرکت بستگی دارد. در یک جک یا درب شیشه‌ای براشلس ۲۴ ولت با چرخهٔ ۳۰ ثانیه‌ای و مصرف حدود ۵ آمپر، یک جفت باتری ۷ آمپرساعت با در نظر گرفتن عمق دشارژ ایمن ۵۰ درصد حدود ۸۴ وات‌ساعت انرژی قابل استفاده دارد که در قطع برق چندساعته حدود ۱۵ تا ۲۵ تردد کامل را پوشش می‌دهد؛ با ارتقا به یک جفت باتری ۱۲ آمپرساعت (۱۴۴ وات‌ساعت قابل استفاده)، این ظرفیت در مجتمع‌های پرجمعیت به حدود ۳۰ تا ۵۰ چرخه می‌رسد."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "تفاوت واقعی انکدر نوری یا مغناطیسی با سیستم تشخیص مانع آمپرمتریک در برد کنترل چیست؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "انکدر موقعیت لحظه‌ای لنگه و سرعت دوران موتور را با دقت میلی‌متری به میکروپروسسور گزارش می‌دهد تا برد بداند درب در کدام نقطه باید سرعت خود را کاهش دهد (Slow Down) و دقیقاً پشت استوپر متوقف شود. در کنار آن، مدار آمپرمتریک لحظه‌به‌لحظه جریان کشیده‌شده توسط موتور را می‌سنجد و به‌محض افزایش ناگهانی جریان ناشی از برخورد با خودرو یا مانع، فرمان معکوس شدن حرکت را صادر می‌کند. ترکیب انکدر و تشخیص مانع آمپرمتریک دقیق‌ترین روش برای رعایت حد نیروهای ایمنی استاندارد EN 12453 و EN 16005 است."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "برای مجتمع‌های دارای رمپ شیب‌دار یا درب‌های سنگین، جک هیدرولیک مناسب‌تر است یا براشلس ۲۴ ولت؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "در درب‌های بسیار سنگین بالای ۴۰۰ تا ۶۰۰ کیلوگرم به ازای هر لنگه، دهانه‌های بادگیر یا پارکینگ‌های بسیار پرتردد با رمپ مستقیم، جک‌های الکتروهیدرولیک به دلیل انتقال نیرو با سیال تحت فشار، استهلاک مکانیکی ماردون را حذف می‌کنند و طول عمر بالایی دارند. با این حال مصرف جریان پمپ هیدرولیک هنگام شروع حرکت بالاتر است و برای پشتیبانی قطع برق به بانک باتری با ظرفیت بالاتر نیاز دارد؛ در حالی که جک‌های براشلس ۲۴ ولت برای وزن‌های استاندارد تا سنگین متوسط راندمان برقی بالاتر و پشتیبانی UPS اقتصادی‌تری فراهم می‌کنند."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "عمر مفید باتری‌های UPS درب اتوماتیک در آب‌وهوای تهران چقدر است و چه زمانی باید تعویض شوند؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "باتری‌های سیلد اسید VRLA نوع AGM یا ژل معمولاً بین ۱۸ تا ۳۶ ماه عمر مفید دارند؛ اما نصب تابلو فرمان زیر تابش مستقیم آفتاب تابستان تهران (بالای ۴۰ درجه) یا سرمای شدید زمستان در جعبه‌های غیرایزوله می‌تواند این عمر را به کمتر از ۱۲ تا ۱۸ ماه کاهش دهد. مدیران ساختمان باید هر ۶ ماه در سرویس دوره‌ای، ولتاژ شارژ شناور (Float Voltage حدود ۱۳٫۵ تا ۱۳٫۸ ولت به ازای هر باتری ۱۲ ولت) و سلامت باتری زیر بار واقعی قطع برق را آزمایش کنند."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">رفتن به محتوای اصلی</a>
+<div class="progress" aria-hidden="true"></div>
+
+<noscript>
+  <header>
+    <nav aria-label="ناوبری اصلی">
+      <a href="../">صفحه اصلی</a> |
+      <a href="../products">محصولات و خدمات</a> |
+      <a href="../articles" aria-current="page">مقالات</a> |
+      <a href="../contact">ارتباط با ما</a> |
+      <a href="../en/" lang="en" hreflang="en">English</a>
+    </nav>
+  </header>
+</noscript>
+
+<main id="main" data-article-detail data-font-scale="sm" data-reading-minutes="26">
+  <article aria-labelledby="article-title">
+    <header class="article-detail-head">
+      <div class="wrap">
+        <nav class="breadcrumb" aria-label="مسیر صفحه">
+          <a href="../">صفحه اصلی</a>
+          <span class="breadcrumb-sep" aria-hidden="true">/</span>
+          <a href="../articles">مقالات</a>
+          <span class="breadcrumb-sep" aria-hidden="true">/</span>
+          <span aria-current="page">مقایسه موتورها، برد کنترل و UPS</span>
+        </nav>
+
+        <div class="article-detail-meta">
+          <time datetime="2026-12-03">۱۲ آذر ۱۴۰۵</time>
+          <span aria-hidden="true">·</span>
+          <span>۲۶ دقیقه مطالعه</span>
+          <span aria-hidden="true">·</span>
+          <span>تیم فنی نوین درب</span>
+        </div>
+
+        <h1 id="article-title" class="article-detail-title">مقایسه فنی <em>موتورها</em>، برد کنترل و سیستم برق اضطراری UPS در درب‌های اتوماتیک</h1>
+        <p class="article-detail-lead">تحلیل مهندسی و کاربردی سیستم‌های محرک ۲۲۰ ولت AC، براشلس ۲۴ ولت، هیدرولیک، توبولار و ساید در کنار معماری برد کنترل، انکدرهای ایمنی EN 12453 و فرمول محاسبهٔ بانک باتری UPS برای مدیران ساختمان و سازندگان در تهران.</p>
+
+        <div class="article-spec-card">
+          <h2 class="article-aside-heading">مشخصات راهنما</h2>
+          <dl class="article-spec-list">
+            <div class="article-spec-row">
+              <dt>کاربری</dt>
+              <dd>مدیران ساختمان، سازندگان و کارفرمایان</dd>
+            </div>
+            <div class="article-spec-row">
+              <dt>زمان مطالعه</dt>
+              <dd>۲۶ دقیقه</dd>
+            </div>
+          </dl>
+        </div>
+
+        <figure class="article-cover">
+          <div class="article-cover-frame">
+            <img src="../assets/projects-images/motors-control-boards-ups-cover.jpg" alt="برش مهندسی موتور براشلس ۲۴ ولت، چرخ‌دنده حلزونی، برد کنترل میکروپروسسوری، باتری UPS و چشمی ایمنی درب اتوماتیک" width="1376" height="768" sizes="(max-width: 63.99em) 100vw, 1120px" loading="eager" fetchpriority="high" decoding="async">
+          </div>
+          <figcaption class="article-figcaption">نمایش برش مهندسی چرخهٔ یکپارچهٔ قدرت و ایمنی در درب‌های اتوماتیک: موتور براشلس و گیربکس حلزونی، برد پردازشگر با انکدر موقعیت، بانک باتری ۲۴ ولت UPS و فرستنده/گیرندهٔ فتوسل.</figcaption>
+        </figure>
+      </div>
+    </header>
+
+    <section class="article-body-band" aria-label="متن اصلی مقاله">
+      <div class="wrap article-layout">
+        <aside class="article-aside" aria-label="خلاصه و دسترسی سریع مقاله">
+          <div class="article-aside-sticky">
+            <div class="article-reader-bar" data-reader-bar>
+              <div class="article-reading-head">
+                <span class="article-reading-meta">
+                  <span>مطالعه</span>
+                  <span class="article-reading-pct" data-reading-pct>۰٪</span>
+                </span>
+                <span data-reading-remaining>حدود ۲۶ دقیقه باقیمانده</span>
+              </div>
+              <div class="article-reading-track" aria-hidden="true">
+                <span class="article-reading-fill" data-reading-progress-fill></span>
+              </div>
+              <div class="article-reader-controls">
+                <div class="article-size-group" role="group" aria-label="اندازه متن مقاله">
+                  <button type="button" class="article-size-btn" data-reader-size="sm" aria-pressed="true" aria-label="اندازه متن کوچک" title="متن کوچک">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h9M8.5 9v9M15 13h5"/></svg>
+                  </button>
+                  <button type="button" class="article-size-btn" data-reader-size="md" aria-pressed="false" aria-label="اندازه متن عادی" title="متن عادی">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M12 6v12M9.5 18h5"/></svg>
+                  </button>
+                  <button type="button" class="article-size-btn" data-reader-size="lg" aria-pressed="false" aria-label="اندازه متن بزرگ" title="متن بزرگ">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h11M9.5 5v14M16 12h4M18 10v4"/></svg>
+                  </button>
+                </div>
+                <div class="article-tool-actions">
+                  <button type="button" class="article-tool-btn article-theme-btn" data-reader-theme aria-pressed="false" aria-label="تغییر به تم مشکی مطالعه" title="تم مشکی / روشن">
+                    <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
+                    <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41-1.41M19.07 4.93l-1.41 1.41"/></svg>
+                  </button>
+                  <button type="button" class="article-tool-btn" data-print-article aria-label="چاپ یا ذخیره PDF مقاله" title="چاپ / PDF">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <nav class="article-toc" aria-label="فهرست مطالب مقاله">
+              <h2 class="article-aside-heading">فهرست مطالب</h2>
+              <ol class="article-toc-list">
+                <li><a href="#sec-01" aria-current="true"><span class="article-toc-num">۰۱</span><span>معماری سه‌گانهٔ الکتریکال: چرا موتور به‌تنهایی کافی نیست؟</span></a></li>
+                <li><a href="#sec-02"><span class="article-toc-num">۰۲</span><span>کالبدشکافی و مقایسهٔ فنی پنج نسل موتور درب‌های اتوماتیک</span></a></li>
+                <li><a href="#sec-03"><span class="article-toc-num">۰۳</span><span>برد کنترل هوشمند، انکدر و تشخیص مانع استاندارد</span></a></li>
+                <li><a href="#sec-04"><span class="article-toc-num">۰۴</span><span>مهندسی برق اضطراری UPS، محاسبهٔ باتری و موج سینوسی</span></a></li>
+                <li><a href="#sec-05"><span class="article-toc-num">۰۵</span><span>سناریوهای واقعی ساختمان‌ها و اقتصاد مالکیت ده‌ساله</span></a></li>
+                <li><a href="#sec-06"><span class="article-toc-num">۰۶</span><span>خطاهای اجرایی در تهران و چک‌لیست تحویل مهندسی</span></a></li>
+                <li><a href="#sec-07"><span class="article-toc-num">۰۷</span><span>پرسش‌های متداول تخصصی و ثبت درخواست مشاوره</span></a></li>
+              </ol>
+            </nav>
+
+            <div class="article-aside-note">
+              <h2 class="article-aside-heading">انتخاب دقیق موتور و UPS پروژه</h2>
+              <p>برای بررسی توان موتور، مدل برد فرمان و محاسبهٔ ظرفیت باتری پشتیبان متناسب با تعداد واحدها و شرایط برق ساختمان در تهران، مشخصات ورودی را ثبت کنید.</p>
+              <a class="btn btn--secondary" href="../contact">ثبت درخواست مشاوره فنی</a>
+            </div>
+          </div>
+        </aside>
+
+        <div class="article-prose">
+          <div class="article-prose-block">
+            <p class="article-prose-intro">در بسیاری از قراردادهای ساختمانی، ارزیابی سیستم ورودی تنها به مقایسهٔ نام برند موتور یا ضخامت پروفیل خلاصه می‌شود؛ اما تجربهٔ بهره‌برداری در برج‌های مسکونی، پارکینگ‌های پرتردد و مراکز تجاری تهران نشان می‌دهد که بیش از هفتاد درصد توقف‌های ناگهانی، خرابی‌های پرهزینهٔ سال دوم و حوادث برخورد خودرو یا عابر نه از ضعف سازهٔ فلزی، بلکه از ناهماهنگی میان سه قلب تپندهٔ سیستم ناشی می‌شود: معماری موتور محرک، منطق پردازشی برد کنترل و طراحی منبع تغذیهٔ اضطراری UPS.</p>
+            <p>اگر پیش‌تر در <a href="./automatic-door-buying-guide">راهنمای جامع خرید درب اتوماتیک</a> معیارهای معماری، فضا و انتخاب بین هفت خانوادهٔ سیستم‌های تردد را مرور کرده‌اید یا در <a href="./parking-jack-selection-guide">راهنمای انتخاب جک پارکینگی</a> با اثر وزن و بادخور روی بازوی محرک آشنا شده‌اید، این مرجع مهندسی یک لایه عمیق‌تر به درون مکانیزم و مدارهای الکتریکی می‌رود. هدف ما آن است که مدیران ساختمان، سازندگان و کارفرمایان پیش از خرید یا ارتقای تجهیزات بدانند تفاوت واقعی موتور براشلس ۲۴ ولت با القایی ۲۲۰ ولت در سیکل کاری و گرمایش سیم‌پیچ چیست، چگونه انکدر و تشخیص مانع آمپرمتریک ایمنی استاندارد EN 12453 را تضمین می‌کنند و چرا اتصال یک UPS معمولی کامپیوتری با موج شبه‌سینوسی به موتور کرکره یا جک پارکینگی می‌تواند به سوختن خازن و خرابی سیم‌پیچ بینجامد.</p>
+            <div class="article-stats">
+              <div class="article-stat-card">
+                <strong class="article-stat-val">۸۵ تا ۹۰٪</strong>
+                <span class="article-stat-label">راندمان الکتریکی براشلس ۲۴V</span>
+                <span class="article-stat-note">سیکل کاری تا ۱۰۰٪ تردد مداوم</span>
+              </div>
+              <div class="article-stat-card">
+                <strong class="article-stat-val">۱۲۰–۱۴۰ °C</strong>
+                <span class="article-stat-label">آستانهٔ قطع حرارتی توبولار</span>
+                <span class="article-stat-note">محدودیت کارکرد پیوستهٔ ~۴ دقیقه</span>
+              </div>
+              <div class="article-stat-card">
+                <strong class="article-stat-val">۵۰٪ DoD</strong>
+                <span class="article-stat-label">عمق دشارژ ایمن باتری VRLA</span>
+                <span class="article-stat-note">معادل ۱۴۴ Wh مفید در پک ۲۴V 12Ah</span>
+              </div>
+              <div class="article-stat-card">
+                <strong class="article-stat-val">EN 12453 / 16005</strong>
+                <span class="article-stat-label">مرجع نیروی برخورد ایمن</span>
+                <span class="article-stat-note">الزام انکدر و معکوس‌شدن لحظه‌ای</span>
+              </div>
+            </div>
+          </div>
+
+          <section id="sec-01" class="article-prose-block" aria-labelledby="sec-01-title">
+            <h2 id="sec-01-title">۰۱. معماری سه‌گانهٔ الکتریکال: چرا موتور به‌تنهایی کافی نیست؟</h2>
+            <p>در نگاه مهندسی، یک درب اتوماتیک ماشین ساده‌ای نیست که صرفاً با فشردن کلید ریموت برق را به سیم‌پیچ برساند. زمانی که خودرویی با سرعت کم وارد رمپ می‌شود یا عابری سالمند در آستانهٔ لابی مکث می‌کند، کل مجموعه باید ظرف کسری از ثانیه مجموعه‌ای از محاسبات مکانیکی و الکترونیکی را هم‌زمان اجرا کند. موتور وظیفهٔ تبدیل انرژی الکتریکی به گشتاور یا فشار سیال را بر عهده دارد، برد کنترل نقش مغز متفکری را بازی می‌کند که موقعیت، سرعت، آمپر مصرفی و وضعیت تمام سنسورهای حفاظتی را می‌خواند، و مدار تغذیهٔ اضطراری تضمین می‌کند که هنگام نوسان ولتاژ شبکه یا خاموشی‌های فصلی برق تهران، تمام این هوشمندسازی یک‌باره از کار نیفتد.</p>
+            <p>در سبد فنی <a href="../products">محصولات و خدمات نوین درب تهران</a> شش خانوادهٔ کاملاً موتوریزه شامل <a href="../products/jack">جک‌های پارکینگی</a>، <a href="../products/glass">درب‌های شیشه‌ای اتوماتیک</a>، <a href="../products/shutter">درب‌های کرکره‌ای</a>، <a href="../products/barrier">راهبندهای اتوماتیک</a>، <a href="../products/folding">درب‌های فولدینگ</a> و <a href="../products/sectional">درب‌های سکشنال</a> قرار دارند که هرکدام با توجه به هندسهٔ حرکت و جرم متحرک، ترکیبی ویژه از موتور، گیربکس، برد و باتری را می‌طلبند؛ در حالی که سامانهٔ <a href="../products/balcony">شیشهٔ بالکنی</a> با تکیه بر حرکت دستی بدون موتور، ریل استیل ضدزنگ و بلبرینگ‌های صنعتی کار می‌کند و عملاً نیازی به مدار قدرت ندارد. اشتباه رایج در پروژه‌های ساختمانی زمانی رخ می‌دهد که کارفرما صرفاً موتور پرقدرتی خریداری می‌کند، اما روی برد آن انکدر یا مدار کنترل گشتاور دقیق وجود ندارد یا برای ساختمان پرتردد از موتوری با سیکل کاری ۳۰ درصد استفاده می‌شود.</p>
+            <figure class="article-inline-figure">
+              <div class="article-inline-figure-frame">
+                <img src="../assets/projects-images/motor-gate-operator-assembly.jpg" alt="مجموعهٔ واقعی موتور درب پارکینگی به همراه باکس باتری پشتیبان UPS، شانهٔ دنده‌شانه و چشمی ایمنی مادون قرمز روی ستون" width="1280" height="988" sizes="(max-width: 63.99em) 100vw, 704px" loading="lazy" decoding="async">
+              </div>
+              <figcaption class="article-figcaption">یکپارچگی سه رکن در یک نصب واقعی: یونیت موتور و گیربکس متصل به شانهٔ حرکت، باکس جانبی باتری پشتیبان برای کارکرد در قطع برق و سنسور فتوسل نصب‌شده روی ستون ورودی برای پیشگیری از برخورد.</figcaption>
+            </figure>
+            <aside class="article-aside-note article-callout--info">
+              <h3 class="article-aside-heading">اصل توازن مهندسی در ورودی ساختمان</h3>
+              <p>اگر قوی‌ترین موتور بازار روی برد کنترلی نصب شود که قابلیت کاهش سرعت انتهایی و تشخیص آمپرمتریک دقیق ندارد، ضربه‌های انتهای کورس ظرف یک تا دو سال چرخ‌دنده، ماردون و یاتاقان‌های همان موتور قدرتمند را متلاشی می‌کند. برعکس، بهترین برد کنترل نیز اگر تغذیهٔ بدون ارت یا UPS غیراستاندارد دریافت کند، با نوسان ولتاژ دچار خطای رله و سوختن میکروکنترلر می‌شود.</p>
+            </aside>
+          </section>
+
+          <section id="sec-02" class="article-prose-block" aria-labelledby="sec-02-title">
+            <h2 id="sec-02-title">۰۲. کالبدشکافی و مقایسهٔ فنی پنج نسل موتور درب‌های اتوماتیک</h2>
+            <p>در صنعت اتوماسیون ورودی ساختمان، موتورها بر اساس ولتاژ کاری، نحوهٔ انتقال قدرت و ظرفیت دفع حرارت به پنج دستهٔ اصلی تقسیم می‌شوند. شناخت دقیق رفتار هر دسته زیر بار واقعی و دمای تابستان یا زمستان تهران، جلوی انتخاب موتورهای نامتناسب با نرخ تردد ساختمان را می‌گیرد. نخستین و قدیمی‌ترین نسل، موتورهای القایی تک‌فاز <strong>۲۲۰ ولت AC</strong> هستند که هنوز در بسیاری از جک‌های بازویی مسکونی کم‌واحد و موتورهای کرکرهٔ برقی به کار می‌روند. این موتورها برای ایجاد اختلاف فاز و گشتاور راه‌اندازی به خازن راه‌انداز متکی‌اند و سرعت نامی آن‌ها تابع مستقیم فرکانس ۵۰ هرتز برق شهر است. مزیت اصلی موتور ۲۲۰ ولت ساختار ساده‌تر و گشتاور خام مناسب روی درب‌های سبک تا نیمه‌سنگین است، اما نقطهٔ ضعف بنیادی آن بالا رفتن سریع دمای سیم‌پیچ در رفت‌وآمدهای پیاپی است؛ به‌طوری‌که سیکل کاری استاندارد آن‌ها معمولاً میان ۳۰ تا ۴۰ درصد محدود می‌شود و در ساعات اوج تردد صبح و عصر مجتمع‌های پرجمعیت، کلید حرارتی داخلی فرمان توقف موقت می‌دهد.</p>
+            <p>نسل دوم که امروزه استاندارد طلایی ترددهای بالا در درب‌های شیشه‌ای، راهبندهای سریع و جک‌های پیشرفته محسوب می‌شود، موتورهای <strong>براشلس ۲۴ ولت DC</strong> یا BLDC هستند. در موتورهای ۲۴ ولت جاروبکی قدیمی، اصطکاک مداوم زغال با کلکتور هم گرمای مضاعف تولید می‌کرد و هم پس از چند ده هزار تردد نیازمند تعویض زغال و سرویس کلکتور بود؛ اما در معماری براشلس، جاروبک فیزیکی به‌کلی حذف شده است و کموتاسیون یا جابه‌جایی میدان مغناطیسی به‌صورت تمام‌الکترونیکی توسط درایو اینورتر برد و سنسورهای موقعیت انجام می‌گیرد. نتیجهٔ این طراحی رسیدن راندمان الکتریکی موتور به محدودهٔ ۸۵ تا ۹۰ درصد و امکان دستیابی به سیکل کاری ۱۰۰ درصد مداوم بدون داغ شدن استاتور است. علاوه بر این، اینرسی پایین روتور در موتورهای براشلس به برد اجازه می‌دهد سرعت را از ۰٫۴ تا ۰٫۸ متر بر ثانیه به‌نرمی تغییر دهد و در لحظهٔ برخورد با مانع بدون تنش مکانیکی مسیر را معکوس کند.</p>
+            <figure class="article-inline-figure">
+              <div class="article-inline-figure-frame">
+                <img src="../assets/projects-images/bldc-stator-winding-detail.jpg" alt="نمای دقیق سیم‌پیچ مسی استاتور و سنسورهای اثر هال در یک موتور براشلس DC" width="1280" height="1067" sizes="(max-width: 63.99em) 100vw, 704px" loading="lazy" decoding="async">
+              </div>
+              <figcaption class="article-figcaption">سیم‌پیچ مسی استاتور و سنسورهای اثر هال (Hall Effect) در یک موتور براشلس DC؛ نبود جاروبک اصطکاکی باعث کاهش شدید گرما، سکوت حرکتی و کارکرد پیوسته در ساعات اوج تردد می‌شود.</figcaption>
+            </figure>
+            <p>در دهانه‌های بسیار سنگین، بادگیر یا پارکینگ‌هایی که تردد خودروهای سنگین و درب‌های دولنگه با وزن بیش از ۴۰۰ تا ۶۰۰ کیلوگرم در هر لنگه مطرح است، جایگزین مهندسی دیگر یعنی <strong>جک الکتروهیدرولیک</strong> وارد میدان می‌شود. در این سیستم، موتور الکتریکی مستقیماً شفت ماردون را نمی‌چرخاند، بلکه پمپ هیدرولیکی را می‌راند تا روغن هیدرولیک پرفشار پیستون بازو را به حرکت درآورد. انتقال نیرو از طریق سیال عملاً سایش فلز روی فلز دنده‌های ماردون را از میان می‌برد و در برابر ضربه‌های باد یا لنگه‌های طویل تا ۴ متر دوام خارق‌العاده‌ای دارد؛ با این حال باید دانست که تبدیل انرژی از الکتریکی به هیدرولیک و سپس مکانیکی، جریان کششی لحظه‌ای بیشتری در هر چرخه مصرف می‌کند و هنگام طراحی UPS برای قطع برق به بانک باتری بزرگ‌تری نیاز دارد.</p>
+            <p>در بخش کرکره‌های برقی و درب‌های بالاروندهٔ تجاری نیز انتخاب نادرست میان <strong>موتور توبولار</strong> و <strong>موتور ساید گیربکسی</strong> منشأ بسیاری از خرابی‌های بازار است. موتور توبولار ساختاری استوانه‌ای دارد که مستقیماً درون لولهٔ شفت کرکره جای می‌گیرد و با کمک گیربکس سیاره‌ای داخلی، گشتاوری معمولاً بین ۱۰ تا ۱۲۰ نیوتن‌متر و در مدل‌های تقویت‌شده تا ۳۰۰ نیوتن‌متر تولید می‌کند. به دلیل محبوس بودن موتور داخل یک لولهٔ فلزی بسته، امکان گردش هوا برای خنک‌سازی وجود ندارد؛ از این‌رو تقریباً تمامی موتورهای توبولار AC دارای محدودیت کارکرد پیوستهٔ حدود ۴ دقیقه هستند و اگر کرکره چند بار پشت‌سرهم بالا و پایین برود، ترموگار دوفلزی در دمای ۱۲۰ تا ۱۴۰ درجهٔ سانتی‌گراد برق موتور را به مدت ۱۵ تا ۳۰ دقیقه قطع می‌کند. در نقطهٔ مقابل، موتور ساید بیرون از شفت نصب می‌شود، محفظهٔ فلزی بزرگ‌تر و پره‌های خنک‌کننده دارد، با رنج ۳۰۰ تا ۱۵۰۰ کیلوگرم و سیستم ترمز ضدسقوط پاراشوت عرضه می‌شود و در زنجیر دستی خلاص‌کن آن امکان بالابردن ایمن کرکره هنگام قطع برق بدون فشار به گیربکس تعبیه شده است.</p>
+            <p>سرانجام در <a href="../products/sectional">درب‌های سکشنال زیرسقفی</a> و مدل‌های مدرن <a href="../products/folding">درب فولدینگ تاشو</a>، نقش اصلی کاهش بار موتور را فنرهای پیچشی بالانس‌شده یا یراق مفصلی ایفا می‌کنند. در یک درب سکشنال استاندارد، موتور سقفی تسمه‌ای یا موتور ساید شفتی تنها وظیفهٔ غلبه بر اصطکاک بسیار اندک ریل و جابه‌جایی کنترل‌شدهٔ پنل‌های عایق ۴۰ میلی‌متری را بر عهده دارد؛ به‌طوری‌که صدای کارکرد آن با ریل تسمه‌ای در حد صدای زمزمه برای واحدهای طبقهٔ اول نامحسوس باقی می‌ماند. جدول زیر تفاوت‌های فنی هر پنج معماری موتور را کنار هم قرار داده است.</p>
+            <div class="article-table-wrap">
+              <table class="article-table article-table--striped article-table--compact">
+                <caption class="article-table-caption">مقایسهٔ مهندسی پنج معماری موتور در سیستم‌های درب اتوماتیک و تجهیزات تردد</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">نوع موتور</th>
+                    <th scope="col">سیکل کاری (Duty Cycle)</th>
+                    <th scope="col">راندمان و مدیریت حرارت</th>
+                    <th scope="col">سازگاری با باتری UPS</th>
+                    <th scope="col">کاربرد استاندارد در ساختمان</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">۲۲۰ ولت القایی AC</th>
+                    <td>۳۰٪ تا ۴۰٪ (متناوب مسکونی)</td>
+                    <td>گرم شدن سریع سیم‌پیچ در تردد پیاپی؛ وابسته به خازن راه‌انداز</td>
+                    <td>نیازمند اینورتر سینوسی خالص با ظرفیت ۳ برابر توان هجومی</td>
+                    <td>جک لولایی کم‌واحد، برخی درب‌های ریلی سبک</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">براشلس ۲۴ ولت DC (BLDC)</th>
+                    <td>۸۰٪ تا ۱۰۰٪ (تردد مداوم صنعتی)</td>
+                    <td>بسیار کم‌حرارت؛ راندمان ۸۵ تا ۹۰٪ بدون سایش جاروبک</td>
+                    <td>عالی؛ اتصال مستقیم به دو باتری ۱۲ ولت سری بدون اتلاف اینورتر</td>
+                    <td>درب شیشه‌ای اتوماتیک، راهبند سریع، جک و سکشنال پرتردد</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">الکتروهیدرولیک</th>
+                    <td>۷۰٪ تا ۱۰۰٪ سنگین</td>
+                    <td>انتقال حرارت بهتر از طریق گردش روغن؛ مقاومت بالا در بادخور</td>
+                    <td>مصرف آمپر بالاتر پمپ در لحظهٔ شروع؛ نیازمند بانک باتری قوی‌تر</td>
+                    <td>درب‌های بسیار سنگین تا ۶۰۰ کیلوگرم، راهبند و فولدینگ صنعتی</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">توبولار درون‌لوله‌ای</th>
+                    <td>محدود (~۴ دقیقه کار پیوسته)</td>
+                    <td>محبوس درون لوله؛ قطع حرارتی در ۱۲۰–۱۴۰ °C</td>
+                    <td>وابسته به UPS سینوسی ۲۲۰V با توان لحظه‌ای کافی</td>
+                    <td>مغازه‌ها و پارکینگ‌های سبک با تردد محدود روزانه و فضای کم</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">ساید گیربکسی و سقفی تسمه‌ای</th>
+                    <td>متوسط تا بالا (S3/S4)</td>
+                    <td>خنک‌کاری آزاد محیطی؛ مجهز به پاراشوت و زنجیر دستی</td>
+                    <td>مدل‌های ۲۴V DC داخلی یا پشتیبانی مستقیم سینوسی ۲۲۰V در مدل AC</td>
+                    <td>کرکره برقی عریض، درب سکشنال، فولدینگ کارگاهی و سوله‌ها</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <aside class="article-product-card">
+              <a class="article-product-card-media" href="../products/shutter"><img src="../assets/projects-images/shutter-1.jpg" alt="درب‌های کرکره‌ای" width="320" height="240" loading="lazy" decoding="async"></a>
+              <div class="article-product-card-body">
+                <span class="article-product-card-kicker">محصول پیشنهادی</span>
+                <h3 class="article-product-card-title"><a href="../products/shutter">درب‌های کرکره‌ای</a></h3>
+                <p>انتخاب تخصصی میان موتور توبولار و ساید گیربکسی همراه با سیستم ضدسقوط پاراشوت، ریل مویی‌دار ضدصدا و موتورهای مجهز به UPS برای دهانه‌های پارکینگی و تجاری.</p>
+                <div class="article-inline-cta-actions">
+                  <a class="btn btn--primary" href="../products/shutter">مشاهدهٔ مشخصات <svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+                  <a class="btn btn--secondary" href="../contact?service=shutter">استعلام قیمت</a>
+                </div>
+              </div>
+            </aside>
+          </section>
+
+          <section id="sec-03" class="article-prose-block" aria-labelledby="sec-03-title">
+            <h2 id="sec-03-title">۰۳. برد کنترل هوشمند، انکدر و تشخیص مانع استاندارد</h2>
+            <p>اگر موتور بازوی اجرایی درب باشد، برد کنترل یا مرکز فرمان به‌معنای واقعی سیستم عصبی آن است. تا یک دههٔ پیش، بسیاری از تابلو فرمان‌ها از مدارهای تایمر ساده و رله‌های مکانیکی تشکیل شده بودند که در آن‌ها کاربر تنها می‌توانست زمان باز ماندن یا قطع برق موتور پس از چند ثانیه را تعیین کند. مشکل بزرگ این معماری آن بود که با سفت شدن لولا در هوای سرد، وزش باد مخالف یا افت ولتاژ شبانهٔ شبکه، مدت زمان حرکت تغییر می‌کرد و درب یا نیمه‌باز می‌ماند یا با شدت به ستون و قفل برقی می‌کوبید. در بردهای مدرن ریزپردازنده‌محور که روی اپراتورهای براشلس و سیستم‌های به‌روز نصب می‌شوند، کل چرخهٔ حرکت بر اساس منطق حلقه بسته و بازخورد لحظه‌ای مدیریت می‌شود.</p>
+            <p>نخستین فناوری کلیدی روی این بردها <strong>انکدر مغناطیسی یا نوری</strong> است. انکدر با شمارش دقیق پالس‌های چرخش محور موتور در هر دور، موقعیت لحظه‌ای لنگه یا پنل را با دقت میلی‌متری در حافظهٔ برد ثبت می‌کند. به کمک این داده‌ها، کنترلر دقیقاً در ۱۰ تا ۱۵ درصد پایانی مسیر کورس با تغییر مدولاسیون پهنای پالس (PWM) ولتاژ ارسالی را کاهش می‌دهد تا درب با پروفیل نرم‌توقف یا Slow Down بدون کوچک‌ترین کوبش روی استوپر آرام بگیرد. این قابلیت به‌تنهایی طول عمر یراق‌آلات، قفل سولنوئیدی درب شیشه‌ای و چرخ‌دنده‌های جک را چند برابر افزایش می‌دهد و صدای بسته شدن در نیمه‌شب را حذف می‌کند.</p>
+            <figure class="article-inline-figure">
+              <div class="article-inline-figure-frame">
+                <img src="../assets/projects-images/electronic-control-board-unit.jpg" alt="نمای داخلی یک برد کنترل الکترونیکی با ریزپردازنده، رله‌های فرمان، رگولاتور تغذیه و ترمینال‌های ارتباطی درون محفظه" width="1200" height="675" sizes="(max-width: 63.99em) 100vw, 704px" loading="lazy" decoding="async">
+              </div>
+              <figcaption class="article-figcaption">معماری یک مدار کنترل مدرن در محفظهٔ حفاظتی: رله‌های سوئیچینگ قدرت، میکروکنترلر مرکزی، مدار رگولاتور ولتاژ با هیت‌سینک حرارتی و ترمینال‌های مجزای سنسور و تغذیه.</figcaption>
+            </figure>
+            <p>فناوری حیاتی دوم که پیوند مستقیم با استاندارد اروپایی ایمنی <strong>EN 12453</strong> (ویژهٔ دروازه‌های خودرویی) و <strong>EN 16005</strong> (ویژهٔ ورودی‌های عابر پیاده) دارد، قابلیت <strong>تشخیص مانع آمپرمتریک</strong> است. هنگامی که درب با حرکت روان باز یا بسته می‌شود، جریان کشیده‌شده توسط موتور براشلس منحنی پایدار و قابل پیش‌بینی دارد؛ اما اگر خودرویی در مسیر لنگه متوقف شده باشد یا کودکی زیر پنل سکشنال قرار بگیرد، مقاومت مکانیکی لحظه‌ای جهش ناگهانی در میکروآمپر جریان ایجاد می‌کند. برد ۲۴ ولت به سبب اینرسی اندک روتور می‌تواند در کسری از دهم ثانیه این افزایش جریان را شناسایی کرده و پیش از رسیدن نیروی برخورد به حد آسیب‌رسان استاندارد، موتور را متوقف و به جهت مخالف برگرداند. در نقطهٔ مقابل، موتورهای ۲۲۰ ولت AC به علت جرم چرخشی و اینرسی بالاتر استاتور و روتور، پس از قطع فرمان رله نیز لحظه‌ای به حرکت ادامه می‌دهند؛ از همین رو برای پاس کردن الزامات ایمنی در سیستم‌های ۲۲۰ ولت سنگین، تکیه به برد کافی نیست و نصب تجهیزات تکمیلی مانند لاستیک لبهٔ حساس به فشار مطابق استاندارد <strong>EN 12978</strong> در لبهٔ زیرین درب یا جفت فتوسل رفت‌وبرگشت الزامی می‌شود.</p>
+            <p>سومین وجه تمایز بردهای کنترل پیشرفته، مدیریت هوشمند سنسورها و سیستم‌های کنترل تردد است. در <a href="../products/glass">درب‌های شیشه‌ای اتوماتیک</a> اداری و درمانی، برد فرمان باید علاوه بر رادارهای مایکروویو حرکتی دوطرفه، سیگنال سنسور پرده‌ای حضور ایستا را با اولویت ایمنی مطلق بخواند تا اگر مراجعه کننده‌ای چند ثانیه زیر کادر درب ایستاد، لنگه هرگز حرکت نکند؛ همچنین اتصال به سلکتور پنج‌حالته امکان بازشوی نیمه‌باز زمستانی (فصل سرما و حفظ انرژی تهویه مطبوع) و قفل برقی شبانه را فراهم می‌آورد. در گیت‌های کنترل خودرو مجهز به <a href="../products/barrier">راهبند اتوماتیک</a> نیز برد فرمان به‌صورت هم‌زمان ورودی لوپ دتکتور القایی دفن‌شده در آسفالت، چشمی ایمنی، تگ برد بلند UHF و دوربین پلاک‌خوان LPR را تجمیع می‌کند تا بوم تا خروج کامل بدنه و تریلر خودرو فرمان بستن صادر نکند.</p>
+            <figure class="article-inline-figure">
+              <div class="article-inline-figure-frame">
+                <img src="../assets/projects-images/barrier-pivot-gearmotor-mech.jpg" alt="راهبند اتوماتیک پارکینگی نصب‌شده در مسیر عبور با شیارهای مستطیلی لوپ دتکتور القایی در آسفالت" width="1200" height="900" sizes="(max-width: 63.99em) 100vw, 704px" loading="lazy" decoding="async">
+              </div>
+              <figcaption class="article-figcaption">نمای اجرایی کنترل تردد هوشمند روی راهبند پارکینگی؛ شیارهای هندسی روی آسفالت، جایگاه حلقهٔ القایی لوپ دتکتور را نشان می‌دهد که با ارسال سیگنال پیوسته به برد کنترل، از فرود آمدن بوم روی خودرو جلوگیری می‌کند.</figcaption>
+            </figure>
+            <div class="article-columns article-columns--50-50">
+              <div class="article-column-box">
+                <h4 class="article-column-title">برد کنترل اینورتر/PWM ۲۴ ولت با انکدر</h4>
+                <p>پایش دقیق میلی‌متری کورس حرکت، تنظیم دیجیتال سرعت شروع و توقف نرم، تشخیص مانع آمپرمتریک بسیار حساس منطبق با EN 12453، پشتیبانی بومی از شارژر هوشمند دو مرحله‌ای باتری و امکان تنظیم زمان و گشتاور مستقل برای هر لنگه.</p>
+              </div>
+              <div class="article-column-box">
+                <h4 class="article-column-title">برد کنترل رله‌ای ۲۲۰ ولت سنتی</h4>
+                <p>ساختار ساده بر پایهٔ تایمر کارکرد و تغییر فاز خازن؛ مناسب فضاهای کم‌تردد با بودجهٔ محدود، اما فاقد کنترل دقیق گشتاور لحظه‌ای، وابستگی شدید به میکروسوئیچ مکانیکی انتهایی و نیازمند فتوسل دوطرفه و آنتی‌پینچ برای ایمنی کامل.</p>
+              </div>
+            </div>
+          </section>
+
+          <section id="sec-04" class="article-prose-block" aria-labelledby="sec-04-title">
+            <h2 id="sec-04-title">۰۴. مهندسی برق اضطراری UPS، محاسبهٔ باتری و موج سینوسی</h2>
+            <p>در شهر تهران، قطعی‌های برنامه‌ریزی‌شده یا افت ولتاژ اوج مصرف تابستان و زمستان یکی از اصلی‌ترین دغدغه‌های مدیران ساختمان برای باز و بسته شدن ایمن پارکینگ و ورودی تجاری است. با این حال بخش بزرگی از نارضایتی‌های پس از نصب زمانی اتفاق می‌افتد که ظرفیت باتری به‌صورت چشمی و بدون محاسبهٔ جریان مصرفی انتخاب می‌شود یا برای یک موتور ۲۲۰ ولت القایی، دستگاه UPS غیرمتناسب با بار سلفی به کار می‌رود. درک چهار کمیت کلیدی یعنی جریان آماده‌به‌کار یا Standby، جریان بار فعال، عمق دشارژ ایمن باتری و نوع شکل موج خروجی، کل ابهام این بخش را به‌طور علمی حل می‌کند.</p>
+            <p>نخست باید توجه داشت که یک سیستم درب اتوماتیک حتی در حالت توقف کامل نیز برق مصرف می‌کند؛ برد الکترونیکی، گیرندهٔ رادیویی ریموت، فرستنده و گیرندهٔ فتوسل‌ها، رادار مایکروویو یا لوپ دتکتور و ماژول‌های کنترل دسترسی به‌طور شبانه‌روزی جریانی حدود ۴۰ تا ۱۰۰ میلی‌آمپر می‌کشند. اگر مصرف استندبای کل مدار ۵۰ میلی‌آمپر (۰٫۰۵ آمپر) باشد، در ۲۴ ساعت قطعی یا اختلال شارژ حدود ۱٫۲ آمپرساعت از ظرفیت باتری تنها برای بیدار نگه داشتن حسگرها مصرف می‌شود. در گام دوم، انرژی هر چرخهٔ کامل باز و بسته شدن محاسبه می‌گردد: برای نمونه در یک اپراتور براشلس ۲۴ ولت با جریان متوسط ۵ آمپر و زمان کل حرکت ۳۰ ثانیه برای رفت‌وبرگشت، مصرف هر چرخه برابر ۵ ضربدر ۳۰ تقسیم بر ۳۶۰۰ یعنی حدود ۰٫۰۴۱۶ آمپرساعت خواهد بود. بنابراین در یک ساختمان متوسط با ۴۰ تردد در طول روز، نیاز خالص چرخه‌ها حدود ۱٫۶۶ آمپرساعت و در مجموع با استندبای روزانه نزدیک به ۲٫۸۶ آمپرساعت است.</p>
+            <p>اما خطای فنی بسیار رایج، فرض استفادهٔ ۱۰۰ درصدی از ظرفیت اسمی چاپ‌شده روی بدنهٔ باتری‌های سیلد اسید (SLA / AGM یا ژل) است. در مهندسی باتری‌های VRLA، تخلیهٔ بیش از ۵۰ درصد ظرفیت اسمی (Depth of Discharge یا DoD برابر ۵۰٪) باعث سولفاته شدن سریع صفحات سربی و کاهش شدید چرخهٔ عمر باتری می‌شود. بر همین مبنا، وقتی دو باتری ۱۲ ولت ۷ آمپرساعت به‌صورت سری بسته می‌شوند و یک بانک ۲۴ ولت ۷ آمپرساعت با انرژی اسمی ۱۶۸ وات‌ساعت می‌سازند، انرژی قابل استحصال ایمن آن در حدود ۸۴ وات‌ساعت (۳٫۵ آمپرساعت مفید) است که برای واحدهای کم‌تردد با حدود ۱۵ تا ۲۵ باز و بسته شدن در یک بازهٔ قطع برق کفایت می‌کند. در مجتمع‌های پرجمعیت‌تر یا سیستم‌هایی که کارت کنترل دسترسی، قفل برقی و چند چشمی دارند، ارتقای بانک به یک جفت باتری ۱۲ ولت ۱۲ آمپرساعت (انرژی اسمی ۲۸۸ وات‌ساعت و حدود ۱۴۴ وات‌ساعت قابل بهره‌برداری ایمن) فضای اطمینان لازم را برای ۳۰ تا ۵۰ تردد پیاپی فراهم می‌آورد.</p>
+            <figure class="article-inline-figure">
+              <div class="article-inline-figure-frame">
+                <img src="../assets/projects-images/ups-vrla-backup-battery.jpg" alt="باتری سیلد اسید VRLA ۱۲ ولت مورد استفاده در بانک‌های برق اضطراری ۲۴ ولت سیستم‌های درب اتوماتیک" width="1200" height="800" sizes="(max-width: 63.99em) 100vw, 704px" loading="lazy" decoding="async">
+              </div>
+              <figcaption class="article-figcaption">باتری ۱۲ ولت سیلد اسید VRLA؛ در سیستم‌های ۲۴ ولت دو عدد از این باتری‌ها به‌صورت سری متصل می‌شوند تا در قطع برق بدون نیاز به اینورتر ولتاژ بالا، مدار فرمان و موتور تغذیه شوند.</figcaption>
+            </figure>
+            <p>در سوی دیگر ماجرا، مسئلهٔ بسیار حساس تغذیهٔ اضطراری موتورهای <strong>۲۲۰ ولت AC</strong> نظیر بسیاری از کرکره‌های برقی توبولار و ساید یا جک‌های ۲۲۰ ولت قرار دارد. برای روشن کردن این موتورها در زمان نبود برق شهر باید از UPS خارجی متشکل از باتری و مبدل DC به AC استفاده کرد؛ اما تمام اینورترهای بازار یکسان نیستند. UPSهای اقتصادی مخصوص کامپیوتر یا مودم اغلب خروجی <strong>موج شبه‌سینوسی (Modified Sine Wave)</strong> تولید می‌کنند که در عمل موجی پله‌ای با جهش‌های تند ولتاژ (dV/dt بالا) است. وقتی این موج پله‌ای وارد سیم‌پیچ القایی موتور درب اتوماتیک می‌شود، سه رخداد تخریبی زنجیره‌وار شکل می‌گیرد: نخست، هارمونیک‌های فرکانس‌بالا بدون ایجاد گشتاور مفید به صورت جریان گردابی درون هستهٔ آهنی استاتور تبدیل به گرمای شدید می‌شوند و موتور با صدای وزوز آزاردهنده حرکت می‌کند؛ دوم، به علت نرسیدن دامنهٔ پیوستهٔ ولتاژ در لحظهٔ استارت، زمان غلبه بر سکون اولیه طولانی‌تر شده و جریان هجومی راه‌اندازی (Inrush Current که به طور طبیعی ۳ تا ۵ برابر جریان نامی است) مدت بیشتری بر سیم‌پیچ و رله‌های برد تحمیل می‌شود؛ و سوم، جریان موجک فرکانس‌بالا از خازن راه‌انداز موتور عبور کرده و دمای دی‌الکتریک آن را از آستانهٔ استاندارد ۷۰ تا ۸۵ درجهٔ سانتی‌گراد فراتر می‌برد که به باد کردن بدنه، افت ظرفیت و سوختن خازن یا تریپ مکرر UPS می‌انجامد. به همین دلیل تنها انتخاب استاندارد برای موتورهای ۲۲۰ ولت AC، بهره‌گیری از <strong>UPS صنعتی با خروجی سینوسی خالص (Pure Sine Wave)</strong> و توان پیوستهٔ متناسب با ضریب هجومی موتور است.</p>
+            <div class="article-pros-cons">
+              <div class="article-pc-col article-pc-col--pros">
+                <h4 class="article-pc-title">باتری داخلی ۲۴ ولت DC در سیستم‌های براشلس</h4>
+                <ul>
+                  <li>بازدهی مستقیم بدون نیاز به تبدیل DC به AC و تلفات گرمایی اینورتر</li>
+                  <li>حفظ کامل ایمنی انکدر، کاهش سرعت انتهایی و تشخیص مانع حین قطع برق</li>
+                  <li>هزینهٔ نگهداری کمتر، فضای نصب فشرده درون جعبه و تعویض آسان باتری‌ها</li>
+                </ul>
+              </div>
+              <div class="article-pc-col article-pc-col--cons">
+                <h4 class="article-pc-title">چالش‌های UPS خارجی در سیستم‌های ۲۲۰ ولت AC</h4>
+                <ul>
+                  <li>الزام حتمی به انتخاب مدل سینوسی خالص و توان سه‌برابری برای جریان هجومی</li>
+                  <li>افت راندمان حدود ۱۵ تا ۲۵ درصدی در تبدیل ولتاژ باتری به برق متناوب</li>
+                  <li>ابعاد بزرگ‌تر کابینت باتری و نیاز به تهویهٔ مناسب در پارکینگ‌های گرم</li>
+                </ul>
+              </div>
+            </div>
+            <aside class="article-aside-note article-callout--danger">
+              <h3 class="article-aside-heading">هشدار حیاتی: تلهٔ UPS کامپیوتری و موج شبه‌سینوسی</h3>
+              <p>هرگز برای کرکرهٔ برقی، جک ۲۲۰ ولت یا موتور ساید AC از UPSهای ارزان‌قیمت اداری یا اینورترهای موج شبه‌سینوسی استفاده نکنید. جهش‌های ناگهانی ولتاژ این دستگاه‌ها طی چند قطعی برق متوالی، خازن راه‌انداز موتور را متورم کرده و مدار درایو رله‌های برد کنترل را با شوک حرارتی از کار می‌اندازد.</p>
+            </aside>
+          </section>
+
+          <section id="sec-05" class="article-prose-block" aria-labelledby="sec-05-title">
+            <h2 id="sec-05-title">۰۵. سناریوهای واقعی ساختمان‌ها و اقتصاد مالکیت ده‌ساله</h2>
+            <p>برای آنکه مدیران ساختمان و سازندگان بتوانند میان قیمت خرید روز اول و هزینهٔ تعمیرات سال‌های آینده تعادلی منطقی برقرار کنند، باید انتخاب مجموعهٔ موتور، برد و برق اضطراری را مستقیماً به کاربری واقعی هر ورودی پیوند زد. در ادبیات مهندسی ساختمان، به جای مقایسهٔ قیمت خام فاکتور، معیار <strong>هزینهٔ کل مالکیت (Total Cost of Ownership)</strong> در افق پنج تا ده ساله مبنا قرار می‌گیرد؛ معیاری که علاوه بر نصب اولیه، هزینهٔ تعویض باتری‌ها، سرویس دوره‌ای فنر و یراق، مصرف برق استندبای و احتمال خرابی خازن، ماردون و برد فرمان را محاسبه می‌کند.</p>
+            <p>در یک ساختمان مسکونی چهار تا ده‌واحدی که درب لولایی مستحکمی دارد، <a href="../products/jack">جک پارکینگی</a> الکترومکانیک ۲۲۰ ولت با برد دارای کاهش سرعت و خلاص‌کن مکانیکی کلیددار کاملاً پاسخگو و اقتصادی است؛ اما به‌محض آنکه تعداد واحدها از ۱۵ تا ۲۰ واحد عبور کند یا ورودی در معبری پرتردد قرار بگیرد، انتخاب موتور ۲۴ ولت براشلس یا در درب‌های سنگین بالای ۴۰۰ کیلوگرم استفاده از جک هیدرولیک به‌همراه یک بانک باتری ۱۲ آمپرساعت، طی سه سال اول با حذف هزینه‌های سوختگی خازن و خرابی گیربکس، اختلاف قیمت اولیه را جبران می‌کند. در پروژه‌های نوساز لوکس و ویلاها نیز اجرای <a href="../products/sectional">درب سکشنال</a> با موتور سقفی تسمه‌ای کم‌صدا یا در رمپ‌های کوتاه و کم‌عمق بهره‌گیری از <a href="../products/folding">درب فولدینگ تاشو</a>، بار فشار وزن را به کمک فنرهای پیچشی کالیبره‌شده کاهش می‌دهد تا موتور کوچک‌تر با مصرف برق بسیار ناچیز و UPS داخلی ماندگاری بالای ده‌ساله را تجربه کند.</p>
+            <p>در لابی برج‌های اداری، درمانگاه‌ها و فروشگاه‌های زنجیره‌ای که <a href="../products/glass">درب شیشه‌ای اتوماتیک</a> روزانه ۵۰۰ تا بیش از ۲۰۰۰ بار باز و بسته می‌شود، تنها موتور براشلس ۲۴ ولت ۱۰۰ درصد مداوم با ریل آلومینیوم سخت‌کاری‌شده و باتری پشتیبان داخلی می‌تواند تداوم کار و ایمنی عابران مطابق استاندارد EN 16005 را بدون توقف تضمین کند. به‌طور مشابه در مجتمع‌های تجاری و مسکونی بزرگ، نصب <a href="../products/barrier">راهبند اتوماتیک</a> ۲۴ ولت با بوم متناسب کنار کرکره یا درب اصلی باعث می‌شود موتور درب سنگین ورودی در ساعات پرتردد روز بیکار بماند و بار تمام تردد ساعتی روی موتور سریع و کم‌مصرف راهبند با لوپ دتکتور قرار بگیرد. جدول زیر تصویر روشنی از ترکیب بهینه برای پنج تیپ پروژه در تهران ارائه می‌دهد.</p>
+            <div class="article-table-wrap">
+              <table class="article-table article-table--striped article-table--compact">
+                <caption class="article-table-caption">نقشهٔ تطبیق ترکیب بهینهٔ موتور، برد کنترل و سیستم UPS بر اساس نوع پروژه</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">نوع پروژه و تردد</th>
+                    <th scope="col">سیستم و موتور پیشنهادی</th>
+                    <th scope="col">تجهیزات برد و ایمنی ضروری</th>
+                    <th scope="col">راهکار استاندارد قطع برق (UPS)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">ساختمان مسکونی کم‌واحد (تا ۱۰ واحد)</th>
+                    <td>جک ۲۲۰V AC یا ۲۴V استاندارد متناسب با وزن لنگه</td>
+                    <td>برد با کاهش سرعت انتهایی، فتوسل دوطرفه و قفل برقی</td>
+                    <td>خلاص‌کن سوییچی استاندارد یا پک ۲۴V 7Ah برای مدل ۲۴V</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">مجتمع مسکونی پرتردد (۲۰ تا ۸۰ واحد)</th>
+                    <td>جک هیدرولیک / براشلس ۲۴V یا سکشنال تسمه‌ای/شفتی</td>
+                    <td>برد انکدردار، تشخیص مانع آمپرمتریک، چراغ فلاشر و لبهٔ ایمنی</td>
+                    <td>بانک باتری ۲۴V 12Ah–18Ah یا UPS مرکزی سینوسی خالص</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">پارکینگ تجاری یا رمپ پرترافیک اداری</th>
+                    <td>راهبند براشلس ۲۴V سریع (۱٫۵ تا ۳ ثانیه) + کرکره یا فولدینگ</td>
+                    <td>لوپ دتکتور القایی، پلاک‌خوان LPR / تگ UHF، رلهٔ اولویت تردد</td>
+                    <td>باتری ۲۴V داخلی راهبند با حداقل ۲۰۰ چرخهٔ اضطراری</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">لابی اداری، کلینیک و فروشگاه زنجیره‌ای</th>
+                    <td>درب شیشه‌ای اتوماتیک با موتور براشلس ۲۴V ۱۰۰٪ پیوسته</td>
+                    <td>رادار مایکروویو دوطرفه + سنسور پرده‌ای EN 16005 و سلکتور ۵ حالته</td>
+                    <td>باتری پشتیبان داخلی ۲۴V + تنظیم حالت خروج اضطراری یا باز ماندن ایمن</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">فروشگاه خیابانی و انبار با دهانهٔ عریض</th>
+                    <td>کرکره برقی با موتور ساید گیربکسی صنعتی (۳۰۰–۱۰۰۰ kg)</td>
+                    <td>پاراشوت ضدسقوط شفت، فتوسل ایمنی و کاور رول‌باکس عایق</td>
+                    <td>زنجیر خلاص‌کن دستی سریع + UPS سینوسی خالص اختصاصی ساید</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <aside class="article-product-card">
+              <a class="article-product-card-media" href="../products/jack"><img src="../assets/projects-images/jack-1.png" alt="جک‌های پارکینگی" width="320" height="240" loading="lazy" decoding="async"></a>
+              <div class="article-product-card-body">
+                <span class="article-product-card-kicker">محصول پیشنهادی</span>
+                <h3 class="article-product-card-title"><a href="../products/jack">جک‌های پارکینگی</a></h3>
+                <p>تأمین و نصب انواع جک‌های الکترومکانیک ۲۲۰ ولت، براشلس ۲۴ ولت تردد مداوم و الکتروهیدرولیک سنگین با کالیبراسیون انکدر، فتوسل ایمنی و باتری پشتیبان در تهران.</p>
+                <div class="article-inline-cta-actions">
+                  <a class="btn btn--primary" href="../products/jack">مشاهدهٔ مشخصات <svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+                  <a class="btn btn--secondary" href="../contact?service=jack">استعلام قیمت</a>
+                </div>
+              </div>
+            </aside>
+            <aside class="article-product-card">
+              <a class="article-product-card-media" href="../products/glass"><img src="../assets/projects-images/glass-1.png" alt="درب‌های شیشه‌ای اتوماتیک" width="320" height="240" loading="lazy" decoding="async"></a>
+              <div class="article-product-card-body">
+                <span class="article-product-card-kicker">محصول پیشنهادی</span>
+                <h3 class="article-product-card-title"><a href="../products/glass">درب‌های شیشه‌ای اتوماتیک</a></h3>
+                <p>اپراتورهای اسلایدینگ، تلسکوپی و گردان با موتور براشلس ۲۴ ولت ۱۰۰٪ پیوسته، سنسور پرده‌ای ایمنی عابران، قفل سولنوئیدی و باتری UPS داخلی.</p>
+                <div class="article-inline-cta-actions">
+                  <a class="btn btn--primary" href="../products/glass">مشاهدهٔ مشخصات <svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+                  <a class="btn btn--secondary" href="../contact?service=glass">استعلام قیمت</a>
+                </div>
+              </div>
+            </aside>
+          </section>
+
+          <section id="sec-06" class="article-prose-block" aria-labelledby="sec-06-title">
+            <h2 id="sec-06-title">۰۶. خطاهای اجرایی در تهران و چک‌لیست تحویل مهندسی</h2>
+            <p>بخش قابل توجهی از تماس‌های پشتیبانی فنی در تهران مربوط به سیستم‌هایی است که قطعات اصلی آن‌ها برند معتبری دارد، اما اشتباهات ساده در برق‌کشی، عایق‌بندی جعبه و کالیبراسیون اولیه کارایی آن‌ها را نابود کرده است. نخستین آفت رایج، تغذیهٔ تابلو فرمان از خط روشنایی مشترک یا نبود سیم ارت واقعی و محافظ ولتاژ است؛ یک شوک برقی هنگام وصل مجدد برق منطقه یا کار کردن موتور آسانسور در تابلوهای غیرمستقل، به‌راحتی واریستور، رگولاتور تغذیه و آی‌سی برد فرمان را می‌سوزاند. آفت دوم، استفاده از کابل‌های با سطح مقطع نامناسب در فواصل طولانی برای موتورهای ۲۴ ولت DC است؛ چون ولتاژ پایین در برابر طول سیم حساس‌تر است و استفاده از سیم ۰٫۷۵ میلی‌متر مربع در فاصلهٔ بیش از ده متری افت ولتاژ شدیدی ایجاد می‌کند که برد آن را به اشتباه به‌عنوان برخورد با مانع تفسیر کرده و درب را در نیمه‌راه متوقف می‌سازد.</p>
+            <p>افزون بر این، در باکس‌های فضای باز حیاط و رمپ، رعایت نکردن استاندارد حفاظت محیطی <strong>IP54 یا IP65</strong> در اتصال گلندهای ورودی کابل از کف جعبه باعث نفوذ رطوبت بارندگی یا بخار شست‌وشوی رمپ روی برد الکترونیکی می‌شود و سولفاتاسیون مسیرهای مس برد را کلید می‌زند. برای جلوگیری از تمام این ایرادها، تحویل نهایی پروژه باید در پنج گام آزمایش میدانی پیش چشم مدیر ساختمان یا نمایندهٔ فنی انجام گیرد.</p>
+            <h3>پنج گام آزمایش و تحویل استاندارد موتور، برد و UPS</h3>
+            <ol class="article-steps">
+              <li class="article-step-item">
+                <span class="article-step-num" aria-hidden="true">۰۱</span>
+                <div class="article-step-body">
+                  <h4 class="article-step-title">کنترل خط برق مستقل، ارت و محافظ ولتاژ</h4>
+                  <p>تأیید وجود فیوز مینیاتوری اختصاصی روی تابلو برق اصلی، سیم ارت استاندارد متصل به شاسی و باکس کنترل، و قرارگیری گلندهای کابل از زیر محفظهٔ IP54/IP65.</p>
+                </div>
+              </li>
+              <li class="article-step-item">
+                <span class="article-step-num" aria-hidden="true">۰۲</span>
+                <div class="article-step-body">
+                  <h4 class="article-step-title">آزمایش حرکت دستی و بالانس مکانیکی پیش از برق‌دار کردن</h4>
+                  <p>مطمئن شوید جک در حالت خلاص یا کرکره و سکشنال پیش از اتصال موتور بدون لقی لولا، صدای غیرعادی و گیر مکانیکی به‌نرمی در تمام مسیر حرکت می‌کنند.</p>
+                </div>
+              </li>
+              <li class="article-step-item">
+                <span class="article-step-num" aria-hidden="true">۰۳</span>
+                <div class="article-step-body">
+                  <h4 class="article-step-title">تست کاهش سرعت انتهایی و معکوس‌شدن روی مانع</h4>
+                  <p>مسیر کورس باید در انتهای باز و بسته شدن به‌نرمی کاهش یابد و در برخورد کنترل‌شده با مانع آزمایشی نرم، برد بدون ادامهٔ فشار بلافاصله فرمان توقف یا برگشت بدهد.</p>
+                </div>
+              </li>
+              <li class="article-step-item">
+                <span class="article-step-num" aria-hidden="true">۰۴</span>
+                <div class="article-step-body">
+                  <h4 class="article-step-title">بررسی عملکرد سنسورهای فتوسل، رادار و لوپ دتکتور</h4>
+                  <p>قطع پرتو فتوسل، حضور ثابت فرد زیر درب شیشه‌ای و قرارگیری بدنهٔ خودرو روی لوپ راهبند باید مانع از بسته شدن درب تا تخلیهٔ کامل منطقهٔ خطر شود.</p>
+                </div>
+              </li>
+              <li class="article-step-item">
+                <span class="article-step-num" aria-hidden="true">۰۵</span>
+                <div class="article-step-body">
+                  <h4 class="article-step-title">شبیه‌سازی قطع برق شهر و تست چند چرخه روی باتری UPS</h4>
+                  <p>فیوز تغذیهٔ ورودی را قطع کنید و سه تا پنج چرخهٔ کامل باز و بسته شدن را زیر بار واقعی باتری آزمایش کنید؛ همچنین محل کلید خلاص‌کن مکانیکی یا زنجیر دستی را تحویل بگیرید.</p>
+                </div>
+              </li>
+            </ol>
+            <h3>چک‌لیست فنی پیش از تسویه‌حساب نهایی مدیر ساختمان</h3>
+            <ul class="article-checklist">
+              <li class="article-checklist-item is-checked"><span class="article-checklist-mark" aria-hidden="true">✓</span><span>تطابق توان و سیکل کاری موتور با وزن واقعی درب، بادخور و تعداد واحدهای ساختمان</span></li>
+              <li class="article-checklist-item is-checked"><span class="article-checklist-mark" aria-hidden="true">✓</span><span>کابل‌کشی مجزای ۲۴ ولت با سطح مقطع استاندارد و نبود افت ولتاژ در انتهای مسیر</span></li>
+              <li class="article-checklist-item is-checked"><span class="article-checklist-mark" aria-hidden="true">✓</span><span>ثبت تاریخ نصب روی بدنهٔ باتری‌های UPS و اندازه‌گیری ولتاژ شارژ شناور (حدود ۲۷ تا ۲۷٫۶ ولت برای پک ۲۴V)</span></li>
+              <li class="article-checklist-item is-checked"><span class="article-checklist-mark" aria-hidden="true">✓</span><span>اطمینان از خروجی سینوسی خالص در صورت نصب UPS خارجی برای موتورهای ۲۲۰ ولت AC</span></li>
+              <li class="article-checklist-item is-checked"><span class="article-checklist-mark" aria-hidden="true">✓</span><span>نصب قفل برقی، فتوسل رفت‌وبرگشت و تنظیم درست تایم بسته شدن خودکار متناسب با طول رمپ</span></li>
+              <li class="article-checklist-item is-checked"><span class="article-checklist-mark" aria-hidden="true">✓</span><span>دریافت ضمانت‌نامهٔ مکتوب قطعات، کدگذاری ریموت‌ها با حذف کدهای آزمایشی کارخانه و برنامهٔ سرویس شش‌ماهه</span></li>
+            </ul>
+            <blockquote class="article-quote">
+              <p>«موتور قوی بدون انکدر دقیق، شتاب‌سنج آمپرمتریک و باتری متناسب، مانند خودرویی پرقدرت بدون سیستم ترمز ضدقفل است؛ دوام واقعی درب اتوماتیک در تعادل کامل الکتریکی و مکانیکی هر سه بخش شکل می‌گیرد.»</p>
+              <cite>— استاندارد بازرسی الکتریکال و تحویل پروژه تیم فنی نوین درب تهران</cite>
+            </blockquote>
+          </section>
+
+          <section id="sec-07" class="article-prose-block" aria-labelledby="sec-07-title">
+            <h2 id="sec-07-title">۰۷. پرسش‌های متداول تخصصی و ثبت درخواست مشاوره</h2>
+            <p>در ادامه، پاسخ دقیق مهندسی به پرتکرارترین پرسش‌هایی که مدیران ساختمان، پیمانکاران برق و کارفرمایان هنگام خرید، ارتقای سیستم برق اضطراری یا عیب‌یابی برد کنترل با تیم فنی نوین درب تهران مطرح می‌کنند آورده شده است.</p>
+            <div class="article-faq">
+              <details class="article-faq-item">
+                <summary class="article-faq-q">موتور براشلس ۲۴ ولت DC برای ساختمان‌های پرتردد بهتر است یا موتور ۲۲۰ ولت AC؟</summary>
+                <div class="article-faq-a"><p>برای ورودی مجتمع‌های مسکونی بالای ۲۰ واحد، پارکینگ‌های اداری و درب‌های شیشه‌ای پرتردد، موتور براشلس ۲۴ ولت DC به دلیل حذف جاروبک، راندمان ۸۵ تا ۹۰ درصدی، سیکل کاری تا ۱۰۰ درصد مداوم و امکان اتصال مستقیم به دو باتری ۱۲ ولت پشتیبان برتری قاطعی دارد. موتور ۲۲۰ ولت AC بیشتر برای ترددهای مسکونی کم‌واحد تا متوسط یا زمانی کاربرد دارد که هزینهٔ اولیه اولویت اصلی باشد و تغذیهٔ اضطراری آن به UPS سینوسی خالص خارجی متکی شود.</p></div>
+              </details>
+              <details class="article-faq-item">
+                <summary class="article-faq-q">آیا می‌توان برای کرکره برقی یا جک پارکینگی ۲۲۰ ولت از UPS معمولی کامپیوتر استفاده کرد؟</summary>
+                <div class="article-faq-a"><p>در اغلب موارد خیر؛ بخش بزرگی از UPSهای ارزان‌قیمت اداری دارای موج خروجی شبه‌سینوسی (Modified Sine Wave) هستند و توان لحظه‌ای آن‌ها برای تحمل جریان هجومی راه‌اندازی موتورهای القایی طراحی نشده است. موج شبه‌سینوسی در موتورهای AC باعث ایجاد هارمونیک‌های گرمایی، لرزش و وزوز استاتور، افت گشتاور و داغ شدن شدید خازن راه‌انداز می‌شود که در کوتاه‌مدت به سوختن خازن یا برد منجر می‌گردد. برای موتورهای ۲۲۰ ولت باید از UPS صنعتی با خروجی سینوسی خالص و ظرفیت حداقل سه برابر توان نامی موتور استفاده کرد.</p></div>
+              </details>
+              <details class="article-faq-item">
+                <summary class="article-faq-q">چرا موتور توبولار کرکره برقی بعد از چند بار بالا و پایین رفتن متوالی از کار می‌افتد؟</summary>
+                <div class="article-faq-a"><p>موتور توبولار درون لولهٔ بستهٔ شفت قرار می‌گیرد و فضای بسیار محدودی برای تبادل حرارت دارد؛ به همین دلیل اکثر موتورهای توبولار استاندارد دارای محدودیت کارکرد پیوسته حدود ۴ دقیقه هستند و سنسور حرارتی دوفلزی آن‌ها در دمای ۱۲۰ تا ۱۴۰ درجهٔ سانتی‌گراد فرمان قطع موقت صادر می‌کند تا عایق لاکی سیم‌پیچ ذوب نشود. در چنین حالتی سیستم آسیب ندیده و پس از ۱۵ تا ۳۰ دقیقه خنک شدن مجدداً فعال می‌شود؛ اما تکرار مداوم این اتفاق نشانهٔ نامناسب بودن کاربری و لزوم ارتقا به موتور ساید گیربکسی است.</p></div>
+              </details>
+              <details class="article-faq-item">
+                <summary class="article-faq-q">دو باتری ۱۲ ولت ۷ آمپرساعت یا ۱۲ آمپرساعت روی سیستم ۲۴ ولت چند تردد در زمان قطع برق ارائه می‌دهند؟</summary>
+                <div class="article-faq-a"><p>تعداد چرخه به مصرف استندبای برد و سنسورها (معمولاً ۴۰ تا ۱۰۰ میلی‌آمپر) و جریان موتور هنگام حرکت بستگی دارد. در یک جک یا درب شیشه‌ای براشلس ۲۴ ولت با چرخهٔ ۳۰ ثانیه‌ای و مصرف حدود ۵ آمپر، یک جفت باتری ۷ آمپرساعت با در نظر گرفتن عمق دشارژ ایمن ۵۰ درصد حدود ۸۴ وات‌ساعت انرژی قابل استفاده دارد که در قطع برق چندساعته حدود ۱۵ تا ۲۵ تردد کامل را پوشش می‌دهد؛ با ارتقا به یک جفت باتری ۱۲ آمپرساعت (۱۴۴ وات‌ساعت قابل استفاده)، این ظرفیت در مجتمع‌های پرجمعیت به حدود ۳۰ تا ۵۰ چرخه می‌رسد.</p></div>
+              </details>
+              <details class="article-faq-item">
+                <summary class="article-faq-q">تفاوت واقعی انکدر نوری یا مغناطیسی با سیستم تشخیص مانع آمپرمتریک در برد کنترل چیست؟</summary>
+                <div class="article-faq-a"><p>انکدر موقعیت لحظه‌ای لنگه و سرعت دوران موتور را با دقت میلی‌متری به میکروپروسسور گزارش می‌دهد تا برد بداند درب در کدام نقطه باید سرعت خود را کاهش دهد (Slow Down) و دقیقاً پشت استوپر متوقف شود. در کنار آن، مدار آمپرمتریک لحظه‌به‌لحظه جریان کشیده‌شده توسط موتور را می‌سنجد و به‌محض افزایش ناگهانی جریان ناشی از برخورد با خودرو یا مانع، فرمان معکوس شدن حرکت را صادر می‌کند. ترکیب انکدر و تشخیص مانع آمپرمتریک دقیق‌ترین روش برای رعایت حد نیروهای ایمنی استاندارد EN 12453 و EN 16005 است.</p></div>
+              </details>
+              <details class="article-faq-item">
+                <summary class="article-faq-q">برای مجتمع‌های دارای رمپ شیب‌دار یا درب‌های سنگین، جک هیدرولیک مناسب‌تر است یا براشلس ۲۴ ولت؟</summary>
+                <div class="article-faq-a"><p>در درب‌های بسیار سنگین بالای ۴۰۰ تا ۶۰۰ کیلوگرم به ازای هر لنگه، دهانه‌های بادگیر یا پارکینگ‌های بسیار پرتردد با رمپ مستقیم، جک‌های الکتروهیدرولیک به دلیل انتقال نیرو با سیال تحت فشار، استهلاک مکانیکی ماردون را حذف می‌کنند و طول عمر بالایی دارند. با این حال مصرف جریان پمپ هیدرولیک هنگام شروع حرکت بالاتر است و برای پشتیبانی قطع برق به بانک باتری با ظرفیت بالاتر نیاز دارد؛ در حالی که جک‌های براشلس ۲۴ ولت برای وزن‌های استاندارد تا سنگین متوسط راندمان برقی بالاتر و پشتیبانی UPS اقتصادی‌تری فراهم می‌کنند.</p></div>
+              </details>
+              <details class="article-faq-item">
+                <summary class="article-faq-q">عمر مفید باتری‌های UPS درب اتوماتیک در آب‌وهوای تهران چقدر است و چه زمانی باید تعویض شوند؟</summary>
+                <div class="article-faq-a"><p>باتری‌های سیلد اسید VRLA نوع AGM یا ژل معمولاً بین ۱۸ تا ۳۶ ماه عمر مفید دارند؛ اما نصب تابلو فرمان زیر تابش مستقیم آفتاب تابستان تهران (بالای ۴۰ درجه) یا سرمای شدید زمستان در جعبه‌های غیرایزوله می‌تواند این عمر را به کمتر از ۱۲ تا ۱۸ ماه کاهش دهد. مدیران ساختمان باید هر ۶ ماه در سرویس دوره‌ای، ولتاژ شارژ شناور (Float Voltage حدود ۱۳٫۵ تا ۱۳٫۸ ولت به ازای هر باتری ۱۲ ولت) و سلامت باتری زیر بار واقعی قطع برق را آزمایش کنند.</p></div>
+              </details>
+            </div>
+            <div class="article-inline-cta">
+              <h3>بازدید فنی، محاسبهٔ توان موتور و نصب UPS استاندارد در تهران</h3>
+              <p>اگر در حال تجهیز ساختمان نوساز هستید یا برای رفع داغ‌شدگی مکرر موتور، خرابی برد کنترل و تنظیم برق اضطراری ساختمان خود به بازدید کارشناسی نیاز دارید، به‌صورت شبانه‌روزی با ما در ارتباط باشید.</p>
+              <div class="article-inline-cta-actions">
+                <a class="btn btn--primary" href="../contact">ثبت درخواست بازدید فنی <svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+                <a class="btn btn--secondary" href="../products">مشاهده همه محصولات و خدمات</a>
+              </div>
+            </div>
+          </section>
+
+          <footer class="article-end">
+            <div class="article-end-author">نگارش و بازبینی: تیم فنی نوین درب تهران · <time datetime="2026-12-03">۱۲ آذر ۱۴۰۵</time></div>
+            <div class="article-end-actions">
+              <button type="button" class="btn btn--secondary" data-copy-article-link>کپی پیوند مقاله</button>
+              <button type="button" class="btn btn--secondary" data-print-article>چاپ / PDF</button>
+              <button type="button" class="btn btn--secondary" data-article-top>بازگشت به بالا</button>
+              <a class="btn btn--secondary" href="../articles">همه مقالات</a>
+              <span class="article-copy-status" role="status" aria-live="polite" data-copy-status></span>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </section>
+  </article>
+
+  <!-- NDT:region:article_related:start -->
+  <section class="article-related" aria-labelledby="related-articles-title">
+    <div class="wrap">
+      <div class="article-related-head">
+        <h2 id="related-articles-title">مقالات <em>مرتبط</em></h2>
+        <a class="btn btn--secondary" href="../articles">مشاهده همه مقالات</a>
+      </div>
+
+      <div class="article-grid">
+        <article class="article-card">
+          <a class="article-card-media" href="./automatic-door-buying-guide">
+            <img src="../assets/projects-images/automatic-door-buying-guide-cover.jpg" alt="ورودی مدرن ساختمان با درب شیشه‌ای اتوماتیک و نمای سنگ تراورتن" width="1376" height="768" sizes="(max-width: 39.99em) 100vw, (max-width: 63.99em) 50vw, 33vw" loading="lazy" decoding="async">
+          </a>
+          <div class="article-card-body">
+            <div class="article-card-meta">
+              <time datetime="2026-12-03">۱۲ آذر ۱۴۰۵</time>
+              <span aria-hidden="true">·</span>
+              <span>۱۸ دقیقه</span>
+            </div>
+            <h3 class="article-card-title"><a href="./automatic-door-buying-guide">راهنمای جامع خرید درب اتوماتیک متناسب با معماری، تردد و ایمنی ساختمان</a></h3>
+            <p class="article-card-excerpt">مقایسه مهندسی هفت خانوادهٔ درب اتوماتیک از جک پارکینگی و سکشنال تا درب شیشه‌ای، کرکره برقی، فولدینگ، راهبند و شیشه بالکنی همراه با استانداردهای ایمنی و چک‌لیست بازدید فنی.</p>
+            <div class="article-card-foot">
+              <span>تیم فنی نوین درب</span>
+              <a class="article-card-more" href="./automatic-door-buying-guide">مطالعه مقاله<span class="vh"> درباره راهنمای جامع خرید درب اتوماتیک متناسب با معماری، تردد و ایمنی ساختمان</span> <svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+            </div>
+          </div>
+        </article>
+
+        <article class="article-card">
+          <a class="article-card-media" href="./parking-jack-selection-guide">
+            <img src="../assets/projects-images/parking-jack-selection-guide-cover.jpg" alt="درب پارکینگی دولنگه فلزی مدرن با جک‌های بازویی نصب‌شده روی ستون‌های سنگی تراورتن، چشمی ایمنی و قفل برقی" width="1376" height="768" sizes="(max-width: 39.99em) 100vw, (max-width: 63.99em) 50vw, 33vw" loading="lazy" decoding="async">
+          </a>
+          <div class="article-card-body">
+            <div class="article-card-meta">
+              <time datetime="2026-04-04">۱۵ فروردین ۱۴۰۵</time>
+              <span aria-hidden="true">·</span>
+              <span>۲۲ دقیقه</span>
+            </div>
+            <h3 class="article-card-title"><a href="./parking-jack-selection-guide">راهنمای انتخاب جک پارکینگی متناسب با وزن و تردد درب</a></h3>
+            <p class="article-card-excerpt">تحلیل مهندسی وزن واقعی و ممان لنگه، فشار باد در نمای بسته، هندسهٔ طلایی نصب پایهٔ عقب (ابعاد A و B)، مقایسهٔ جک‌های الکترومکانیک ۲۲۰ ولت، براشلس ۲۴ ولت و هیدرولیک همراه با استانداردهای ایمنی در تهران.</p>
+            <div class="article-card-foot">
+              <span>تیم فنی نوین درب</span>
+              <a class="article-card-more" href="./parking-jack-selection-guide">مطالعه مقاله<span class="vh"> درباره راهنمای انتخاب جک پارکینگی متناسب با وزن و تردد درب</span> <svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+  <!-- NDT:region:article_related:end -->
+</main>
+
+<noscript>
+  <footer>
+    <p>نوین درب تهران — خدمات نصب، تعمیر و سرویس درب‌های اتوماتیک در تهران (شبانه‌روزی، همه روزهای هفته) — نشانی: تهران، بلوار میرداماد، خیابان شاه نظری، کوچه دوم، نرسیده به حصاری، پلاک ۳۴، طبقه چهارم جنوبی — تلفن: 021 22223221، 09127758006، 09125226593.</p>
+    <nav aria-label="دسترسی سریع فوتر">
+      <a href="../">صفحه اصلی</a> |
+      <a href="../products">محصولات و خدمات</a> |
+      <a href="../articles">مقالات</a> |
+      <a href="../contact">ارتباط با ما</a>
+    </nav>
+  </footer>
+</noscript>
+
+<script type="module" src="../src/chrome.js"></script>
+<script type="module" src="../src/articles.js"></script>
+</body>
+</html>

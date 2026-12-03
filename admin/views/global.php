@@ -117,9 +117,9 @@ $weekDays = [
         <div class="field">
           <label>ساعت شروع و پایان ساختاریافته (Schema)</label>
           <div class="row-actions">
-            <input class="input input--toolbar mono" name="opens" type="text" dir="ltr" value="<?= View::e((string) ($profile['hours_structured']['opens'] ?? '08:00')) ?>" placeholder="08:00">
+            <input class="input input--toolbar mono" name="opens" type="text" dir="ltr" value="<?= View::e((string) ($profile['hours_structured']['opens'] ?? '00:00')) ?>" placeholder="00:00">
             <span>تا</span>
-            <input class="input input--toolbar mono" name="closes" type="text" dir="ltr" value="<?= View::e((string) ($profile['hours_structured']['closes'] ?? '18:00')) ?>" placeholder="18:00">
+            <input class="input input--toolbar mono" name="closes" type="text" dir="ltr" value="<?= View::e((string) ($profile['hours_structured']['closes'] ?? '23:59')) ?>" placeholder="23:59">
           </div>
         </div>
 

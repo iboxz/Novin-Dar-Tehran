@@ -154,7 +154,7 @@ $articlesUrl = Router::url($config, 'articles');
           <input type="hidden" name="tab" value="search">
           <div class="field">
             <label for="sr-query">متن مورد جستجو</label>
-            <input class="input" id="sr-query" name="q" type="search" value="<?= View::e($searchQuery) ?>" placeholder="مثلاً: نوین درب تهران یا ۸ تا ۱۸" required>
+            <input class="input" id="sr-query" name="q" type="search" value="<?= View::e($searchQuery) ?>" placeholder="مثلاً: نوین درب تهران یا شبانه‌روزی" required>
           </div>
           <div class="field">
             <label for="sr-file">محدود به صفحه (اختیاری)</label>

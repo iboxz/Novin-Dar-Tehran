@@ -796,7 +796,7 @@
       grid-template-columns: minmax(0, .72fr) minmax(0, 1.35fr);
     }
 
-    .detail-sticky {
+    html:not([data-smoother="on"]) .detail-sticky {
       position: sticky;
       inset-block-start: calc(var(--header-h) + 1.5rem);
     }

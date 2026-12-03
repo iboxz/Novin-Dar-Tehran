@@ -1,8 +1,8 @@
-import { gsap, ScrollTrigger, ScrollToPlugin, ScrollSmoother } from "./vendor/libs.js";
+import { gsap, ScrollTrigger, ScrollSmoother } from "./motion.js";
 import { MODEL_FACTORIES, createProductStage } from "./models.js";
 import { initHeroScroll } from "./hero-arc.js";
 
-gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, ScrollSmoother);
+gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
 ScrollTrigger.config({ ignoreMobileResize: true });
 
 export function initScroll() {
@@ -22,7 +22,6 @@ export function initScroll() {
 
   let manualReduced = false;
   let isReduced = false;
-  let smoother = null;
 
   const updateModelState = (index) => {
     const state = states[index];
@@ -99,86 +98,25 @@ export function initScroll() {
 
   const NAV_OFFSET = 104;
 
-  // اسکرول نرم برنامه‌ای.
-  // ScrollSmoother موقع smoother.scrollTo اسکرول‌بار را فوراً می‌پراند و محتوا را با تأخیر دنبال می‌کند.
-  // برای همین اینجا خودمان اسکرول واقعی را با tween جی‌سپ جلو می‌بریم و در این مدت smoothing
-  // اسموثر را تقریباً صفر می‌کنیم تا اسکرول‌بار و محتوا کاملاً هم‌زمان حرکت کنند.
-  const SMOOTH_VALUE = 1.05;
-  const clampY = (v) => Math.min(ScrollTrigger.maxScroll(window), Math.max(0, v));
-  const restoreSmooth = () => smoother?.smooth(SMOOTH_VALUE);
-
-  const scrollToY = (getY, onDone, isRetry = false) => {
-    const y = clampY(getY());
-    const dist = Math.abs(y - window.scrollY);
-    if (!isRetry) smoother?.smooth(0.05);
-
-    gsap.to(window, {
-      scrollTo: { y, autoKill: true },
-      duration: isReduced ? 0 : isRetry ? 0.3 : Math.min(1.8, Math.max(0.7, dist / 2400)),
-      ease: "power2.inOut",
-      overwrite: true,
-      onComplete() {
-        // اگر در مسیر چیدمان عوض شده بود (لود تصویر، ساخت مدل سه‌بعدی) یک‌بار تصحیح کن
-        if (!isRetry && Math.abs(clampY(getY()) - window.scrollY) > 6) {
-          scrollToY(getY, onDone, true);
-          return;
-        }
-        restoreSmooth();
-        onDone?.();
-      },
-      onInterrupt: restoreSmooth,
-    });
-  };
-
   // موقعیت واقعی اسکرول برای رسیدن به یک عنصر.
   // سکشن #services پین شده است؛ پس مختصات داخل آن بسته به فاز پین (قبل/حین/بعد) فرق می‌کند.
   // محصولات را نسبت به نقطهٔ «آزاد شدن پین» حساب می‌کنیم که همیشه ثابت است.
-  const getTargetY = (el) => {
+  const getTargetY = (el, offset = NAV_OFFSET) => {
     const services = qs("#services");
     const unpinY = window.__servicesUnpinY?.();
     if (services && unpinY != null && services.contains(el)) {
       const delta =
         el.getBoundingClientRect().top - services.getBoundingClientRect().top;
-      return unpinY + delta - NAV_OFFSET;
+      return unpinY + delta - offset;
     }
-    if (smoother) return smoother.offset(el, `top ${NAV_OFFSET}px`);
-    return el.getBoundingClientRect().top + window.scrollY - NAV_OFFSET;
+    const activeSmoother = ScrollSmoother.get();
+    if (activeSmoother) return activeSmoother.offset(el, `top ${offset}px`);
+    return el.getBoundingClientRect().top + window.scrollY - offset;
   };
 
-  qsa('a[href^="#"]').forEach((link) => {
-    link.addEventListener("click", (event) => {
-      if (
-        event.defaultPrevented ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.shiftKey ||
-        event.altKey
-      ) {
-        return;
-      }
-
-      if (link.hash === "#services" && typeof window.__servicesRevealY === "function") {
-        event.preventDefault();
-        ensureModelStage(0);
-        scrollToY(() => window.__servicesRevealY() + 1);
-        return;
-      }
-
-      const target = document.getElementById(link.hash.slice(1));
-      if (!target) return;
-
-      event.preventDefault();
-      // فوکوس را عمداً بعد از پایان اسکرول می‌دهیم: ScrollSmoother روی رویداد focusin
-      // فوراً به عنصر فوکوس‌شده می‌پرد (حتی با preventScroll) و همین باعث پرش ناگهانی می‌شد.
-      const onDone = link.closest(".catalog-nav")
-        ? () => {
-            target.tabIndex = -1;
-            target.focus({ preventScroll: true });
-          }
-        : undefined;
-      scrollToY(() => getTargetY(target), onDone);
-    });
-  });
+  window.__onServicesAnchor = () => ensureModelStage(0);
+  window.__resolveHomeAnchorY = (target, _link, offset = NAV_OFFSET) => () =>
+    getTargetY(target, offset);
 
   const catalogNav = qs(".catalog-nav");
   const setActiveCatalogItem = (activeIndex) => {
@@ -208,20 +146,11 @@ export function initScroll() {
       (context) => {
         isReduced = context.conditions.reduced;
         document.documentElement.classList.toggle("motion-paused", isReduced);
-
-        if (context.conditions.desktop && !isReduced) {
-          smoother = ScrollSmoother.create({
-            wrapper: "#smooth-wrapper",
-            content: "#smooth-content",
-            smooth: 1.05,
-            smoothTouch: 0,
-            effects: false,
-          });
-        }
-        document.documentElement.dataset.smoother = smoother ? "on" : "off";
+        const isSmootherActive = Boolean(ScrollSmoother.get());
 
         const heroCleanup = initHeroScroll(gsap, ScrollTrigger, isReduced, {
           desktop: context.conditions.desktop,
+          anticipatePin: isSmootherActive ? 0 : 1,
           firstItemPinVh: context.conditions.desktop ? 0.5 : 1.15, // طول پین سکشن برای پخش انیمیشن جک
           onApproachServices: () => ensureModelStage(0),
           onFirstItemProgress: (p) => {
@@ -322,12 +251,11 @@ export function initScroll() {
 
         return () => {
           heroCleanup?.();
-          smoother?.kill();
-          smoother = null;
         };
       }
     );
 
+    ScrollTrigger.sort();
     ScrollTrigger.refresh();
   };
 

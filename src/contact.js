@@ -293,6 +293,7 @@ function initContactForm() {
 
     const firstInvalid = checks.find((item) => !item.valid);
     if (firstInvalid) {
+      setStatus("لطفاً موارد مشخص‌شده در فرم را بررسی و تکمیل کنید.", true);
       firstInvalid.input.focus();
       return;
     }
@@ -328,6 +329,16 @@ function initContactForm() {
       description,
     };
 
+    const rawAction = form.getAttribute("action");
+    let submitUrl = INQUIRY_ENDPOINT;
+    if (rawAction) {
+      try {
+        submitUrl = new URL(rawAction, window.location.href).href;
+      } catch {
+        submitUrl = INQUIRY_ENDPOINT;
+      }
+    }
+
     isSubmitting = true;
     if (submitBtn) submitBtn.disabled = true;
     setStatus("در حال ثبت درخواست...");
@@ -337,7 +348,7 @@ function initContactForm() {
     let serverError = "";
 
     try {
-      const response = await fetch(INQUIRY_ENDPOINT, {
+      const response = await fetch(submitUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

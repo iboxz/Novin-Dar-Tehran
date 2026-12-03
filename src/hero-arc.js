@@ -956,7 +956,7 @@ export function initHeroScroll(gsap, ST, reduced, opts = {}) {
       end: () => "+=" + innerHeight * 5.2,
       pin: q(".hero-stage"),
       scrub: 0.25,
-      anticipatePin: 1,
+      anticipatePin: opts.anticipatePin ?? 1,
       invalidateOnRefresh: true,
       onRefresh: render,
       onUpdate(self) {
@@ -1035,7 +1035,7 @@ export function initHeroScroll(gsap, ST, reduced, opts = {}) {
       end: () => "+=" + (tailPx() + extraPx()),
       pin: true,
       pinSpacing: true,
-      anticipatePin: 1,
+      anticipatePin: opts.anticipatePin ?? 1,
       invalidateOnRefresh: true,
       onUpdate(self) {
         const startExtra = self.end - extraPx();

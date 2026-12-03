@@ -327,7 +327,7 @@ $editHref = isset($editUrl) ? (string) $editUrl : 'index.php?p=articles';
   </header>
 </noscript>
 
-<main id="main" data-article-detail data-reading-minutes="<?= (string) $readingMinutes ?>">
+<main id="main" data-article-detail data-font-scale="sm" data-reading-minutes="<?= (string) $readingMinutes ?>">
 <?php if ($isPreview): ?>
   <section class="article-body-band" aria-label="نوار پیش‌نمایش پیش‌نویس">
     <div class="wrap">
@@ -425,10 +425,10 @@ $editHref = isset($editUrl) ? (string) $editUrl : 'index.php?p=articles';
               </div>
               <div class="article-reader-controls">
                 <div class="article-size-group" role="group" aria-label="اندازه متن مقاله">
-                  <button type="button" class="article-size-btn" data-reader-size="sm" aria-pressed="false" aria-label="اندازه متن کوچک" title="متن کوچک">
+                  <button type="button" class="article-size-btn" data-reader-size="sm" aria-pressed="true" aria-label="اندازه متن کوچک" title="متن کوچک">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h9M8.5 9v9M15 13h5"/></svg>
                   </button>
-                  <button type="button" class="article-size-btn" data-reader-size="md" aria-pressed="true" aria-label="اندازه متن عادی" title="متن عادی">
+                  <button type="button" class="article-size-btn" data-reader-size="md" aria-pressed="false" aria-label="اندازه متن عادی" title="متن عادی">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M12 6v12M9.5 18h5"/></svg>
                   </button>
                   <button type="button" class="article-size-btn" data-reader-size="lg" aria-pressed="false" aria-label="اندازه متن بزرگ" title="متن بزرگ">

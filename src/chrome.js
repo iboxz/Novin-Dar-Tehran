@@ -5,7 +5,13 @@ import {
   MOTION_EASE,
   MOTION_DUR,
   MEDIA_QUERIES,
+  SMOOTH_SCROLL_SPEED,
   isMotionReduced,
+  isDesktopSmootherEligible,
+  ensureSmoothWrapper,
+  getCurrentScrollY,
+  scrollToY,
+  scrollToElement,
   splitWords,
   createMagnetic,
   initTextRoll,
@@ -37,7 +43,7 @@ const CHROME_CONFIG_FA = {
     phone: "021 22223221",
     phones: ["021 22223221", "09127758006", "09125226593"],
     messenger: "",
-    hoursShort: "شنبه تا پنج‌شنبه، ۸ تا ۱۸",
+    hoursShort: "شبانه‌روزی، همه روزهای هفته",
     areaLabel: "تهران",
     address: "تهران، بلوار میرداماد، خیابان شاه نظری، کوچه دوم، نرسیده به حصاری، پلاک ۳۴، طبقه چهارم جنوبی",
     /* NDT:region:chrome_contact_fa:end */
@@ -109,7 +115,7 @@ const CHROME_CONFIG_EN = {
     phone: "021 22223221",
     phones: ["021 22223221", "09127758006", "09125226593"],
     messenger: "",
-    hoursShort: "Sat–Thu, 8:00 AM – 6:00 PM",
+    hoursShort: "24/7, Every day of the week",
     areaLabel: "Tehran",
     address: "Unit 4 South, No. 34, 2nd Alley, Shah Nazari St., MirDamad Blvd., Tehran, Iran",
     /* NDT:region:chrome_contact_en:end */
@@ -197,7 +203,7 @@ const UI_TEXT = IS_EN
       areaMetaLabel: "Service Area",
       addressMetaLabel: "Address",
       footerServicesAccLabel: "Products",
-      mobileContactHours: "Sat–Thu, 8:00 AM – 6:00 PM — Service Area: Tehran",
+      mobileContactHours: "24/7, Every day of the week — Service Area: Tehran",
       mobileContactOpenBtn: "Request Consultation & Site Visit",
       mobileContactCloseBtn: "Hide Request Form",
       langSwitchCode: "FA",
@@ -232,7 +238,7 @@ const UI_TEXT = IS_EN
       areaMetaLabel: "محدودهٔ خدمات",
       addressMetaLabel: "نشانی",
       footerServicesAccLabel: "محصولات",
-      mobileContactHours: "شنبه تا پنج‌شنبه، ۸ تا ۱۸ — محدودهٔ خدمات: تهران",
+      mobileContactHours: "شبانه‌روزی، همه روزهای هفته — محدودهٔ خدمات: تهران",
       mobileContactOpenBtn: "ثبت درخواست مشاوره و بازدید",
       mobileContactCloseBtn: "بستن فرم درخواست",
       langSwitchCode: "EN",
@@ -2035,6 +2041,9 @@ function initFooterResponsiveServices() {
   };
   sync();
   mq.addEventListener("change", sync);
+  details.addEventListener("toggle", () => {
+    requestAnimationFrame(() => ScrollTrigger.refresh());
+  });
 }
 
 function initChromeMotion(menuController) {
@@ -2054,12 +2063,17 @@ function initChromeMotion(menuController) {
   const wordmarkSpan = qs(".footer-wordmark-track span", footer);
 
   let cleanups = [];
+  let smoother = null;
   const mm = gsap.matchMedia();
 
   const buildMotion = () => {
     cleanups.forEach((fn) => fn());
     cleanups = [];
     mm.revert();
+    if (smoother) {
+      smoother.kill();
+      smoother = null;
+    }
 
     const reducedManual = isMotionReduced();
 
@@ -2072,10 +2086,54 @@ function initChromeMotion(menuController) {
       (context) => {
         const reduced = reducedManual || context.conditions.reduced;
         const isDesktop = context.conditions.desktop;
+        const enableSmoother = isDesktop && !reduced && isDesktopSmootherEligible();
+
+        if (enableSmoother) {
+          ensureSmoothWrapper();
+          ScrollSmoother.get()?.kill();
+          smoother = ScrollSmoother.create({
+            wrapper: "#smooth-wrapper",
+            content: "#smooth-content",
+            smooth: SMOOTH_SCROLL_SPEED,
+            smoothTouch: 0,
+            effects: false,
+            normalizeScroll: false,
+          });
+          document.documentElement.dataset.smoother = "on";
+        } else {
+          ScrollSmoother.get()?.kill();
+          smoother = null;
+          document.documentElement.dataset.smoother = "off";
+        }
 
         if (isDesktop) {
           header?.classList.remove("is-scrolled", "is-hidden");
           mobileDock?.classList.remove("is-hidden");
+
+          if (enableSmoother) {
+            const stickyPairs = [
+              [".article-aside-sticky", ".article-layout"],
+              [".detail-sticky", ".detail-split"],
+              [".faq-aside", ".faq-split"],
+            ];
+            stickyPairs.forEach(([asideSel, containerSel]) => {
+              const aside = qs(asideSel);
+              const container = aside?.closest(containerSel);
+              if (!aside || !container) return;
+              ScrollTrigger.create({
+                trigger: aside,
+                start: () => {
+                  const headerH = header?.getBoundingClientRect().height || 80;
+                  return `top ${Math.round(headerH + 24)}px`;
+                },
+                end: () => `+=${Math.max(0, container.offsetHeight - aside.offsetHeight)}`,
+                pin: aside,
+                pinSpacing: false,
+                invalidateOnRefresh: true,
+                anticipatePin: 0,
+              });
+            });
+          }
 
           if (ringCircle) {
             const updateRing = (progress) => {
@@ -2143,7 +2201,7 @@ function initChromeMotion(menuController) {
           if (headerCapsule) gsap.set(headerCapsule, { clearProps: "all" });
 
           const formEl = qs("#contact, #quote-form");
-          const getScrollY = () => ScrollSmoother.get()?.scrollTop() ?? window.scrollY;
+          const getScrollY = () => getCurrentScrollY();
           let lastY = getScrollY();
           let scrollHidden = false;
           let contactVis = false;
@@ -2242,19 +2300,13 @@ function initChromeMotion(menuController) {
         }
 
         if (footer) {
-          const titleWords = footerTitle ? splitWords(footerTitle) : [];
+          if (isDesktop && !reduced) {
+            const titleWords = footerTitle ? splitWords(footerTitle) : [];
 
-          if (reduced) {
-            if (footerCurtain) gsap.set(footerCurtain, { yPercent: 0 });
-            if (isDesktop && footerDoorLeft) gsap.set(footerDoorLeft, { xPercent: -94 });
-            if (isDesktop && footerDoorRight) gsap.set(footerDoorRight, { xPercent: 94 });
-            if (titleWords.length) gsap.set(titleWords, { yPercent: 0, opacity: 1 });
-            if (isDesktop && wordmarkSpan) gsap.set(wordmarkSpan, { xPercent: 0 });
-          } else {
             if (footerCurtain) {
               gsap.fromTo(
                 footerCurtain,
-                { yPercent: isDesktop ? -16 : -8 },
+                { yPercent: -16 },
                 {
                   yPercent: 0,
                   ease: "none",
@@ -2268,7 +2320,7 @@ function initChromeMotion(menuController) {
               );
             }
 
-            if (isDesktop && footerDoorLeft && footerDoorRight) {
+            if (footerDoorLeft && footerDoorRight) {
               gsap.fromTo(
                 footerDoorLeft,
                 { xPercent: -24 },
@@ -2319,7 +2371,7 @@ function initChromeMotion(menuController) {
               );
             }
 
-            if (isDesktop && wordmarkSpan) {
+            if (wordmarkSpan) {
               gsap.fromTo(
                 wordmarkSpan,
                 { xPercent: IS_EN ? -5 : 5 },
@@ -2335,8 +2387,21 @@ function initChromeMotion(menuController) {
                 }
               );
             }
+          } else {
+            if (footerCurtain) gsap.set(footerCurtain, { yPercent: 0, clearProps: "transform" });
+            if (isDesktop && footerDoorLeft) gsap.set(footerDoorLeft, { xPercent: -94 });
+            if (isDesktop && footerDoorRight) gsap.set(footerDoorRight, { xPercent: 94 });
+            if (isDesktop && wordmarkSpan) gsap.set(wordmarkSpan, { xPercent: 0 });
           }
         }
+
+        return () => {
+          if (smoother) {
+            smoother.kill();
+            smoother = null;
+          }
+          document.documentElement.dataset.smoother = "off";
+        };
       }
     );
   };
@@ -2358,6 +2423,66 @@ function initChromeMotion(menuController) {
   });
 
   document.fonts?.ready.then(() => ScrollTrigger.refresh());
+  window.addEventListener("load", () => ScrollTrigger.refresh(), { once: true });
+
+  const mainEl = qs("main");
+  if (mainEl && typeof ResizeObserver === "function") {
+    let refreshTimer = 0;
+    const ro = new ResizeObserver(() => {
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 90);
+    });
+    ro.observe(mainEl);
+  }
+}
+
+function initGlobalAnchorScroll() {
+  document.addEventListener("click", (event) => {
+    const link = event.target?.closest?.('a[href^="#"]');
+    if (
+      !link ||
+      event.defaultPrevented ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+
+    const hash = link.getAttribute("href") || "";
+    if (hash.length <= 1) return;
+
+    if (hash === "#services" && typeof window.__servicesRevealY === "function") {
+      event.preventDefault();
+      window.__onServicesAnchor?.();
+      scrollToY(() => window.__servicesRevealY() + 1);
+      return;
+    }
+
+    const target = document.getElementById(hash.slice(1));
+    if (!target) return;
+
+    event.preventDefault();
+    const headerH = qs(".site-header")?.getBoundingClientRect().height || 80;
+    const offset = Math.round(headerH + 24);
+    const onDone = link.closest(".catalog-nav")
+      ? () => {
+          target.tabIndex = -1;
+          target.focus({ preventScroll: true });
+        }
+      : undefined;
+
+    if (typeof window.__resolveHomeAnchorY === "function") {
+      const customY = window.__resolveHomeAnchorY(target, link, offset);
+      if (typeof customY === "function" || typeof customY === "number") {
+        scrollToY(customY, { onDone });
+        return;
+      }
+    }
+
+    scrollToElement(target, { offset, onDone });
+  });
 }
 
 function initToTop() {
@@ -2404,10 +2529,12 @@ export function initChrome() {
   document.documentElement.dataset.chromeInit = "true";
   document.documentElement.classList.add("chrome-js");
 
+  ensureSmoothWrapper();
   mountHeaderMenuAndFooter();
   injectSpeculationRules();
   applyContactLinks(document);
   initFooterResponsiveServices();
+  initGlobalAnchorScroll();
   initToTop();
   initMobileContactCollapse();
 

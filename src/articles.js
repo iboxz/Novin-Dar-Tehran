@@ -4,6 +4,8 @@ import {
   MOTION_EASE,
   MOTION_DUR,
   isMotionReduced,
+  getCurrentScrollY,
+  scrollToElement,
 } from "./motion.js";
 
 const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
@@ -325,7 +327,7 @@ function initArticleDetail() {
   // Font scale preference persistence
   const STORAGE_KEY = "ndt_article_fs";
   const STORAGE_THEME_KEY = "ndt_article_theme";
-  let currentScale = "md";
+  let currentScale = "sm";
   let currentTheme = "light";
   try {
     const savedScale = window.localStorage.getItem(STORAGE_KEY);
@@ -599,10 +601,10 @@ function initArticleDetail() {
     if (!target) return;
     e.preventDefault();
     closeMobileDrawer();
-    target.scrollIntoView({
-      behavior: isMotionReduced() ? "auto" : "smooth",
-      block: "start",
-    });
+    const isMobile = window.matchMedia("(max-width: 63.99em)").matches;
+    const headerH = document.querySelector(".site-header")?.getBoundingClientRect().height || 80;
+    const offset = Math.round(headerH + (isMobile ? 56 : 24));
+    scrollToElement(target, { offset });
     window.history.replaceState(null, "", href);
     const matched = sections.find((s) => s.section === target);
     if (matched) setActiveSection(matched);
@@ -634,7 +636,7 @@ function initArticleDetail() {
     const updateProgress = () => {
       rafId = 0;
       const rect = proseEl.getBoundingClientRect();
-      const scrollTop = window.scrollY || window.pageYOffset;
+      const scrollTop = getCurrentScrollY();
       const proseTop = rect.top + scrollTop;
       const proseHeight = Math.max(1, proseEl.offsetHeight);
       const startY = Math.max(0, proseTop - 160);

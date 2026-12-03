@@ -92,8 +92,16 @@
     <loc>https://YOUR-DOMAIN.com/articles</loc>
     <lastmod>2026-12-03</lastmod>
     <image:image>
-      <image:loc>https://YOUR-DOMAIN.com/assets/projects-images/automatic-door-buying-guide-cover.jpg</image:loc>
+      <image:loc>https://YOUR-DOMAIN.com/assets/projects-images/motors-control-boards-ups-cover.jpg</image:loc>
       <image:title>مقالات و راهنمای فنی نوین درب تهران</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://YOUR-DOMAIN.com/articles/motors-control-boards-and-ups-guide</loc>
+    <lastmod>2026-12-03</lastmod>
+    <image:image>
+      <image:loc>https://YOUR-DOMAIN.com/assets/projects-images/motors-control-boards-ups-cover.jpg</image:loc>
+      <image:title>مقایسه فنی موتورها، برد کنترل و سیستم برق اضطراری UPS در درب‌های اتوماتیک</image:title>
     </image:image>
   </url>
   <url>
@@ -108,7 +116,7 @@
     <loc>https://YOUR-DOMAIN.com/articles/parking-jack-selection-guide</loc>
     <lastmod>2026-12-03</lastmod>
     <image:image>
-      <image:loc>https://YOUR-DOMAIN.com/assets/projects-images/jack-1.png</image:loc>
+      <image:loc>https://YOUR-DOMAIN.com/assets/projects-images/parking-jack-selection-guide-cover.jpg</image:loc>
       <image:title>راهنمای انتخاب جک پارکینگی متناسب با وزن و تردد درب</image:title>
     </image:image>
   </url>

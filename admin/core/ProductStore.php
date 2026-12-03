@@ -1236,7 +1236,7 @@ final class ProductStore implements ContentStoreInterface
                 'render_label_fa' => (string) ($renderPrev['render_label_fa'] ?? ''),
                 'toggle_label_fa' => (string) ($renderPrev['toggle_label_fa'] ?? ''),
                 'scrubber_label_fa' => (string) ($renderPrev['scrubber_label_fa'] ?? ''),
-                'noscript_footer_text_fa' => (string) ($renderPrev['noscript_footer_text_fa'] ?? ('نوین درب تهران — فروش، نصب، تعمیر و سرویس ' . $title . ' در تهران (شنبه تا پنج‌شنبه، ۸ تا ۱۸).')),
+                'noscript_footer_text_fa' => (string) ($renderPrev['noscript_footer_text_fa'] ?? ('نوین درب تهران — فروش، نصب، تعمیر و سرویس ' . $title . ' در تهران (شبانه‌روزی، همه روزهای هفته).')),
                 'noscript_footer_guide_label' => (string) ($renderPrev['noscript_footer_guide_label'] ?? 'مقالات'),
                 'noscript_footer_guide_href' => (string) ($renderPrev['noscript_footer_guide_href'] ?? '../articles'),
             ],
