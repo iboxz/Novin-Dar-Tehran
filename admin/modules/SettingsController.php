@@ -363,11 +363,12 @@ final class SettingsController
             'categories', 'products', 'articles', 'article_revisions',
             'media', 'region_state', 'publish_log', 'redirects',
             'slot_edits', 'page_meta', 'global_settings',
+            'inquiries', 'inquiry_events', 'inquiry_rate_limits',
         ];
         $missingTables = array_values(array_diff($requiredTables, $existingTables));
         $results[] = [
             'group' => 'پایگاه‌داده',
-            'name' => 'جدول‌های SQLite (فاز ۱ تا ۵)',
+            'name' => 'جدول‌های SQLite (فاز ۱ تا ۵ + درخواست‌ها)',
             'ok' => $missingTables === [],
             'detail' => $missingTables === []
                 ? 'هر ' . JalaliDate::toPersianDigits(count($requiredTables)) . ' جدول موجود است'
@@ -383,7 +384,7 @@ final class SettingsController
         $results[] = [
             'group' => 'پایگاه‌داده',
             'name' => 'نسخهٔ Migration',
-            'ok' => $maxMigration >= 6,
+            'ok' => $maxMigration >= 8,
             'detail' => 'نسخهٔ فعلی: ' . JalaliDate::toPersianDigits($maxMigration),
         ];
 
@@ -426,7 +427,7 @@ final class SettingsController
         $registered = $this->app->router->registeredRoutes();
         $expectedRoutes = [
             'setup', 'login', 'reset-password', 'logout',
-            'dashboard', 'products', 'articles', 'media', 'content', 'global',
+            'dashboard', 'inquiries', 'products', 'articles', 'media', 'content', 'global',
             'publish', 'quality', 'backup',
             'sitemap', 'security', 'settings', 'system', 'audit',
         ];
@@ -457,7 +458,7 @@ final class SettingsController
 
         // 5. Key view templates & cron entrypoint
         $requiredViews = [
-            'layout.php', 'error.php', 'auth.php', 'dashboard.php',
+            'layout.php', 'error.php', 'auth.php', 'dashboard.php', 'inquiries.php',
             'products.php', 'product-edit.php', 'product-page.template.php',
             'articles.php', 'article-edit.php', 'article-page.template.php',
             'media.php', 'content.php', 'global.php', 'publish.php', 'quality.php', 'backup.php',

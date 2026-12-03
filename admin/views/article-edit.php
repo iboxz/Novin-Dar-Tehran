@@ -46,7 +46,7 @@ $shortTitleVal = (string) ($d['short_title'] ?? '');
 $leadVal = (string) ($d['lead'] ?? '');
 $summaryCustom = !empty($d['summary_custom']);
 $excerptVal = (string) ($d['excerpt'] ?? '');
-$catKey = (string) ($d['category'] ?? ($categories[0]['key'] ?? 'guide'));
+$catKey = (string) ($d['category'] ?? '');
 $relProdKey = (string) ($d['related_product_key'] ?? '');
 $audienceVal = (string) ($d['audience_fa'] ?? ($d['audience'] ?? 'مسکونی و اداری'));
 $authorVal = (string) ($d['author'] ?? 'تحریریه فنی نوین درب تهران');
@@ -78,7 +78,7 @@ $catMap = [];
 foreach ($categories as $c) {
     $catMap[(string) $c['key']] = (string) ($c['title_fa'] ?? $c['key']);
 }
-$catLabel = $catMap[$catKey] ?? $catKey;
+$catLabel = $catKey !== '' ? (string) ($catMap[$catKey] ?? '') : '';
 
 $productsMeta = [];
 $internalTargets = [
@@ -205,7 +205,7 @@ $statusBadge = match ($status) {
             </div>
 
             <div class="article-detail-meta ndt-clickable-meta" data-open-settings-sec="meta" title="برای تغییر دسته‌بندی، تاریخ یا نویسنده کلیک کنید">
-              <span id="canvas-meta-cat"><?= View::e($catLabel) ?></span>
+              <span id="canvas-meta-cat"><?= View::e($catLabel !== '' ? $catLabel : 'بدون دسته‌بندی') ?></span>
               <span aria-hidden="true">·</span>
               <span id="canvas-meta-date"><?= View::e($pubJalaliLong) ?></span>
               <span aria-hidden="true">·</span>
@@ -233,6 +233,24 @@ $statusBadge = match ($status) {
               data-placeholder="خلاصهٔ یک‌تا‌دو‌جمله‌ای در ابتدای مقاله..."
               aria-label="مقدمهٔ مقاله"
             ><?= View::e($leadVal) ?></p>
+
+            <div class="article-spec-card ndt-clickable-meta" data-open-settings-sec="meta" title="ویرایش مشخصات راهنما در تنظیمات">
+              <h2 class="article-aside-heading">مشخصات راهنما</h2>
+              <dl class="article-spec-list">
+                <div class="article-spec-row">
+                  <dt>دسته‌بندی</dt>
+                  <dd id="aside-spec-cat"><?= View::e($catLabel !== '' ? $catLabel : 'بدون دسته‌بندی') ?></dd>
+                </div>
+                <div class="article-spec-row">
+                  <dt>کاربری</dt>
+                  <dd id="aside-spec-aud"><?= View::e($audienceVal) ?></dd>
+                </div>
+                <div class="article-spec-row">
+                  <dt>زمان مطالعه</dt>
+                  <dd id="aside-spec-read"><?= View::faNum((int) $metrics['reading_minutes']) ?> دقیقه</dd>
+                </div>
+              </dl>
+            </div>
 
             <!-- Cover Figure + Inline Popover -->
             <figure class="article-cover ndt-cover-stage" id="canvas-cover-stage">
@@ -298,24 +316,6 @@ $statusBadge = match ($status) {
                   </ol>
                 </nav>
 
-                <div class="article-spec-card ndt-clickable-meta" data-open-settings-sec="meta" title="ویرایش مشخصات راهنما در تنظیمات">
-                  <h2 class="article-aside-heading">مشخصات راهنما</h2>
-                  <dl class="article-spec-list">
-                    <div class="article-spec-row">
-                      <dt>دسته‌بندی</dt>
-                      <dd id="aside-spec-cat"><?= View::e($catLabel) ?></dd>
-                    </div>
-                    <div class="article-spec-row">
-                      <dt>کاربری</dt>
-                      <dd id="aside-spec-aud"><?= View::e($audienceVal) ?></dd>
-                    </div>
-                    <div class="article-spec-row">
-                      <dt>زمان مطالعه</dt>
-                      <dd id="aside-spec-read"><?= View::faNum((int) $metrics['reading_minutes']) ?> دقیقه</dd>
-                    </div>
-                  </dl>
-                </div>
-
                 <div class="article-aside-note ndt-clickable-meta" data-open-settings-sec="aside" title="ویرایش باکس راهنمای کناری در تنظیمات">
                   <h2 class="article-aside-heading" id="aside-note-heading-preview"><?= View::e($asideHeading) ?></h2>
                   <p id="aside-note-text-preview"><?= View::e($asideText !== '' ? $asideText : 'توضیح باکس مشاوره کناری...') ?></p>
@@ -380,14 +380,26 @@ $statusBadge = match ($status) {
             </div>
 
             <div class="field">
-              <label for="art-category">دسته‌بندی مقاله</label>
+              <div class="field-head-row">
+                <label for="art-category">دسته‌بندی مقاله</label>
+                <button type="button" class="btn btn--sm btn--secondary" id="quick-cat-toggle-btn">+ دستهٔ جدید</button>
+              </div>
               <select class="select" id="art-category" name="data[category]">
+                <option value=""<?= $catKey === '' ? ' selected' : '' ?>>— بدون دسته‌بندی —</option>
                 <?php foreach ($categories as $cat): ?>
                   <option value="<?= View::e((string) $cat['key']) ?>"<?= $catKey === (string) $cat['key'] ? ' selected' : '' ?>>
                     <?= View::e((string) $cat['title_fa']) ?>
                   </option>
                 <?php endforeach; ?>
               </select>
+              <div id="quick-cat-panel" class="card card--tint card-body stack-xs" hidden>
+                <div class="media-input-row">
+                  <input class="input" id="quick-cat-title" type="text" placeholder="نام دسته‌بندی (مثلاً: نگهداری و سرویس)">
+                  <button type="button" class="btn btn--sm btn--primary" id="quick-cat-save-btn">ساخت</button>
+                  <button type="button" class="btn btn--sm btn--secondary" id="quick-cat-cancel-btn">لغو</button>
+                </div>
+                <span class="text-sm text-muted" id="quick-cat-status" hidden></span>
+              </div>
             </div>
 
             <div class="field">

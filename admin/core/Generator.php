@@ -1728,6 +1728,9 @@ final class Generator implements GeneratorInterface
      */
     private function renderArticlesFiltersHtml(array $categories): string
     {
+        if ($categories === []) {
+            return '';
+        }
         $lines = ['          <button class="filter-btn" type="button" data-filter="all" aria-pressed="true">همه</button>'];
         foreach ($categories as $cat) {
             $k = View::e((string) $cat['key']);
@@ -1767,8 +1770,10 @@ final class Generator implements GeneratorInterface
             $slug = View::e((string) $art['slug']);
             $d = is_array($art['data'] ?? null) ? $art['data'] : [];
             $title = View::e(trim((string) ($d['title'] ?? $art['title'])));
-            $catKey = (string) ($d['category'] ?? ($art['category'] ?? 'guide'));
-            $catTitle = View::e($catTitles[$catKey] ?? $catKey);
+            $catKey = trim((string) ($d['category'] ?? ($art['category'] ?? '')));
+            $catTitleRaw = $catKey !== '' ? trim((string) ($catTitles[$catKey] ?? '')) : '';
+            $catTitle = $catTitleRaw !== '' ? View::e($catTitleRaw) : '';
+            $catAttr = $catTitle !== '' ? View::e($catKey) : '';
             $pubDate = trim((string) ($d['published_at'] ?? ($art['published_at'] ?? '2026-04-04')));
             $pubJalali = View::e(JalaliDate::formatDate($pubDate, 'Asia/Tehran', true));
             $readMin = max(1, (int) ($d['reading_minutes'] ?? 4));
@@ -1785,14 +1790,17 @@ final class Generator implements GeneratorInterface
             $sizes = $isFeatured ? '(max-width: 47.99em) 100vw, 55vw' : '(max-width: 39.99em) 100vw, (max-width: 63.99em) 50vw, 33vw';
             $imgAttrs = $isFeatured ? 'loading="eager" fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
 
-            return "{$indent}<article class=\"{$cls}\" data-category=\"" . View::e($catKey) . "\">\n"
+            $catMetaHtml = $catTitle !== ''
+                ? "{$indent}      <span class=\"article-card-cat\">{$catTitle}</span>\n{$indent}      <span aria-hidden=\"true\">·</span>\n"
+                : '';
+
+            return "{$indent}<article class=\"{$cls}\" data-category=\"{$catAttr}\">\n"
                 . "{$indent}  <a class=\"article-card-media\" href=\"./articles/{$slug}\">\n"
                 . "{$indent}    <img src=\"./assets/projects-images/{$cover}\" alt=\"{$coverAlt}\" width=\"{$w}\" height=\"{$h}\" sizes=\"{$sizes}\" {$imgAttrs}>\n"
                 . "{$indent}  </a>\n"
                 . "{$indent}  <div class=\"article-card-body\">\n"
                 . "{$indent}    <div class=\"article-card-meta\">\n"
-                . "{$indent}      <span class=\"article-card-cat\">{$catTitle}</span>\n"
-                . "{$indent}      <span aria-hidden=\"true\">·</span>\n"
+                . $catMetaHtml
                 . "{$indent}      <time datetime=\"" . View::e($pubDate) . "\">{$pubJalali}</time>\n"
                 . "{$indent}      <span aria-hidden=\"true\">·</span>\n"
                 . "{$indent}      <span>{$readMinFa} دقیقه</span>\n"

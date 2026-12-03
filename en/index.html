@@ -563,7 +563,6 @@
   <section id="about" class="section about" aria-labelledby="about-title">
     <div class="wrap">
       <div class="section-head">
-        <span class="label label--dot">About Us</span>
         <h2 id="about-title">Why <em>Novin Darb Tehran</em></h2>
         <p class="lead">Hardware sized to your opening, plumb installation, and dedicated after-sales support.</p>
       </div>
@@ -594,11 +593,7 @@
 
     <div class="section--ink about-stats">
       <div class="wrap">
-        <div class="stats-head">
-          <span class="label label--dot">Work Benchmarks</span>
-          <div class="chev" aria-hidden="true"></div>
-        </div>
-        <dl class="stats">
+        <dl class="stats" aria-label="Work Benchmarks">
           <div class="stat">
             <dt>Product &amp; solution families</dt>
             <dd>7</dd>
@@ -634,48 +629,45 @@
   <section id="contact" class="section" aria-labelledby="contact-title">
     <div class="wrap">
       <div class="section-head">
-        <span class="label label--dot">Contact &amp; Request</span>
-        <h2 id="contact-title">Request <em>Consultation &amp; Site Visit</em></h2>
-        <p class="lead">Enter your project details below to prepare an instant consultation request.</p>
+        <h2 id="contact-title">Request <em>Consultation &amp; Visit</em></h2>
+        <p class="lead">Share brief entrance details or reach our engineers directly.</p>
       </div>
 
       <div class="contact-grid">
         <div class="contact-aside">
-          <p class="hours">Hours: Sat–Thu, 8:00 AM – 6:00 PM — Service Area: Tehran</p>
-          <div class="contact-dossier">
-            <div class="dossier-heading">
-              <span>Workflow</span>
-            </div>
-            <div class="dossier-row">
-              <span>01</span>
-              <div><strong>Share Details</strong><p>Pick a system and briefly note your entrance width.</p></div>
-            </div>
-            <div class="dossier-row">
-              <span>02</span>
-              <div><strong>Site Survey</strong><p>On-site measurement and wiring check across Tehran.</p></div>
-            </div>
-            <div class="dossier-row">
-              <span>03</span>
-              <div><strong>Install &amp; Handover</strong><p>Clean mounting, safety calibration, and walkthrough.</p></div>
-            </div>
+          <p class="hours">Sat–Thu, 8:00 AM – 6:00 PM · Tehran</p>
+
+          <div class="contact-lines" aria-label="Direct telephone lines">
+            <a class="contact-line" href="tel:02122223221">
+              <span class="contact-line-label">Head Office</span>
+              <span class="contact-line-num" dir="ltr">021 22223221</span>
+            </a>
+            <a class="contact-line" href="tel:09127758006">
+              <span class="contact-line-label">Consult &amp; Visit</span>
+              <span class="contact-line-num" dir="ltr">09127758006</span>
+            </a>
+            <a class="contact-line" href="tel:09125226593">
+              <span class="contact-line-label">Support &amp; Repair</span>
+              <span class="contact-line-num" dir="ltr">09125226593</span>
+            </a>
           </div>
+
+          <a class="contact-more-link" href="../contact">Office Address &amp; Full Form (FA) <svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
         </div>
 
         <form id="quote-form" class="form" novalidate>
           <div class="form-in">
+            <input class="vh" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
             <div class="field">
-              <label for="full-name">Full Name <span class="required-label">(Required)</span></label>
+              <label for="full-name">Name</label>
               <input class="input" id="full-name" name="name" type="text" autocomplete="name" maxlength="80" required placeholder="Your name">
             </div>
             <div class="field">
-              <label for="phone">Phone Number <span class="required-label">(Required)</span></label>
-              <div class="input-row">
-                <input class="input" id="phone" name="phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" required placeholder="+98 912 345 6789">
-                <button class="hint-btn" type="button" popovertarget="phone-tip" aria-label="Phone format help">?</button>
-              </div>
+              <label for="phone">Phone</label>
+              <input class="input" id="phone" name="phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" required placeholder="+98 912 345 6789">
             </div>
-            <div class="field field--full">
-              <label for="service-type">Product System <span class="required-label">(Required)</span></label>
+            <div class="field">
+              <label for="service-type">System</label>
               <select id="service-type" name="service" class="input" required>
                 <option value="" selected disabled>Select a system...</option>
                 <!-- NDT:region:en_quote_options:start -->
@@ -687,30 +679,50 @@
                 <option value="folding">Folding Doors</option>
                 <option value="sectional">Sectional Doors</option>
                 <!-- NDT:region:en_quote_options:end -->
+                <option value="general">Need Guidance</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="request-kind">Request Type</label>
+              <select id="request-kind" name="kind" class="input">
+                <option value="">Consultation or Visit</option>
+                <option value="quote">Price Estimate</option>
+                <option value="visit">Site Visit</option>
+                <option value="install">Installation</option>
+                <option value="repair">Repair &amp; Service</option>
               </select>
             </div>
             <div class="field field--full">
-              <label for="description">Notes <span class="optional-label">(Optional)</span></label>
-              <textarea class="input" id="description" name="description" rows="3" maxlength="600" placeholder="Approximate opening width/height or brief note."></textarea>
+              <label for="description">District or Note <span class="optional-label">(Optional)</span></label>
+              <textarea class="input" id="description" name="description" rows="2" maxlength="800" placeholder="e.g., MirDamad, approx. 3m width, or service issue..."></textarea>
             </div>
-            <button class="btn btn--primary btn--block field--full" type="submit">Build Request Summary <svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></button>
-            <p id="form-status" class="field--full form-note" role="status" aria-live="polite"></p>
+            <button id="submit-request" class="btn btn--primary btn--block field--full" type="submit">Submit Request <svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></button>
+            <p id="form-status" class="field--full form-note" role="status" aria-live="polite" hidden></p>
             <div id="request-result" class="field field--full" hidden>
-              <label for="request-text">Prepared Request Summary</label>
-              <textarea id="request-text" class="input" rows="5" readonly></textarea>
-              <button id="copy-request" type="button" class="btn btn--secondary">Copy Summary</button>
+              <div id="request-ref-banner" class="result-ref-banner" hidden>
+                <div>
+                  <span class="result-ref-label">Tracking Reference</span>
+                  <strong id="request-ref" class="result-ref-code" dir="ltr"></strong>
+                </div>
+                <button id="copy-ref" type="button" class="contact-phone-btn">Copy Ref</button>
+              </div>
+              <label for="request-text">Request Summary</label>
+              <textarea id="request-text" class="input" rows="4" readonly></textarea>
+              <div class="result-actions">
+                <button id="copy-request" type="button" class="btn btn--primary">Copy Summary</button>
+                <a id="whatsapp-request" class="btn btn--secondary" href="https://wa.me/989127758006" target="_blank" rel="noopener noreferrer">Send via WhatsApp</a>
+                <button id="reset-request" type="button" class="btn btn--secondary">New Request</button>
+              </div>
             </div>
           </div>
         </form>
       </div>
     </div>
-    <div id="phone-tip" class="tip" popover>Enter a complete mobile or landline number including country or area code (e.g., +98 912 345 6789 or 09123456789).</div>
   </section>
 
   <section id="credentials" class="section trust" aria-labelledby="trust-title">
     <div class="wrap">
       <div class="section-head">
-        <span class="label label--dot">Support &amp; Commitment</span>
         <h2 id="trust-title">Execution Standards Across <em>Every Project</em></h2>
       </div>
       <div class="trust-grid">

@@ -325,6 +325,11 @@ final class ArticlesController
                     'meta_label_fa' => (string) ($_POST['meta_label_fa'] ?? ''),
                     'sort_order' => (int) ($_POST['sort_order'] ?? 0),
                 ], $uid, $uname);
+                if (!empty($_POST['ajax'])) {
+                    header('Content-Type: application/json; charset=utf-8');
+                    echo json_encode($res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{"ok":false}';
+                    exit;
+                }
                 if ($res['ok']) {
                     Flash::add('success', 'دسته‌بندی مقاله ذخیره شد (در انتشار بعدی فیلترهای سایت به‌روزرسانی می‌شوند).');
                 } else {
@@ -531,7 +536,7 @@ final class ArticlesController
                     'lead' => '',
                     'summary_custom' => false,
                     'excerpt' => '',
-                    'category' => $categories[0]['key'] ?? 'guide',
+                    'category' => $categories[0]['key'] ?? '',
                     'related_product_key' => '',
                     'featured' => false,
                     'audience_fa' => 'سازندگان، مدیران ساختمان و کارفرمایان',

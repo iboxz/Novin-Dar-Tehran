@@ -150,7 +150,7 @@ function createWordmarkTextEl({ id = "", className = "", outline = false, clipPa
   if (id) attrs.id = id;
   if (outline) {
     attrs.fill = "none";
-    attrs.stroke = "rgba(245,245,237,0.28)";
+    attrs.stroke = "rgba(245, 245, 237, 0.28)";
     attrs["stroke-width"] = "1.2";
     attrs["vector-effect"] = "non-scaling-stroke";
   } else {
@@ -247,7 +247,6 @@ function buildSplashDom(mode, reduced = false) {
       traceClip.append(traceRect);
 
       fillClip = svgEl("clipPath", { id: "ndt-fill-clip", clipPathUnits: "userSpaceOnUse" });
-
       liveDefs.append(traceClip, fillClip);
       liveSvg.append(liveDefs);
     }
@@ -256,24 +255,25 @@ function buildSplashDom(mode, reduced = false) {
     liveLogoPaths = paths;
 
     wordmarkGroup = svgEl("g", {
-      class: fullEffects ? "ndt-wordmark-group" : "ndt-wordmark-group is-revealed",
+      class: fullEffects && !reduced ? "ndt-wordmark-group" : "ndt-wordmark-group is-revealed",
     });
-
     if (fullEffects) {
       wordmarkOutline = createWordmarkTextEl({
-        id: "ndt-wm-outline",
         className: "ndt-wordmark-outline",
         outline: true,
         clipPathUrl: reduced ? "" : "url(#ndt-trace-clip)",
       });
       wordmarkFill = createWordmarkTextEl({
-        id: "ndt-wm-fill",
+        id: "ndt-wordmark-fill",
+        className: "ndt-wordmark-fill",
         clipPathUrl: reduced ? "" : "url(#ndt-fill-clip)",
       });
-
       wordmarkGroup.append(wordmarkOutline, wordmarkFill);
     } else {
-      wordmarkFill = createWordmarkTextEl({ id: "ndt-wm-fill" });
+      wordmarkFill = createWordmarkTextEl({
+        id: "ndt-wordmark-fill",
+        className: "ndt-wordmark-fill",
+      });
       wordmarkGroup.append(wordmarkFill);
       if (mode === "leave") {
         comp.style.opacity = "0";
@@ -492,10 +492,10 @@ function initSplashSystem() {
       liveBrand,
       liveBrandImg,
       liveBrandType,
+      wordmarkOutline,
       wordmarkFill,
       liveLogoPaths,
       hudEl,
-      wordmarkOutline,
       doorsEl,
       leftLeaf,
       rightLeaf,
@@ -574,6 +574,7 @@ function initSplashSystem() {
           const fillMorph = trackAnim(
             wordmarkFill.animate([{ fill: "#f5f5ed" }, { fill: "#17251d" }], morphOpts)
           );
+
           if (liveLogoPaths.length) {
             liveLogoPaths.forEach((p) => {
               p.style.stroke = "rgba(245, 245, 237, 0.28)";
@@ -783,33 +784,29 @@ function initSplashSystem() {
           const p = easePower2Out(t);
           const h = bh * p;
           const y = by + bh - h;
-          const sliceEl = fillSlices[i];
-          sliceEl.setAttribute("y", y.toFixed(2));
-          sliceEl.setAttribute("height", h.toFixed(2));
+          fillSlices[i].setAttribute("y", y.toFixed(2));
+          fillSlices[i].setAttribute("height", h.toFixed(2));
         }
       };
 
       const buildFillAndTrace = () => {
-        if (finished || exitStarted || reduced || !dom.fillClip || !dom.wordmarkFill) {
+        if (finished || exitStarted || reduced || !dom.wordmarkFill || !dom.fillClip || !dom.traceRect) {
           return;
         }
         const bbox = dom.wordmarkFill.getBBox();
-        if (!bbox || bbox.width <= 0 || bbox.height <= 0) return;
+        if (!bbox || bbox.width <= 0) return;
 
         const padX = 28;
-        const tracePadY = Math.max(24, bbox.height * 0.28);
-        const fillPadY = Math.max(12, bbox.height * 0.1);
+        const padY = 24;
         const bx = bbox.x - padX;
+        const by = bbox.y - padY;
         const bw = bbox.width + padX * 2;
-        const by = bbox.y - fillPadY;
-        const bh = bbox.height + fillPadY * 2;
+        const bh = bbox.height + padY * 2;
 
-        if (dom.traceRect) {
-          dom.traceRect.setAttribute("x", bx.toFixed(2));
-          dom.traceRect.setAttribute("y", (bbox.y - tracePadY).toFixed(2));
-          dom.traceRect.setAttribute("width", bw.toFixed(2));
-          dom.traceRect.setAttribute("height", (bbox.height + tracePadY * 2).toFixed(2));
-        }
+        dom.traceRect.setAttribute("x", bx.toFixed(2));
+        dom.traceRect.setAttribute("y", by.toFixed(2));
+        dom.traceRect.setAttribute("width", bw.toFixed(2));
+        dom.traceRect.setAttribute("height", bh.toFixed(2));
 
         const text = dom.wordmarkFill.textContent || "";
         const rawBoxes = [];
@@ -894,39 +891,40 @@ function initSplashSystem() {
           }
         }
 
-        fillBounds = { by, bh };
-        fillSlices = intervals.map(({ x, w }) =>
-          svgEl("rect", {
+        fillBounds = { bx, by, bw, bh };
+        fillSlices = [];
+        intervals.forEach(({ x, w }) => {
+          const r = svgEl("rect", {
             class: "ndt-fill-slice",
             x: x.toFixed(2),
             y: (by + bh).toFixed(2),
             width: w.toFixed(2),
             height: "0",
-          })
-        );
+          });
+          fillSlices.push(r);
+        });
         dom.fillClip.replaceChildren(...fillSlices);
         applyFillState(fillU);
       };
 
       const startTracePhase = () => {
         if (finished || exitStarted || reduced || !dom.traceRect || !dom.wordmarkOutline) return;
-        const bbox = dom.wordmarkOutline.getBBox();
-        const spanW = Math.ceil((bbox?.width || 480) + 56);
-        const startX = IS_EN ? -spanW : spanW;
-        const dashLen = Math.max(220, Math.round((bbox?.height || 80) * 4.8));
         const traceEase = "cubic-bezier(0.25, 0.1, 0.25, 1)";
-        dom.traceRect.style.transform = `translateX(${startX}px)`;
-        dom.wordmarkOutline.style.strokeDasharray = String(dashLen);
-        dom.wordmarkOutline.style.strokeDashoffset = String(dashLen);
-
-        traceAnim = trackAnim(
-          dom.traceRect.animate(
-            [{ transform: `translateX(${startX}px)` }, { transform: "translateX(0px)" }],
-            { duration: TRACE_DUR_MS, easing: traceEase, fill: "forwards" }
-          )
-        );
+        const w = Number(dom.traceRect.getAttribute("width")) || 0;
+        if (w > 0) {
+          const startX = IS_EN ? -w : w;
+          dom.traceRect.style.transform = `translateX(${startX}px)`;
+          traceAnim = trackAnim(
+            dom.traceRect.animate(
+              [{ transform: `translateX(${startX}px)` }, { transform: "translateX(0px)" }],
+              { duration: TRACE_DUR_MS, easing: traceEase, fill: "forwards" }
+            )
+          );
+        }
+        dom.wordmarkOutline.style.strokeDasharray = "2200";
+        dom.wordmarkOutline.style.strokeDashoffset = "2200";
         trackAnim(
-          dom.wordmarkOutline.animate([{ strokeDashoffset: dashLen }, { strokeDashoffset: 0 }], {
+          dom.wordmarkOutline.animate([{ strokeDashoffset: 2200 }, { strokeDashoffset: 0 }], {
             duration: TRACE_DUR_MS,
             easing: traceEase,
             fill: "forwards",
@@ -937,7 +935,6 @@ function initSplashSystem() {
       const runFinishPhase = () => {
         if (reduced || !dom.wordmarkFill) return Promise.resolve();
         if (!fillSlices.length || fillU >= 0.999) {
-          applyFillState(1);
           dom.wordmarkFill.removeAttribute("clip-path");
           return Promise.resolve();
         }
@@ -957,8 +954,6 @@ function initSplashSystem() {
             if (t < 1) {
               trackRaf(step);
             } else {
-              fillU = 1;
-              applyFillState(1);
               dom.wordmarkFill.removeAttribute("clip-path");
               resolve();
             }
@@ -968,16 +963,14 @@ function initSplashSystem() {
       };
 
       const onResize = () => {
-        if (finished || exitStarted) return;
+        if (finished || exitStarted || mode !== "full" || reduced) return;
         window.cancelAnimationFrame(resizeRaf);
         resizeRaf = trackRaf(() => {
-          if (mode === "full" && !reduced) {
-            if (streamStarted) buildStream();
-            if (effectStarted) {
-              buildFillAndTrace();
-              if (traceAnim?.playState === "finished" && dom.traceRect) {
-                dom.traceRect.style.transform = "translateX(0px)";
-              }
+          if (streamStarted) buildStream();
+          if (effectStarted) {
+            buildFillAndTrace();
+            if (traceAnim?.playState === "finished" && dom.traceRect) {
+              dom.traceRect.style.transform = "translateX(0px)";
             }
           }
         });

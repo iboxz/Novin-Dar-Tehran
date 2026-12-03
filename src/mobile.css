@@ -211,7 +211,6 @@ html[lang="en"] .logo-type {
   background: var(--surface);
 }
 
-.header-phone-btn,
 .menu-btn {
   inline-size: 48px;
   block-size: 48px;
@@ -228,26 +227,9 @@ html[lang="en"] .logo-type {
   transition: transform 160ms var(--ease-reveal), background-color 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease), opacity 180ms var(--ease);
 }
 
-.header-phone-btn svg {
-  inline-size: 19px;
-  block-size: 19px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.header-phone-btn:active,
 .menu-btn:active {
   transform: scale(.96);
   background: var(--tint);
-}
-
-html.menu-open .header-phone-btn {
-  opacity: 0;
-  transform: scale(.86);
-  pointer-events: none;
 }
 
 html.menu-open .menu-btn {
@@ -650,12 +632,6 @@ html[dir="ltr"] .door-link-arrow {
   line-height: 1.5;
   color: var(--on-ink-muted);
   opacity: .8;
-}
-
-.door-sheet-phone {
-  color: var(--on-ink);
-  font-weight: 650;
-  unicode-bidi: isolate;
 }
 
 @media (max-height: 42em) and (min-height: 30.01em) {
@@ -1266,13 +1242,54 @@ html[lang="en"] .services .svc-body p {
   font-size: .85rem;
 }
 
+.article-detail-head {
+  padding-block: 1.5rem 1.75rem;
+}
+
+.article-detail-title {
+  font-size: clamp(1.5rem, 6.2vw, 2.05rem);
+  line-height: 1.42;
+}
+
+.article-detail-lead {
+  font-size: .96rem;
+  line-height: 1.92;
+}
+
+.article-body-band {
+  padding-block: 1.5rem var(--section);
+}
+
+.article-prose {
+  gap: 2.15rem;
+}
+
+.article-prose-block {
+  scroll-margin-block-start: calc(var(--header-h) + 3.25rem);
+}
+
+.article-prose h2 {
+  font-size: clamp(1.25rem, 5.2vw, 1.55rem);
+  padding-block-start: 1.5rem;
+}
+
+.article-prose h3 {
+  margin-block-start: 1.85rem;
+  font-size: 1.08rem;
+}
+
+.article-prose p,
+.article-prose .article-list {
+  line-height: 2;
+}
+
 /* ۷. فرم تماس بدون باکس‌های تودرتو + استاندارد اجرا (#contact و #credentials) */
-#contact {
+#contact.section {
   padding-block: var(--section);
   border-block-start: 1px solid var(--line);
 }
 
-#contact .section-head {
+#contact.section .section-head {
   margin-block-end: .85rem;
 }
 
@@ -1287,8 +1304,7 @@ html[lang="en"] .services .svc-body p {
 }
 
 .contact-mobile-hours,
-.contact-aside .hours,
-.service-hours-list p {
+.contact-grid .contact-aside .hours {
   font-size: .78rem;
   color: var(--muted);
   line-height: 1.65;
@@ -1314,7 +1330,7 @@ html[lang="en"] .services .svc-body p {
   gap: var(--m-card-gap);
 }
 
-#contact .contact-aside {
+#contact .contact-grid .contact-aside {
   display: none;
 }
 
@@ -1324,7 +1340,7 @@ html[lang="en"] .services .svc-body p {
 }
 
 .contact-aside {
-  gap: 1rem;
+  gap: 1.25rem;
 }
 
 .contact-dossier {
@@ -1347,7 +1363,7 @@ html[lang="en"] .services .svc-body p {
 .form {
   background: transparent;
   border: 0;
-  border-block-start: 2px solid var(--ink);
+  border-block-start: 1px solid var(--ink);
 }
 
 .form-in {
@@ -1457,6 +1473,9 @@ html[dir="ltr"] .input-row .input[dir="ltr"] {
   scroll-snap-type: x proximity;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+}
+.filter-bar:empty {
+  display: none;
 }
 
 .filter-bar::-webkit-scrollbar {

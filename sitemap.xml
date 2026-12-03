@@ -90,15 +90,23 @@
   </url>
   <url>
     <loc>https://YOUR-DOMAIN.com/articles</loc>
-    <lastmod>2026-11-30</lastmod>
+    <lastmod>2026-12-03</lastmod>
     <image:image>
-      <image:loc>https://YOUR-DOMAIN.com/assets/projects-images/jack-1.png</image:loc>
+      <image:loc>https://YOUR-DOMAIN.com/assets/projects-images/automatic-door-buying-guide-cover.jpg</image:loc>
       <image:title>مقالات و راهنمای فنی نوین درب تهران</image:title>
     </image:image>
   </url>
   <url>
+    <loc>https://YOUR-DOMAIN.com/articles/automatic-door-buying-guide</loc>
+    <lastmod>2026-12-03</lastmod>
+    <image:image>
+      <image:loc>https://YOUR-DOMAIN.com/assets/projects-images/automatic-door-buying-guide-cover.jpg</image:loc>
+      <image:title>راهنمای جامع خرید درب اتوماتیک متناسب با معماری، تردد و ایمنی ساختمان</image:title>
+    </image:image>
+  </url>
+  <url>
     <loc>https://YOUR-DOMAIN.com/articles/parking-jack-selection-guide</loc>
-    <lastmod>2026-11-30</lastmod>
+    <lastmod>2026-12-03</lastmod>
     <image:image>
       <image:loc>https://YOUR-DOMAIN.com/assets/projects-images/jack-1.png</image:loc>
       <image:title>راهنمای انتخاب جک پارکینگی متناسب با وزن و تردد درب</image:title>

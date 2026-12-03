@@ -42,6 +42,7 @@ final class Bootstrap
         'NdtAdmin\\Core\\Publisher'                         => 'core/Publisher.php',
         'NdtAdmin\\Core\\Seo'                               => 'core/Seo.php',
         'NdtAdmin\\Core\\Backup'                            => 'core/Backup.php',
+        'NdtAdmin\\Core\\InquiryStore'                      => 'core/InquiryStore.php',
         'NdtAdmin\\Core\\Contracts\\ContentStoreInterface'  => 'core/Contracts.php',
         'NdtAdmin\\Core\\Contracts\\GeneratorInterface'     => 'core/Contracts.php',
 
@@ -50,6 +51,7 @@ final class Bootstrap
         'NdtAdmin\\Modules\\DashboardController'            => 'modules/DashboardController.php',
         'NdtAdmin\\Modules\\ProductsController'             => 'modules/ProductsController.php',
         'NdtAdmin\\Modules\\ArticlesController'             => 'modules/ArticlesController.php',
+        'NdtAdmin\\Modules\\InquiriesController'            => 'modules/InquiriesController.php',
         'NdtAdmin\\Modules\\MediaController'                => 'modules/MediaController.php',
         'NdtAdmin\\Modules\\ContentController'              => 'modules/ContentController.php',
         'NdtAdmin\\Modules\\PublishController'              => 'modules/PublishController.php',
@@ -73,6 +75,7 @@ final class Bootstrap
     public readonly Publisher $publisher;
     public readonly Seo $seo;
     public readonly Backup $backup;
+    public readonly InquiryStore $inquiries;
     public readonly Auth $auth;
     public readonly View $view;
     public readonly Router $router;
@@ -98,6 +101,29 @@ final class Bootstrap
         }
 
         $app->auth->initSession();
+        return $app;
+    }
+
+    /**
+     * Lightweight boot for public submission endpoints without starting admin sessions.
+     */
+    public static function bootPublic(bool $runMigrations = true): self
+    {
+        self::registerAutoloader();
+
+        $app = new self();
+        if ($runMigrations) {
+            (new Migrator($app->db))->migrate();
+            $tz = $app->db->getSetting('timezone', Config::DEFAULT_TIMEZONE) ?: Config::DEFAULT_TIMEZONE;
+            if (in_array($tz, \DateTimeZone::listIdentifiers(), true)) {
+                date_default_timezone_set($tz);
+            } else {
+                date_default_timezone_set(Config::DEFAULT_TIMEZONE);
+            }
+        } else {
+            date_default_timezone_set(Config::DEFAULT_TIMEZONE);
+        }
+
         return $app;
     }
 
@@ -146,8 +172,9 @@ final class Bootstrap
         );
         $this->publisher->setSeo($this->seo);
         $this->backup = new Backup($this->config, $this->db, $this->writer, $this->audit, $this->logger);
+        $this->inquiries = new InquiryStore($this->config, $this->db, $this->audit, $this->logger);
         $this->auth = new Auth($this->config, $this->db, $this->logger, $this->audit);
-        $this->view = new View($this->config);
+        $this->view = new View($this->config, $this->db);
         $this->router = new Router($this->config, $this->auth, $this->view, $this->logger, $this->db);
     }
 

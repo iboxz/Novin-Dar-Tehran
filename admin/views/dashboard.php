@@ -10,6 +10,7 @@ use NdtAdmin\Core\View;
 /** @var Config $config */
 /** @var array<string, mixed> $stats */
 /** @var array<string, int> $articleStats */
+/** @var array<string, int> $inquiryStats */
 /** @var array<string, string> $settings */
 /** @var array<int, array<string, string>> $warnings */
 /** @var array<int, array<string, mixed>> $recentLogs */
@@ -35,6 +36,9 @@ $pendingModules = (array) ($pendingSummary['modules'] ?? []);
 $seoScore = (int) ($siteAudit['score'] ?? 100);
 $seoCritical = count((array) ($siteAudit['critical'] ?? []));
 $seoWarnings = count((array) ($siteAudit['warnings'] ?? []));
+$inquiryNew = (int) ($inquiryStats['new'] ?? 0);
+$inquiryActive = (int) ($inquiryStats['all_active'] ?? 0);
+$inquiryVisit = (int) ($inquiryStats['visit_scheduled'] ?? 0);
 ?>
 
 <div class="page-header">
@@ -48,6 +52,16 @@ $seoWarnings = count((array) ($siteAudit['warnings'] ?? []));
     </a>
   </div>
 </div>
+
+<?php if ($inquiryNew > 0): ?>
+  <div class="alert alert--info" role="status">
+    <div>
+      <strong><?= View::faNum($inquiryNew) ?> درخواست مشاوره یا بازدید جدید در انتظار بررسی است</strong>
+      <p class="page-subtitle">درخواست‌های ارسالی کاربران از سایت در بخش «درخواست‌ها» آمادهٔ تماس و ثبت گزارش پیگیری هستند.</p>
+    </div>
+    <a class="btn btn--sm btn--primary" href="<?= View::e(Router::url($config, 'inquiries', ['status' => 'new'])) ?>">بررسی درخواست‌ها</a>
+  </div>
+<?php endif; ?>
 
 <?php if ($totalPending > 0): ?>
   <div class="alert alert--warn" role="status">
@@ -117,6 +131,20 @@ $seoWarnings = count((array) ($siteAudit['warnings'] ?? []));
 </section>
 
 <section class="grid-stats" aria-label="نمای کلی">
+  <article class="stat-card">
+    <span class="stat-label">درخواست‌های مشاوره و بازدید</span>
+    <span class="stat-value">
+      <?php if ($inquiryNew > 0): ?>
+        <span class="badge badge--info"><?= View::faNum($inquiryNew) ?> جدید</span>
+      <?php else: ?>
+        <?= View::faNum($inquiryActive) ?> فعال
+      <?php endif; ?>
+    </span>
+    <span class="stat-meta">
+      <a href="<?= View::e(Router::url($config, 'inquiries')) ?>">مدیریت درخواست‌ها (کل فعال: <?= View::faNum($inquiryActive) ?> • بازدید: <?= View::faNum($inquiryVisit) ?>) ↗</a>
+    </span>
+  </article>
+
   <article class="stat-card">
     <span class="stat-label">محصولات و مقالات</span>
     <span class="stat-value"><?= View::faNum($stats['products']) ?> / <?= View::faNum((int) ($articleStats['published'] ?? $stats['articles'])) ?></span>

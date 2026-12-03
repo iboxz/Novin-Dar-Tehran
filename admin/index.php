@@ -8,6 +8,7 @@ use NdtAdmin\Modules\ArticlesController;
 use NdtAdmin\Modules\AuthController;
 use NdtAdmin\Modules\ContentController;
 use NdtAdmin\Modules\DashboardController;
+use NdtAdmin\Modules\InquiriesController;
 use NdtAdmin\Modules\MediaController;
 use NdtAdmin\Modules\ProductsController;
 use NdtAdmin\Modules\PublishController;
@@ -22,6 +23,7 @@ $routes = [
     'reset-password' => [AuthController::class,      'resetPassword', false],
     'logout'         => [AuthController::class,      'logout',        true],
     'dashboard'      => [DashboardController::class, 'index',         true],
+    'inquiries'      => [InquiriesController::class, 'index',         true],
     'products'       => [ProductsController::class,  'index',         true],
     'articles'       => [ArticlesController::class,  'index',         true],
     'media'          => [MediaController::class,     'index',         true],

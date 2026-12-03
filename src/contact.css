@@ -1,9 +1,9 @@
 /* ============================================================
    لایهٔ sections — استایل صفحهٔ ارتباط با ما (contact.html)
-   ساده، هدف‌محور و هماهنگ با توکن‌های src/chrome.css
+   مینیمال، خلوت و هم‌خوان با طراحی بخش تماس صفحهٔ اصلی و توکن‌های src/chrome.css
    ============================================================ */
 @layer sections {
-  /* ---- سرصفحه و راه‌های تماس تأییدشده ---- */
+  /* ---- سرصفحهٔ مختصر ---- */
   .page-head {
     padding-block: clamp(1.75rem, 3.5vw, 3rem) clamp(1.5rem, 3vw, 2.25rem);
     border-block-end: 1px solid var(--line);
@@ -16,11 +16,11 @@
     gap: .5rem;
     font-size: .78rem;
     color: var(--muted);
-    margin-block-end: 1rem;
+    margin-block-end: .95rem;
   }
 
   .breadcrumb a {
-    transition: color .2s ease;
+    transition: color .2s var(--ease);
   }
 
   .breadcrumb a:hover {
@@ -28,34 +28,16 @@
   }
 
   .breadcrumb-sep {
-    opacity: .55;
+    opacity: .5;
     user-select: none;
   }
 
-  .page-kicker {
-    display: inline-flex;
-    align-items: center;
-    gap: .65rem;
-    font-size: .78rem;
-    font-weight: 600;
-    color: var(--accent-deep);
-    margin-block-end: .65rem;
-  }
-
-  .page-kicker::before {
-    content: "";
-    inline-size: 6px;
-    block-size: 6px;
-    background: var(--accent-deep);
-    flex: none;
-  }
-
   .page-title {
-    font-size: clamp(2rem, 4vw, 3.6rem);
+    font-size: clamp(2rem, 3.8vw, 3.35rem);
     line-height: 1.3;
     font-weight: 900;
     text-wrap: balance;
-    max-inline-size: 22ch;
+    max-inline-size: 20ch;
   }
 
   .page-title em {
@@ -64,81 +46,403 @@
   }
 
   .page-lead {
-    margin-block-start: .85rem;
-    max-inline-size: 42rem;
+    margin-block-start: .75rem;
+    max-inline-size: 40rem;
     color: var(--muted);
-    font-size: clamp(.94rem, 1.1vw, 1.06rem);
+    font-size: clamp(.94rem, 1.05vw, 1.04rem);
     line-height: 1.85;
   }
 
-  /* نوار راه‌های تماس واقعی (فقط موارد تأییدشده نمایش داده می‌شوند) */
-  .verified-channels {
-    display: grid;
-    gap: 1px;
-    margin-block-start: 1.5rem;
-    background: var(--line);
-    border: 1px solid var(--line);
-    max-inline-size: 46rem;
-  }
-
-  @media (min-width: 40em) {
-    .verified-channels {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  .verified-channels[hidden] {
-    display: none !important;
-  }
-
-  .verified-channel {
-    display: grid;
-    gap: .3rem;
-    padding: 1rem 1.2rem;
-    background: var(--surface);
-  }
-
-  .verified-channel-label {
-    font-size: .76rem;
-    font-weight: 700;
-    color: var(--accent-deep);
-  }
-
-  .verified-channel-value {
-    font-size: 1rem;
-    font-weight: 750;
-    color: var(--ink);
-    font-variant-numeric: tabular-nums;
-    unicode-bidi: plaintext;
-    overflow-wrap: anywhere;
-  }
-
-  .verified-channel-value:hover {
-    color: var(--accent-deep);
-  }
-
-  /* ---- بخش اصلی: فرم + راهنمای کوتاه و ساعات کاری ---- */
+  /* ---- بخش اصلی: دایرکتوری تماس + فرم مینیمال ---- */
   .contact-main-band {
-    padding-block: clamp(2.25rem, 4.5vw, 4rem);
+    padding-block: clamp(2.25rem, 4.5vw, 4.25rem);
     border-block-end: 1px solid var(--line);
   }
 
   .contact-layout {
     display: grid;
-    gap: clamp(2rem, 4vw, 3.75rem);
+    gap: clamp(2rem, 4.5vw, 4.75rem);
     align-items: start;
   }
 
   @media (min-width: 64em) {
     .contact-layout {
-      grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+      grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
     }
   }
 
   .contact-aside {
     display: grid;
-    gap: 1.5rem;
+    gap: 1.75rem;
     align-content: start;
+    padding-block-start: .25rem;
+  }
+
+  /* خطوط مستقیم تماس (شبیه صفحهٔ اصلی همراه با کپی بی‌صدا) */
+  .contact-lines {
+    display: grid;
+    inline-size: 100%;
+    max-inline-size: 25rem;
+    border-block-start: 1px solid var(--line);
+  }
+
+  .contact-lines[hidden] {
+    display: none !important;
+  }
+
+  .contact-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .85rem;
+    min-block-size: 52px;
+    padding-block: .8rem;
+    border-block-end: 1px solid var(--line);
+    transition: border-color .2s var(--ease);
+  }
+
+  .contact-line:hover {
+    border-block-end-color: var(--ink);
+  }
+
+  .contact-line-label {
+    font-size: .84rem;
+    color: var(--muted);
+    transition: color .2s var(--ease);
+  }
+
+  .contact-line:hover .contact-line-label {
+    color: var(--ink);
+  }
+
+  .contact-line-end {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+    flex: none;
+  }
+
+  .contact-line-num {
+    font-size: .98rem;
+    font-weight: 750;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    unicode-bidi: plaintext;
+    letter-spacing: .01em;
+    transition: color .2s var(--ease);
+  }
+
+  .contact-line-num:hover {
+    color: var(--accent-deep);
+  }
+
+  .contact-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 30px;
+    padding-inline: .6rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: .72rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: border-color .2s var(--ease), color .2s var(--ease), background .2s var(--ease);
+  }
+
+  .contact-copy-btn:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+    background: var(--tint);
+  }
+
+  .contact-copy-btn.is-copied {
+    background: var(--accent-deep);
+    border-color: var(--accent-deep);
+    color: var(--surface);
+  }
+
+  /* ساعات کاری و نشانی بدون باکس */
+  .contact-meta {
+    display: grid;
+    gap: .85rem;
+    max-inline-size: 25rem;
+  }
+
+  .contact-meta-hours {
+    font-size: .84rem;
+    color: var(--muted);
+    line-height: 1.75;
+  }
+
+  .contact-meta-address {
+    display: grid;
+    gap: .45rem;
+    justify-items: start;
+  }
+
+  .contact-meta-address p {
+    font-size: .86rem;
+    color: var(--ink);
+    line-height: 1.85;
+  }
+
+  .contact-copy-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 32px;
+    padding: 0;
+    border: 0;
+    border-block-end: 1px solid var(--line);
+    background: transparent;
+    color: var(--accent-deep);
+    font-size: .78rem;
+    font-weight: 650;
+    transition: color .2s var(--ease), border-color .2s var(--ease);
+  }
+
+  .contact-copy-link:hover,
+  .contact-copy-link.is-copied {
+    color: var(--ink);
+    border-block-end-color: var(--ink);
+  }
+
+  /* ---- فرم ثبت درخواست ---- */
+  .form {
+    container-type: inline-size;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-block-start: 1px solid var(--ink);
+  }
+
+  .form-in {
+    display: grid;
+    gap: 1.15rem 1.25rem;
+    padding: clamp(1.35rem, 2.8vw, 2.5rem);
+  }
+
+  @container (min-width: 34em) {
+    .form-in,
+    .form-extra-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .field--full {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .field {
+    display: grid;
+    gap: .4rem;
+    align-content: start;
+  }
+
+  .field > label {
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .optional-label {
+    font-size: .7rem;
+    font-weight: 450;
+    color: var(--muted);
+  }
+
+  .input {
+    min-inline-size: 0;
+    inline-size: 100%;
+    min-block-size: 48px;
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: .7rem .875rem;
+    transition: border-color .2s var(--ease), background .2s var(--ease);
+  }
+
+  .input:hover,
+  .input:focus-visible {
+    border-color: var(--ink);
+    background: var(--surface);
+  }
+
+  .input[aria-invalid="true"] {
+    border-color: #9e2a2b;
+    background: color-mix(in oklch, #9e2a2b 4%, var(--surface));
+  }
+
+  .input::placeholder {
+    color: var(--muted);
+    opacity: .85;
+  }
+
+  .input[type="tel"] {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  textarea.input {
+    resize: vertical;
+    min-block-size: 4.85rem;
+    line-height: 1.8;
+  }
+
+  .field-error {
+    font-size: .78rem;
+    font-weight: 650;
+    color: #9e2a2b;
+    line-height: 1.65;
+  }
+
+  /* جزییات اختیاری جمع‌شونده */
+  .form-extra {
+    border-block: 1px solid var(--line);
+  }
+
+  .form-extra > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    min-block-size: 46px;
+    padding-block: .5rem;
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    list-style: none;
+    transition: color .2s var(--ease);
+  }
+
+  .form-extra > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .form-extra > summary:hover,
+  .form-extra[open] > summary {
+    color: var(--ink);
+  }
+
+  .form-extra > summary::after {
+    content: "＋";
+    font-size: .95rem;
+    color: var(--accent-deep);
+    flex: none;
+  }
+
+  .form-extra[open] > summary::after {
+    content: "－";
+  }
+
+  .form-extra-grid {
+    display: grid;
+    gap: 1rem 1.25rem;
+    padding-block: .4rem 1.1rem;
+  }
+
+  .form-note {
+    font-size: .78rem;
+    line-height: 1.75;
+    color: var(--muted);
+  }
+
+  .btn--block {
+    inline-size: 100%;
+  }
+
+  #form-status:empty,
+  #form-status[hidden] {
+    display: none;
+  }
+
+  #form-status {
+    padding: .75rem .95rem;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-size: .84rem;
+    font-weight: 600;
+    line-height: 1.7;
+  }
+
+  #form-status.is-error {
+    border-color: #9e2a2b;
+    color: #7f1d1d;
+  }
+
+  #request-result {
+    padding-block-start: 1rem;
+    border-block-start: 1px solid var(--line);
+  }
+
+  .form:has(#request-result:not([hidden])) {
+    border-color: var(--accent-deep);
+  }
+
+  .result-ref-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem 1rem;
+    padding: .75rem .95rem;
+    margin-block-end: .5rem;
+    background: var(--bg);
+    border: 1px solid var(--line);
+  }
+
+  .result-ref-label {
+    display: block;
+    font-size: .72rem;
+    color: var(--muted);
+  }
+
+  .result-ref-code {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: .04em;
+    color: var(--accent-deep);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .result-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .55rem;
+    margin-block-start: .65rem;
+  }
+
+  /* ---- سوالات متداول یکدست بدون دسته‌بندی ---- */
+  .faq-band {
+    padding-block: clamp(2.5rem, 4.8vw, 4.25rem);
+  }
+
+  .faq-split {
+    display: grid;
+    gap: 2rem clamp(2rem, 4.5vw, 4.75rem);
+    align-items: start;
+  }
+
+  @media (min-width: 64em) {
+    .faq-split {
+      grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
+    }
+
+    .faq-aside {
+      position: sticky;
+      inset-block-start: calc(var(--header-h) + 1.5rem);
+    }
+  }
+
+  .faq-aside {
+    display: grid;
+    gap: .75rem;
   }
 
   .section-heading {
@@ -153,329 +457,11 @@
     color: var(--accent-deep);
   }
 
-  /* روند بررسی درخواست: ۳ مرحلهٔ یک‌خطی با نشانگر تزئینی غیرعددی */
-  .process-list {
-    display: grid;
-    border-block-start: 1px solid var(--line);
-  }
-
-  .process-item {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: .85rem;
-    padding-block: .85rem;
-    border-block-end: 1px solid var(--line);
-    align-items: center;
-    font-size: .92rem;
-    font-weight: 600;
-  }
-
-  .process-marker {
-    display: inline-flex;
-    align-items: center;
-    gap: .25rem;
-    flex: none;
-  }
-
-  .process-marker::before {
-    content: "";
-    inline-size: 14px;
-    block-size: 1.5px;
-    background: var(--line);
-  }
-
-  .process-marker::after {
-    content: "";
-    inline-size: 6px;
-    block-size: 6px;
-    border-radius: 50%;
-    background: var(--accent-deep);
-  }
-
-  /* بلوک تکی و جمع‌وجور ساعات کاری و محدودهٔ خدمات */
-  .service-hours-box {
-    display: grid;
-    gap: .55rem;
-    padding: 1.15rem 1.25rem;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r);
-  }
-
-  .service-hours-title {
-    font-size: .8rem;
-    font-weight: 750;
-    color: var(--accent-deep);
-  }
-
-  .service-hours-list {
-    display: grid;
-    gap: .4rem;
-    font-size: .88rem;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .service-hours-list strong {
-    color: var(--ink);
-    font-weight: 700;
-  }
-
-  /* ---- فرم ثبت و آماده‌سازی درخواست ---- */
-  .form {
-    container-type: inline-size;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-block-start: 3px solid var(--ink);
-  }
-
-  .form-in {
-    display: grid;
-    gap: 1.15rem;
-    padding: clamp(1.3rem, 3vw, 2.5rem);
-  }
-
-  @container (min-width: 34em) {
-    .form-in {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .field--full {
-      grid-column: 1 / -1;
-    }
-  }
-
-  .form-head {
-    display: grid;
-    gap: .35rem;
-    padding-block-end: .75rem;
-    border-block-end: 1px solid var(--line);
-  }
-
-  .form-head h2 {
-    font-size: clamp(1.2rem, 1.9vw, 1.6rem);
-    font-weight: 850;
-    line-height: 1.4;
-  }
-
-  .form-head p {
-    font-size: .86rem;
+  .faq-aside-lead {
+    font-size: .9rem;
     color: var(--muted);
     line-height: 1.8;
-  }
-
-  .field {
-    display: grid;
-    gap: .42rem;
-    align-content: start;
-  }
-
-  .field > label {
-    font-size: .86rem;
-    font-weight: 650;
-  }
-
-  .required-label,
-  .optional-label {
-    font-size: .68rem;
-    font-weight: 450;
-    color: var(--muted);
-  }
-
-  .input {
-    min-inline-size: 0;
-    inline-size: 100%;
-    min-block-size: 48px;
-    background: var(--bg);
-    color: var(--ink);
-    border: 1px solid var(--muted);
-    border-radius: var(--r);
-    padding: .7rem .875rem;
-    transition: border-color .2s ease, background .2s ease;
-  }
-
-  .input:hover,
-  .input:focus-visible {
-    border-color: var(--ink);
-  }
-
-  .input[aria-invalid="true"] {
-    border-color: #9e2a2b;
-    background: color-mix(in oklch, #9e2a2b 4%, var(--bg));
-  }
-
-  .input::placeholder {
-    color: var(--muted);
-    opacity: .9;
-  }
-
-  .input[type="tel"] {
-    text-align: end;
-    font-variant-numeric: tabular-nums;
-  }
-
-  textarea.input {
-    resize: vertical;
-    min-block-size: 7.25rem;
-    line-height: 1.85;
-  }
-
-  .input-row {
-    display: flex;
-    gap: .5rem;
-  }
-
-  .hint-btn {
-    flex: none;
-    inline-size: 48px;
-    block-size: 48px;
-    border: 1px solid var(--muted);
-    border-radius: var(--r);
-    background: var(--bg);
-    font-weight: 700;
-    anchor-name: --tip-btn;
-    transition: border-color .2s ease, background .2s ease;
-  }
-
-  .hint-btn:hover {
-    border-color: var(--ink);
-    background: var(--tint);
-  }
-
-  .form-note {
-    font-size: .75rem;
-    line-height: 1.85;
-    color: var(--muted);
-  }
-
-  .field-error {
-    font-size: .78rem;
-    font-weight: 650;
-    color: #9e2a2b;
-    line-height: 1.7;
-  }
-
-  /* بخش جمع‌شوندهٔ اختیاری محدوده/محله */
-  .district-toggle {
-    border: 1px solid var(--line);
-    border-radius: var(--r);
-    background: var(--bg);
-    padding: .75rem 1rem;
-  }
-
-  .district-toggle summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .75rem;
-    font-size: .84rem;
-    font-weight: 650;
-    color: var(--ink);
-    cursor: pointer;
-    list-style: none;
-  }
-
-  .district-toggle summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .district-toggle summary::after {
-    content: "＋";
-    color: var(--accent-deep);
-    font-size: 1rem;
-  }
-
-  .district-toggle[open] summary::after {
-    content: "－";
-  }
-
-  .district-toggle .field {
-    margin-block-start: .85rem;
-  }
-
-  .district-toggle .input {
-    background: var(--surface);
-  }
-
-  .btn--block {
-    inline-size: 100%;
-  }
-
-  #form-status:empty {
-    display: none;
-  }
-
-  #form-status {
-    padding: .8rem 1rem;
-    background: var(--tint);
-    border: 1px solid var(--line);
-    color: var(--ink);
-    font-size: .86rem;
-    font-weight: 650;
-  }
-
-  #request-result {
-    padding-block-start: 1rem;
-    border-block-start: 1px solid var(--line);
-  }
-
-  .form:has(#request-result:not([hidden])) {
-    border-color: var(--accent-deep);
-  }
-
-  .result-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .6rem;
-    margin-block-start: .5rem;
-  }
-
-  .tip {
-    position: fixed;
-    inset: auto;
-    inset-inline: var(--gutter);
-    inset-block-end: 1.25rem;
-    max-inline-size: 22rem;
-    background: var(--ink);
-    color: var(--surface);
-    padding: 1rem;
-    border: 0;
-    margin: 0;
-    font-size: .85rem;
-    line-height: 1.85;
-  }
-
-  .tip::backdrop {
-    background: transparent;
-  }
-
-  @supports (position-area: block-end) {
-    .tip {
-      position-anchor: --tip-btn;
-      inset: auto;
-      position-area: block-end span-inline-start;
-      margin-block-start: .5rem;
-      inline-size: max-content;
-      max-inline-size: min(22rem, 80vw);
-      position-try-fallbacks: flip-block;
-    }
-  }
-
-  /* ---- سوالات متداول (حداکثر ۳ مورد با پاسخ واقعی) ---- */
-  .faq-band {
-    padding-block: clamp(2.25rem, 4.5vw, 4rem);
-  }
-
-  .faq-split {
-    display: grid;
-    gap: 1.75rem var(--gap);
-    align-items: start;
-  }
-
-  @media (min-width: 64em) {
-    .faq-split {
-      grid-template-columns: minmax(0, .72fr) minmax(0, 1.35fr);
-    }
+    max-inline-size: 28ch;
   }
 
   .faq-list {
@@ -492,21 +478,26 @@
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    min-block-size: 54px;
-    padding-block: .85rem;
-    font-size: .98rem;
-    font-weight: 750;
+    min-block-size: 56px;
+    padding-block: .95rem;
+    font-size: .96rem;
+    font-weight: 700;
     cursor: pointer;
     list-style: none;
+    transition: color .2s var(--ease);
   }
 
   .faq-item summary::-webkit-details-marker {
     display: none;
   }
 
+  .faq-item summary:hover {
+    color: var(--accent-deep);
+  }
+
   .faq-item summary::after {
     content: "＋";
-    font-size: 1.15rem;
+    font-size: 1.05rem;
     color: var(--accent-deep);
     flex: none;
   }
@@ -516,81 +507,70 @@
   }
 
   .faq-body {
-    padding-block-end: 1.15rem;
+    padding-block-end: 1.25rem;
     color: var(--muted);
-    font-size: .9rem;
+    font-size: .91rem;
     line-height: 1.9;
+    max-inline-size: 58ch;
   }
 
   @media (max-width: 63.99em) {
     .page-head,
     .contact-main-band,
     .faq-band {
-      padding-block: clamp(2.5rem, 9vw, 4rem);
+      padding-block: clamp(2rem, 7vw, 3.25rem);
     }
 
     .page-head {
-      padding-block-start: clamp(1.5rem, 6vw, 2.25rem);
+      padding-block-start: clamp(1.35rem, 5vw, 2rem);
     }
 
     .page-title {
-      font-size: clamp(2rem, 9vw, 2.75rem);
-      line-height: 1.3;
-      text-wrap: balance;
+      font-size: clamp(1.95rem, 8.5vw, 2.65rem);
     }
 
-    .section-heading,
-    .form-head h2 {
-      font-size: clamp(1.5rem, 6.5vw, 2rem);
-      line-height: 1.38;
-      text-wrap: balance;
-    }
-
-    .page-lead,
-    .process-item,
-    .service-hours-list,
-    .faq-body {
-      font-size: 1rem;
-      line-height: 1.8;
+    .section-heading {
+      font-size: clamp(1.45rem, 6.2vw, 1.95rem);
     }
 
     .contact-layout,
-    .faq-split,
-    .verified-channels {
+    .faq-split {
       grid-template-columns: minmax(0, 1fr);
       gap: 1.75rem;
     }
 
-    .verified-channels {
-      gap: 1px;
+    .contact-lines,
+    .contact-meta {
+      max-inline-size: none;
     }
 
-    .breadcrumb a,
-    .verified-channel-value,
-    .district-toggle summary {
-      display: flex;
-      align-items: center;
-      min-block-size: 48px;
+    .contact-copy-btn {
+      min-block-size: 38px;
+      padding-inline: .75rem;
     }
 
     .breadcrumb a {
       display: inline-flex;
+      align-items: center;
+      min-block-size: 48px;
       padding-inline: .25rem;
+    }
+
+    .form {
+      border: 0;
+      border-block-start: 1px solid var(--ink);
+      background: transparent;
     }
 
     .form-in {
       gap: 1rem;
-      padding: 1.25rem;
+      padding: 1.2rem 0 0;
     }
 
     .input {
       font-size: max(1rem, 16px);
       min-block-size: 48px;
-    }
-
-    .hint-btn {
-      inline-size: 48px;
-      block-size: 48px;
+      background: var(--surface);
     }
 
     .form .btn,
@@ -612,9 +592,8 @@
     }
 
     .btn:active,
-    .hint-btn:active,
-    .faq-item summary:active,
-    .district-toggle summary:active {
+    .contact-copy-btn:active,
+    .faq-item summary:active {
       transform: scale(.98);
       filter: brightness(.92);
     }

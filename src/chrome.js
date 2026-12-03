@@ -20,7 +20,6 @@ const IS_EN =
 const RING_CIRCUMFERENCE = 2 * Math.PI * 20.5;
 const ARROW_PATH = '<path d="M5 19 19 5M5 5h14v14"/>';
 const GLOBE_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
-const PHONE_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
 const PRODUCTS_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
 const SLIDING_DOOR_SVG = '<svg class="door-slide-icon" viewBox="0 0 20 16" aria-hidden="true"><line class="door-slide-gap" x1="10" y1="3.5" x2="10" y2="12.5"/><rect class="door-slide-leaf door-slide-leaf--left" x="5.75" y="2" width="4" height="12" rx="1"/><rect class="door-slide-leaf door-slide-leaf--right" x="10.25" y="2" width="4" height="12" rx="1"/></svg>';
 
@@ -193,7 +192,7 @@ const UI_TEXT = IS_EN
       dockProductsLabel: "Products",
       footerLinksAriaLabel: "Quick navigation",
       quickLinksHeading: "Quick Links",
-      hoursAndAreaHeading: "Hours & Coverage",
+      hoursAndAreaHeading: "Contact & Location",
       hoursMetaLabel: "Hours",
       areaMetaLabel: "Service Area",
       addressMetaLabel: "Address",
@@ -228,7 +227,7 @@ const UI_TEXT = IS_EN
       dockProductsLabel: "محصولات",
       footerLinksAriaLabel: "لینک‌های اصلی",
       quickLinksHeading: "دسترسی سریع",
-      hoursAndAreaHeading: "ساعات و محدوده",
+      hoursAndAreaHeading: "تماس و نشانی",
       hoursMetaLabel: "پاسخ‌گویی",
       areaMetaLabel: "محدودهٔ خدمات",
       addressMetaLabel: "نشانی",
@@ -376,8 +375,6 @@ function renderHeaderMarkup() {
   const { brand, nav, headerCta } = CHROME_CONFIG;
   const homeHref = IS_EN ? "#home" : resolveHref("./");
   const ctaHref = resolveHref(headerCta.href);
-  const { validPhone } = getVerifiedContact();
-  const phoneBtnHref = validPhone ? validPhone.href : ctaHref;
   const langHref = new URL(IS_EN ? "./" : "en/", SITE_ROOT_URL).href;
 
   const navItemsHtml = nav
@@ -408,8 +405,7 @@ function renderHeaderMarkup() {
     </nav>
     <div class="header-actions">
       <a class="lang-switch" href="${escapeHtml(langHref)}" lang="${escapeHtml(UI_TEXT.langSwitchLang)}" hreflang="${escapeHtml(UI_TEXT.langSwitchLang)}" aria-label="${escapeHtml(UI_TEXT.langSwitchAria)}">${GLOBE_ICON_SVG}<span>${escapeHtml(UI_TEXT.langSwitchCode)}</span></a>
-      <a class="btn btn--primary header-cta" href="${escapeHtml(ctaHref)}" data-phone-link>${escapeHtml(headerCta.label)}</a>
-      <a class="header-phone-btn" href="${escapeHtml(phoneBtnHref)}" data-phone-link aria-label="${escapeHtml(UI_TEXT.phoneBtnLabel)}">${PHONE_ICON_SVG}</a>
+      <a class="btn btn--primary header-cta" href="${escapeHtml(ctaHref)}">${escapeHtml(headerCta.label)}</a>
       <button class="menu-btn" type="button" aria-label="${escapeHtml(UI_TEXT.openMenuLabel)}" aria-controls="door-menu" aria-expanded="false">
         <svg class="menu-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20.5"/></svg>
         <svg class="menu-door-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -425,7 +421,7 @@ function renderHeaderMarkup() {
 function renderDoorMenuMarkup() {
   const { nav, headerCta, contact, footer } = CHROME_CONFIG;
   const ctaHref = resolveHref(headerCta.href);
-  const { validPhone, messengerHref } = getVerifiedContact();
+  const { messengerHref } = getVerifiedContact();
 
   const itemsHtml = nav
     .map((item) => {
@@ -487,9 +483,6 @@ function renderDoorMenuMarkup() {
     })
     .join("");
 
-  const phoneLinkHtml = validPhone
-    ? `<a class="door-contact-secondary" href="${escapeHtml(validPhone.href)}" dir="ltr">${escapeHtml(validPhone.display)}</a>`
-    : "";
   const messengerLinkHtml = messengerHref
     ? `<a class="door-contact-secondary" href="${escapeHtml(messengerHref)}" rel="noopener noreferrer">${escapeHtml(UI_TEXT.messengerLabel)}</a>`
     : "";
@@ -499,9 +492,7 @@ function renderDoorMenuMarkup() {
     ? `src="${escapeHtml(activeImgUrl)}"`
     : `data-preview-src="${escapeHtml(activeImgUrl)}"`;
 
-  const sheetPhoneLine = validPhone
-    ? `<a class="door-sheet-phone" href="${escapeHtml(validPhone.href)}" dir="ltr" data-phone-link data-phone-label>${escapeHtml(validPhone.display)}</a> · ${escapeHtml(UI_TEXT.areaCoverageText(contact.areaLabel))}`
-    : UI_TEXT.coverageText(contact.areaLabel);
+  const sheetMetaLine = UI_TEXT.coverageText(contact.areaLabel);
 
   return `
 <aside id="door-menu" class="door-menu" role="dialog" aria-modal="true" aria-label="${escapeHtml(UI_TEXT.menuDialogLabel)}" hidden>
@@ -531,8 +522,7 @@ function renderDoorMenuMarkup() {
             <span><strong>${escapeHtml(UI_TEXT.areaLabel)}:</strong> ${escapeHtml(contact.areaLabel)}</span>
           </div>
           <div class="door-contact-actions">
-            <a class="btn btn--primary" href="${escapeHtml(ctaHref)}" data-phone-link>${escapeHtml(headerCta.label)}</a>
-            ${phoneLinkHtml}
+            <a class="btn btn--primary" href="${escapeHtml(ctaHref)}">${escapeHtml(headerCta.label)}</a>
             ${messengerLinkHtml}
           </div>
         </div>
@@ -561,9 +551,9 @@ function renderDoorMenuMarkup() {
       </div>
     </div>
     <div class="door-sheet-bottom">
-      <a class="door-sheet-cta" href="${escapeHtml(ctaHref)}" data-phone-link>${escapeHtml(headerCta.label)}</a>
+      <a class="door-sheet-cta" href="${escapeHtml(ctaHref)}">${escapeHtml(headerCta.label)}</a>
       <div class="door-sheet-meta">
-        <span>${sheetPhoneLine}</span>
+        <span>${escapeHtml(sheetMetaLine)}</span>
         <span>${escapeHtml(contact.hoursShort)}</span>
       </div>
     </div>
@@ -655,8 +645,9 @@ function renderFooterMarkup() {
     phoneLinksHtml || messengerLineHtml
       ? `<div class="footer-verified-links">${phoneLinksHtml}${messengerLineHtml}</div>`
       : "";
-  const addressMetaHtml = address
-    ? `<p><strong>${escapeHtml(UI_TEXT.addressMetaLabel)}:</strong> <span class="footer-address">${escapeHtml(address)}</span></p>`
+  const locationText = address || contact.areaLabel;
+  const locationMetaHtml = locationText
+    ? `<p class="footer-address">${escapeHtml(locationText)}</p>`
     : "";
 
   return `
@@ -669,11 +660,10 @@ function renderFooterMarkup() {
     <div class="wrap">
       <div class="footer-grid">
         <section class="footer-cta" aria-labelledby="footer-cta-title">
-          <span class="label label--dot">${escapeHtml(footer.cta.eyebrow)}</span>
           <h2 id="footer-cta-title">${escapeHtml(footer.cta.titleStart)}<em>${escapeHtml(footer.cta.titleAccent)}</em></h2>
           <p>${escapeHtml(footer.cta.description)}</p>
           <div class="footer-cta-actions">
-            <a class="btn btn--primary" href="${escapeHtml(primaryHref)}" data-phone-link>${escapeHtml(footer.cta.primaryLabel)}</a>
+            <a class="btn btn--primary" href="${escapeHtml(primaryHref)}">${escapeHtml(footer.cta.primaryLabel)}</a>
             <a class="btn btn--secondary" href="${escapeHtml(secondaryHref)}">${escapeHtml(footer.cta.secondaryLabel)} <svg class="arw" viewBox="0 0 24 24" aria-hidden="true">${ARROW_PATH}</svg></a>
           </div>
         </section>
@@ -688,12 +678,11 @@ function renderFooterMarkup() {
             <div>
               <h3 class="footer-heading">${escapeHtml(UI_TEXT.hoursAndAreaHeading)}</h3>
               <div class="footer-hours-block">
-                <div class="footer-hours-meta">
-                  <p><strong>${escapeHtml(UI_TEXT.hoursMetaLabel)}:</strong> ${escapeHtml(contact.hoursShort)}</p>
-                  <p><strong>${escapeHtml(UI_TEXT.areaMetaLabel)}:</strong> ${escapeHtml(contact.areaLabel)}</p>
-                  ${addressMetaHtml}
-                </div>
                 ${verifiedLinksHtml}
+                <div class="footer-hours-meta">
+                  ${locationMetaHtml}
+                  <p class="footer-hours">${escapeHtml(contact.hoursShort)}</p>
+                </div>
               </div>
             </div>
           </div>
@@ -803,7 +792,6 @@ function mountHeaderMenuAndFooter() {
 function setupDoorMenuController() {
   const header = qs(".site-header");
   const headerDropBg = qs(".header-drop-bg", header);
-  const headerPhoneBtn = qs(".header-phone-btn", header);
   const menu = qs("#door-menu");
   const menuBtn = qs(".menu-btn");
   if (!menu || !menuBtn || !header) return { isOpen: () => false };
@@ -1258,19 +1246,11 @@ function setupDoorMenuController() {
       inertSiblings.forEach((el) => {
         el.inert = true;
       });
-      if (headerPhoneBtn && isMobileSheet()) {
-        headerPhoneBtn.inert = true;
-        headerPhoneBtn.setAttribute("aria-hidden", "true");
-      }
     } else {
       inertSiblings.forEach((el) => {
         el.inert = false;
       });
       inertSiblings = [];
-      if (headerPhoneBtn) {
-        headerPhoneBtn.inert = false;
-        headerPhoneBtn.removeAttribute("aria-hidden");
-      }
     }
   };
 

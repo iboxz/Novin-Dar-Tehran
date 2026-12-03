@@ -3998,6 +3998,133 @@ body.is-canvas-editor .topbar {
   border-block-start: 1px solid var(--line);
 }
 
+/* ===== Inquiries CRM Module ===== */
+.nav-badge--alert {
+  background: var(--accent-deep);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.badge--accent {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  border: 1px solid rgba(54, 92, 40, 0.22);
+}
+
+.btn--xs {
+  min-block-size: 26px;
+  padding: 0.12rem 0.48rem;
+  font-size: 0.74rem;
+}
+
+.row-actions--between {
+  justify-content: space-between;
+}
+
+.inquiry-dossier {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.inquiry-dossier-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid rgba(54, 92, 40, 0.28);
+  border-inline-start: 4px solid var(--accent-deep);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+.inquiry-dossier-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.15rem;
+  align-items: start;
+}
+
+@media (min-width: 64rem) {
+  .inquiry-dossier-grid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  }
+}
+
+.inquiry-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 0.75rem;
+}
+
+.inquiry-meta-item {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.inquiry-meta-label {
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.inquiry-meta-value {
+  font-size: 0.9rem;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.inquiry-desc-box {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  font-size: 0.9rem;
+  line-height: 1.75;
+  color: var(--ink);
+}
+
+.inquiry-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+  max-block-size: 280px;
+  overflow-y: auto;
+}
+
+.inquiry-timeline-item {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.inquiry-timeline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+}
+
+.inquiry-timeline-time {
+  margin-inline-start: auto;
+}
+
+.is-selected-inquiry-row {
+  background: var(--accent-soft);
+}
+
 /* ===== Reduced Motion ===== */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

@@ -541,6 +541,58 @@ final class Migrator
                 'name' => '007_purge_sample_legacy_articles_and_sync_regions',
                 'sql' => [],
             ],
+            8 => [
+                'name' => '008_inquiries_crm',
+                'sql' => [
+                    'CREATE TABLE IF NOT EXISTS inquiries (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        ref_code TEXT NOT NULL UNIQUE,
+                        lang TEXT NOT NULL DEFAULT \'fa\',
+                        source_page TEXT NOT NULL DEFAULT \'contact\',
+                        name TEXT NOT NULL,
+                        phone_raw TEXT NOT NULL,
+                        phone_normalized TEXT NOT NULL,
+                        service_key TEXT NOT NULL,
+                        service_label TEXT NOT NULL DEFAULT \'\',
+                        request_kind TEXT NOT NULL DEFAULT \'\',
+                        district TEXT NOT NULL DEFAULT \'\',
+                        preferred_time TEXT NOT NULL DEFAULT \'\',
+                        dimensions TEXT NOT NULL DEFAULT \'\',
+                        description TEXT NOT NULL DEFAULT \'\',
+                        status TEXT NOT NULL DEFAULT \'new\',
+                        priority TEXT NOT NULL DEFAULT \'normal\',
+                        admin_notes TEXT NOT NULL DEFAULT \'\',
+                        assigned_to TEXT NOT NULL DEFAULT \'\',
+                        ip_address TEXT NOT NULL DEFAULT \'\',
+                        user_agent TEXT NOT NULL DEFAULT \'\',
+                        created_at TEXT NOT NULL,
+                        updated_at TEXT NOT NULL,
+                        reviewed_at TEXT NULL
+                    )',
+                    'CREATE INDEX IF NOT EXISTS idx_inquiries_status_created ON inquiries(status, created_at DESC, id DESC)',
+                    'CREATE INDEX IF NOT EXISTS idx_inquiries_phone ON inquiries(phone_normalized)',
+                    'CREATE INDEX IF NOT EXISTS idx_inquiries_service ON inquiries(service_key, status)',
+                    'CREATE TABLE IF NOT EXISTS inquiry_events (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        inquiry_id INTEGER NOT NULL,
+                        event_type TEXT NOT NULL,
+                        old_status TEXT NULL,
+                        new_status TEXT NULL,
+                        note TEXT NOT NULL DEFAULT \'\',
+                        actor_user_id INTEGER NULL,
+                        actor_username TEXT NOT NULL DEFAULT \'system\',
+                        created_at TEXT NOT NULL,
+                        FOREIGN KEY (inquiry_id) REFERENCES inquiries(id) ON DELETE CASCADE
+                    )',
+                    'CREATE INDEX IF NOT EXISTS idx_inquiry_events_inq ON inquiry_events(inquiry_id, id DESC)',
+                    'CREATE TABLE IF NOT EXISTS inquiry_rate_limits (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        ip_address TEXT NOT NULL,
+                        created_at_ts INTEGER NOT NULL
+                    )',
+                    'CREATE INDEX IF NOT EXISTS idx_inquiry_rl_ip_ts ON inquiry_rate_limits(ip_address, created_at_ts)',
+                ],
+            ],
         ];
     }
 }

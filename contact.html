@@ -120,7 +120,7 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "پیش از تماس چه اطلاعاتی آماده داشته باشیم؟",
+          "name": "پیش از تماس یا ثبت درخواست چه اطلاعاتی آماده داشته باشیم؟",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "دانستن عرض و ارتفاع تقریبی دهانه، نوع کاربری ساختمان (مسکونی، تجاری یا اداری) و در صورت امکان یک عکس از محل نصب برای برآورد دقیق‌تر کافی است."
@@ -128,10 +128,34 @@
         },
         {
           "@type": "Question",
-          "name": "آیا امکان بازدید فنی پیش از نصب وجود دارد؟",
+          "name": "انتخاب سیستم مناسب بدون دانستن جزئیات فنی هم ممکن است؟",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "بله؛ پس از گفت‌وگوی اولیه و مشخص شدن نوع سیستم، زمان بازدید کارشناس در تهران برای اندازه‌گیری دقیق و بررسی زیرساخت هماهنگ می‌شود."
+            "text": "بله؛ اگر هنوز مطمئن نیستید کدام مدل برای ورودی شما بهتر است، در فرم گزینه «نیاز به راهنمایی برای انتخاب» را برگزینید تا کارشناس بر اساس شرایط دهانه و تردد راهنمایی کند."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "آیا امکان بازدید فنی پیش از نصب در تهران وجود دارد؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "بله؛ پس از ثبت درخواست و هماهنگی اولیه، کارشناس فنی در تهران برای اندازه‌گیری دقیق دهانه، بررسی شیب رمپ و وضعیت برق‌کشی اعزام می‌شود."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "روند اعلام قیمت و زمان‌بندی نصب چگونه است؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "پس از مشخص شدن ابعاد دهانه و نوع موتور یا سیستم پیشنهادی، پیش‌فاکتور شفاف شامل تجهیزات و هزینه اجرا ارائه شده و زمان نصب با شما هماهنگ می‌شود."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "زمان معمول نصب سیستم‌های استاندارد چقدر است؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "در صورت آماده بودن زیرساخت فلزی و برق ورودی، نصب جک پارکینگی یا کرکره برقی معمولاً طی یک روز کاری انجام و با تست ایمنی تحویل می‌شود."
           }
         },
         {
@@ -139,7 +163,15 @@
           "name": "برای درخواست تعمیر چه جزئیاتی بنویسیم؟",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "نوع درب (جک، کرکره، شیشه‌ای یا راهبند) و شرح کوتاهی از ایراد مانند باز نشدن کامل، کندی حرکت یا کار نکردن ریموت و چشمی را بنویسید."
+            "text": "نوع درب (جک، کرکره، شیشه‌ای، راهبند یا سکشنال) و شرح کوتاهی از ایراد مانند باز نشدن کامل، کندی حرکت، صدای غیرعادی یا کار نکردن ریموت و چشمی را بنویسید."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "هر چند وقت یک‌بار سرویس دوره‌ای پیشنهاد می‌شود؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "برای ورودی‌های پر‌تردد ساختمان‌ها و مجتمع‌ها، بازبینی شش‌ماهه شامل تنظیم چشمی فتوسل، روغن‌کاری یراق‌آلات، بررسی برد و کنترل تنش فنر پیشنهاد می‌شود."
           }
         }
       ]
@@ -166,7 +198,6 @@
 </noscript>
 
 <main id="main">
-  <!-- بالای صفحه: عنوان + راه‌های تماس واقعی (فقط موارد تأییدشده) -->
   <section class="page-head" aria-labelledby="contact-page-title">
     <div class="wrap">
       <nav class="breadcrumb" aria-label="مسیر صفحه">
@@ -174,62 +205,67 @@
         <span class="breadcrumb-sep" aria-hidden="true">/</span>
         <span aria-current="page">ارتباط با ما</span>
       </nav>
-
       <h1 id="contact-page-title" class="page-title">ارتباط با <em>نوین درب تهران</em></h1>
-      <p class="page-lead">نیاز خود را در فرم زیر ثبت کنید تا متن مرتب درخواست برای ارسال یا هماهنگی بازدید فنی آماده شود.</p>
-
-      <div class="verified-channels" data-verified-channels hidden></div>
+      <p class="page-lead">مشخصات ورودی یا درخواست خود را ثبت کنید، یا مستقیم با واحد مورد نظر تماس بگیرید.</p>
     </div>
   </section>
 
-  <!-- بخش اصلی: فرم ساده و اعتبارسنجی inline + روند ۳مرحله‌ای + ساعات کاری -->
-  <section id="contact" class="contact-main-band" aria-labelledby="contact-form-title">
+  <section id="contact" class="contact-main-band" aria-labelledby="contact-page-title">
     <div class="wrap contact-layout">
       <div class="contact-aside">
-        <h2 id="contact-form-title" class="section-heading">روند بررسی <em>درخواست</em></h2>
+        <div class="contact-lines" data-verified-channels aria-label="شماره‌های تماس مستقیم">
+          <div class="contact-line">
+            <span class="contact-line-label">دفتر مرکزی</span>
+            <div class="contact-line-end">
+              <a class="contact-line-num" href="tel:02122223221" dir="ltr">021 22223221</a>
+              <button class="contact-copy-btn" type="button" data-copy-value="02122223221">کپی</button>
+            </div>
+          </div>
+          <div class="contact-line">
+            <span class="contact-line-label">مشاوره و بازدید فنی</span>
+            <div class="contact-line-end">
+              <a class="contact-line-num" href="tel:09127758006" dir="ltr">09127758006</a>
+              <button class="contact-copy-btn" type="button" data-copy-value="09127758006">کپی</button>
+            </div>
+          </div>
+          <div class="contact-line">
+            <span class="contact-line-label">پشتیبانی و تعمیرات</span>
+            <div class="contact-line-end">
+              <a class="contact-line-num" href="tel:09125226593" dir="ltr">09125226593</a>
+              <button class="contact-copy-btn" type="button" data-copy-value="09125226593">کپی</button>
+            </div>
+          </div>
+        </div>
 
-        <ol class="process-list">
-          <li class="process-item"><span class="process-marker" aria-hidden="true"></span><span>ثبت مشخصات و نوع خدمت در فرم</span></li>
-          <li class="process-item"><span class="process-marker" aria-hidden="true"></span><span>بررسی فنی و هماهنگی بازدید در صورت نیاز</span></li>
-          <li class="process-item"><span class="process-marker" aria-hidden="true"></span><span>اعلام هزینهٔ شفاف و زمان‌بندی اجرا</span></li>
-        </ol>
-
-        <div class="service-hours-box">
-          <span class="service-hours-title">ساعات پاسخ‌گویی و محدودهٔ خدمات</span>
-          <div class="service-hours-list">
-            <!-- NDT:region:contact_hours:start -->
-            <p><strong>ساعات کاری:</strong> شنبه تا پنج‌شنبه، ۸ تا ۱۸ (به‌جز روزهای تعطیل)</p>
-            <p><strong>محدودهٔ خدمات:</strong> تهران</p>
-            <!-- NDT:region:contact_hours:end -->
+        <div class="contact-meta">
+          <!-- NDT:region:contact_hours:start -->
+          <p class="contact-meta-hours">شنبه تا پنج‌شنبه، ۸ تا ۱۸ · تهران</p>
+          <!-- NDT:region:contact_hours:end -->
+          <div class="contact-meta-address">
+            <p data-contact-address>تهران، بلوار میرداماد، خیابان شاه نظری، کوچه دوم، نرسیده به حصاری، پلاک ۳۴، طبقه چهارم جنوبی</p>
+            <button type="button" class="contact-copy-link" data-copy-address>کپی نشانی</button>
           </div>
         </div>
       </div>
 
-      <form id="quote-form" class="form" aria-labelledby="form-title" novalidate>
+      <form id="quote-form" class="form" aria-label="فرم درخواست مشاوره و بازدید" novalidate>
         <div class="form-in">
-          <div class="form-head field--full">
-            <h2 id="form-title">فرم درخواست مشاوره</h2>
-            <p>فیلدهای ضروری را تکمیل کنید تا متن آمادهٔ ارسال برایتان ساخته شود.</p>
-          </div>
+          <input class="vh" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 
           <div class="field">
-            <label for="full-name">نام و نام خانوادگی <span class="required-label">(الزامی)</span></label>
+            <label for="full-name">نام</label>
             <input class="input" id="full-name" name="name" type="text" autocomplete="name" maxlength="80" required placeholder="نام شما" aria-describedby="name-error">
             <p id="name-error" class="field-error" hidden></p>
           </div>
 
           <div class="field">
-            <label for="phone">شمارهٔ تماس <span class="required-label">(الزامی)</span></label>
-            <div class="input-row">
-              <input class="input" id="phone" name="phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" minlength="10" maxlength="24" required placeholder="09123456789" aria-describedby="phone-format phone-error">
-              <button class="hint-btn" type="button" popovertarget="phone-tip" aria-label="راهنمای شمارهٔ تماس">؟</button>
-            </div>
-            <span id="phone-format" class="form-note">شمارهٔ ایران با ۰ یا ۹۸+ (ارقام فارسی یا انگلیسی).</span>
+            <label for="phone">شمارهٔ تماس</label>
+            <input class="input" id="phone" name="phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" minlength="10" maxlength="24" required placeholder="09123456789" aria-describedby="phone-error">
             <p id="phone-error" class="field-error" hidden></p>
           </div>
 
           <div class="field">
-            <label for="service-type">نوع محصول <span class="required-label">(الزامی)</span></label>
+            <label for="service-type">سیستم مورد نظر</label>
             <select id="service-type" name="service" class="input" required aria-describedby="service-error">
               <option value="" selected disabled>انتخاب سیستم...</option>
               <!-- NDT:region:contact_quote_options:start -->
@@ -247,72 +283,115 @@
           </div>
 
           <div class="field">
-            <label for="request-kind">نوع خدمت <span class="optional-label">(اختیاری)</span></label>
+            <label for="request-kind">نوع درخواست</label>
             <select id="request-kind" name="kind" class="input">
-              <option value="">انتخاب کنید...</option>
+              <option value="">مشاوره یا بازدید فنی</option>
+              <option value="quote">استعلام قیمت</option>
+              <option value="visit">بازدید فنی</option>
               <option value="install">نصب و راه‌اندازی</option>
               <option value="repair">تعمیر و عیب‌یابی</option>
               <option value="maintenance">سرویس دوره‌ای</option>
-              <option value="quote">استعلام قیمت و مشاوره</option>
             </select>
           </div>
 
-          <details class="district-toggle field--full">
-            <summary>افزودن محدوده یا محله در تهران (اختیاری)</summary>
-            <div class="field">
-              <label for="district">محدوده / محله</label>
-              <input class="input" id="district" name="district" type="text" autocomplete="address-level2" maxlength="80" placeholder="مثلاً: ونک، سعادت‌آباد، تهرانپارس">
+          <div class="field field--full">
+            <label for="description">محله یا توضیح کوتاه <span class="optional-label">(اختیاری)</span></label>
+            <textarea class="input" id="description" name="description" rows="2" maxlength="800" placeholder="مثلاً: میرداماد، عرض حدود ۳ متر یا شرح ایراد..."></textarea>
+          </div>
+
+          <details class="form-extra field--full">
+            <summary>جزئیات بیشتر: محله، ابعاد و زمان تماس (اختیاری)</summary>
+            <div class="form-extra-grid">
+              <div class="field">
+                <label for="district">محدوده / محله در تهران</label>
+                <input class="input" id="district" name="district" type="text" autocomplete="address-level2" maxlength="80" placeholder="مثلاً: میرداماد، ونک">
+              </div>
+              <div class="field">
+                <label for="preferred-time">بازهٔ مناسب تماس</label>
+                <select id="preferred-time" name="preferred_time" class="input">
+                  <option value="">هر زمان در ساعات کاری</option>
+                  <option value="morning">صبح (۸ تا ۱۲)</option>
+                  <option value="afternoon">ظهر تا عصر (۱۲ تا ۱۶)</option>
+                  <option value="evening">عصر (۱۶ تا ۱۸)</option>
+                </select>
+              </div>
+              <div class="field field--full">
+                <label for="dimensions">ابعاد تقریبی دهانه یا مدل فعلی</label>
+                <input class="input" id="dimensions" name="dimensions" type="text" maxlength="80" placeholder="مثلاً: عرض ۳ متر × ارتفاع ۲.۴ متر">
+              </div>
             </div>
           </details>
 
-          <div class="field field--full">
-            <label for="description">توضیح <span class="optional-label">(اختیاری)</span></label>
-            <textarea class="input" id="description" name="description" rows="3" maxlength="600" placeholder="ابعاد تقریبی درب یا شرح کوتاهی از نیازتان بنویسید." aria-describedby="desc-hint"></textarea>
-            <span id="desc-hint" class="form-note">با ثبت فرم، متن مرتب درخواست برای کپی کردن و ارسال آماده می‌شود.</span>
-          </div>
+          <button id="submit-request" class="btn btn--primary btn--block field--full" type="submit">ثبت درخواست <svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></button>
 
-          <button class="btn btn--primary btn--block field--full" type="submit">آماده‌سازی متن درخواست <svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></button>
-
-          <p id="form-status" class="field--full" role="status" aria-live="polite"></p>
+          <p id="form-status" class="field--full" role="status" aria-live="polite" hidden></p>
 
           <div id="request-result" class="field field--full" hidden>
-            <label for="request-text">متن آمادهٔ درخواست</label>
-            <textarea id="request-text" class="input" rows="6" readonly dir="rtl"></textarea>
+            <div class="result-ref-banner" id="request-ref-banner" hidden>
+              <div>
+                <span class="result-ref-label">کد پیگیری</span>
+                <strong id="request-ref" class="result-ref-code" dir="ltr"></strong>
+              </div>
+              <button id="copy-ref" type="button" class="contact-copy-btn">کپی کد</button>
+            </div>
+            <label for="request-text">خلاصهٔ درخواست</label>
+            <textarea id="request-text" class="input" rows="5" readonly dir="rtl"></textarea>
             <div class="result-actions">
               <button id="copy-request" type="button" class="btn btn--primary">کپی متن</button>
-              <button id="reset-request" type="button" class="btn btn--secondary">پاک‌کردن</button>
+              <a id="whatsapp-request" class="btn btn--secondary" href="https://wa.me/989127758006" target="_blank" rel="noopener noreferrer">ارسال در واتساپ</a>
+              <button id="reset-request" type="button" class="btn btn--secondary">درخواست جدید</button>
             </div>
           </div>
 
           <noscript>
-            <p class="form-note field--full">برای آماده‌سازی خودکار متن درخواست، جاوااسکریپت را فعال کنید.</p>
+            <p class="form-note field--full">برای ثبت آنلاین، جاوااسکریپت را فعال کنید یا با یکی از شماره‌های بالا تماس بگیرید.</p>
           </noscript>
         </div>
       </form>
     </div>
-
-    <div id="phone-tip" class="tip" popover>شمارهٔ موبایل یا تلفن ثابت ایران را کامل و با پیش‌شماره وارد کنید. ارقام فارسی و انگلیسی هر دو پذیرفته می‌شوند.</div>
   </section>
 
-  <!-- سوالات متداول (حداکثر ۳ مورد، همگی با پاسخ واقعی) -->
   <section class="faq-band" aria-labelledby="contact-faq-title">
     <div class="wrap faq-split">
-      <div>
-        <h2 id="contact-faq-title" class="section-heading">سوالات متداول</h2>
+      <div class="faq-aside">
+        <h2 id="contact-faq-title" class="section-heading">سوالات <em>متداول</em></h2>
+        <p class="faq-aside-lead">پاسخ پرسش‌های رایج درباره انتخاب سیستم، بازدید فنی و تعمیرات در تهران.</p>
       </div>
 
       <div class="faq-list">
         <details class="faq-item">
-          <summary>پیش از تماس چه اطلاعاتی آماده داشته باشیم؟</summary>
+          <summary><span>پیش از تماس یا ثبت درخواست چه اطلاعاتی آماده داشته باشیم؟</span></summary>
           <div class="faq-body">دانستن عرض و ارتفاع تقریبی دهانه، نوع کاربری ساختمان (مسکونی، تجاری یا اداری) و در صورت امکان یک عکس از محل نصب برای برآورد دقیق‌تر کافی است.</div>
         </details>
+
         <details class="faq-item">
-          <summary>آیا امکان بازدید فنی پیش از نصب وجود دارد؟</summary>
-          <div class="faq-body">بله؛ پس از گفت‌وگوی اولیه و مشخص شدن نوع سیستم، زمان بازدید کارشناس در تهران برای اندازه‌گیری دقیق و بررسی زیرساخت هماهنگ می‌شود.</div>
+          <summary><span>انتخاب سیستم مناسب بدون دانستن جزئیات فنی هم ممکن است؟</span></summary>
+          <div class="faq-body">بله؛ اگر هنوز مطمئن نیستید کدام مدل برای ورودی شما بهتر است، در فرم گزینه «نیاز به راهنمایی برای انتخاب» را برگزینید تا کارشناس بر اساس وزن درب و میزان تردد راهنمایی کند.</div>
         </details>
+
         <details class="faq-item">
-          <summary>برای درخواست تعمیر چه جزئیاتی بنویسیم؟</summary>
-          <div class="faq-body">نوع درب (جک، کرکره، شیشه‌ای یا راهبند) و شرح کوتاهی از ایراد مانند باز نشدن کامل، کندی حرکت یا کار نکردن ریموت و چشمی را بنویسید.</div>
+          <summary><span>آیا امکان بازدید فنی پیش از نصب در تهران وجود دارد؟</span></summary>
+          <div class="faq-body">بله؛ پس از ثبت درخواست و هماهنگی اولیه، زمان بازدید کارشناس در تهران برای اندازه‌گیری دقیق، بررسی شیب رمپ و وضعیت برق‌کشی هماهنگ می‌شود.</div>
+        </details>
+
+        <details class="faq-item">
+          <summary><span>روند اعلام قیمت و زمان‌بندی نصب چگونه است؟</span></summary>
+          <div class="faq-body">پس از مشخص شدن ابعاد دهانه و مدل پیشنهادی، پیش‌فاکتور شفاف شامل تجهیزات و هزینه اجرا ارائه شده و زمان نصب با توجه به برنامه شما هماهنگ می‌شود.</div>
+        </details>
+
+        <details class="faq-item">
+          <summary><span>زمان معمول نصب سیستم‌های استاندارد چقدر است؟</span></summary>
+          <div class="faq-body">در صورت آماده بودن زیرساخت فلزی و انشعاب برق، نصب جک پارکینگی یا کرکره برقی معمولاً طی یک روز کاری انجام و با آزمون چشمی ایمنی و خلاص‌کن دستی تحویل می‌شود.</div>
+        </details>
+
+        <details class="faq-item">
+          <summary><span>برای درخواست تعمیر چه جزئیاتی بنویسیم؟</span></summary>
+          <div class="faq-body">نوع درب (جک، کرکره، شیشه‌ای، راهبند یا سکشنال) و شرح کوتاهی از ایراد مانند باز نشدن کامل، کندی حرکت، صدای غیرعادی یا کار نکردن ریموت و چشمی را بنویسید.</div>
+        </details>
+
+        <details class="faq-item">
+          <summary><span>هر چند وقت یک‌بار سرویس دوره‌ای پیشنهاد می‌شود؟</span></summary>
+          <div class="faq-body">برای ورودی‌های پر‌تردد ساختمان‌ها و مجتمع‌ها، بازبینی شش‌ماهه شامل تنظیم چشمی فتوسل، روغن‌کاری یراق‌آلات، بررسی برد و کنترل تنش فنر توصیه می‌شود.</div>
         </details>
       </div>
     </div>

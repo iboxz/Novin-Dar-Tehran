@@ -1,4 +1,5 @@
 import {
+  CHROME_CONFIG,
   applyContactLinks,
   cleanPhone,
   isValidIranPhone,
@@ -8,6 +9,8 @@ import {
 const SITE_CONFIG = {
   servicePages: {},
 };
+
+const INQUIRY_ENDPOINT = new URL("../inquiry.php", import.meta.url).href;
 
 const IS_EN =
   typeof document !== "undefined" &&
@@ -330,18 +333,130 @@ function initServiceDialog() {
   });
 }
 
+const UI_EXTRA = IS_EN
+  ? {
+      serviceRequired: "Please select a product system.",
+      submittingStatus: "Submitting your request...",
+      savedStatus: (ref) =>
+        `Request saved with tracking reference ${ref}. You can also send the summary below via WhatsApp.`,
+      fallbackStatus:
+        "Request summary ready below. Copy it or send directly via WhatsApp.",
+      serverErrorFallback: "Could not submit your request. Please check your entries.",
+      copiedLabel: "Copied ✓",
+      copyRefLabel: "Copy Reference",
+      copyTextLabel: "Copy Full Summary",
+      kindLabel: "Request Type",
+      districtLabel: "Tehran District",
+      timeLabel: "Preferred Call Time",
+      dimensionsLabel: "Approx. Dimensions",
+    }
+  : {
+      serviceRequired: "لطفاً نوع سیستم یا محصول را انتخاب کنید.",
+      submittingStatus: "در حال ثبت درخواست در سامانه...",
+      savedStatus: (ref) =>
+        `درخواست شما با کد پیگیری ${ref} در سامانه ثبت شد. همچنین می‌توانید متن زیر را در واتساپ بفرستید.`,
+      fallbackStatus:
+        "متن درخواست آماده شد؛ کپی کنید یا مستقیم از طریق واتساپ بفرستید.",
+      serverErrorFallback: "امکان ثبت درخواست وجود نداشت؛ لطفاً ورودی‌ها را بررسی کنید.",
+      copiedLabel: "کپی شد ✓",
+      copyRefLabel: "کپی کد پیگیری",
+      copyTextLabel: "کپی متن کامل",
+      kindLabel: "نوع درخواست",
+      districtLabel: "محدوده در تهران",
+      timeLabel: "زمان مناسب تماس",
+      dimensionsLabel: "ابعاد تقریبی",
+    };
+
+async function copyTextFeedback(text, button, defaultLabel) {
+  if (!text) return false;
+  try {
+    if (!navigator.clipboard) throw new Error("Clipboard unavailable");
+    await navigator.clipboard.writeText(text);
+    if (button) {
+      button.classList.add("is-copied");
+      button.textContent = UI_EXTRA.copiedLabel;
+      window.setTimeout(() => {
+        button.classList.remove("is-copied");
+        button.textContent = defaultLabel;
+      }, 1800);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function getWhatsAppBasePhone() {
+  const phones =
+    Array.isArray(CHROME_CONFIG.contact?.phones) && CHROME_CONFIG.contact.phones.length
+      ? CHROME_CONFIG.contact.phones
+      : [CHROME_CONFIG.contact?.phone || "09127758006"];
+  for (const raw of phones) {
+    const clean = cleanPhone(raw);
+    if (/^09\d{9}$/.test(clean)) {
+      return `98${clean.slice(1)}`;
+    }
+  }
+  return "989127758006";
+}
+
+function buildWhatsAppUrl(summaryText) {
+  const messenger = parseHttpsUrl(CHROME_CONFIG.contact?.messenger);
+  if (messenger && messenger.includes("wa.me")) {
+    const sep = messenger.includes("?") ? "&" : "?";
+    return `${messenger}${sep}text=${encodeURIComponent(summaryText)}`;
+  }
+  return `https://wa.me/${getWhatsAppBasePhone()}?text=${encodeURIComponent(summaryText)}`;
+}
+
+function initHomePhoneCopyButtons() {
+  qsa("[data-copy-phone]").forEach((btn) => {
+    const defaultLabel = btn.textContent.trim();
+    btn.addEventListener("click", () => {
+      const value = btn.dataset.copyPhone || "";
+      copyTextFeedback(value, btn, defaultLabel);
+    });
+  });
+}
+
 function initQuoteForm() {
   const form = qs("#quote-form");
   const fullNameInput = qs("#full-name");
   const phoneInput = qs("#phone");
   const serviceSelect = qs("#service-type");
+  const requestKindSelect = qs("#request-kind");
+  const districtInput = qs("#district");
+  const preferredTimeSelect = qs("#preferred-time");
+  const dimensionsInput = qs("#dimensions");
+  const descriptionInput = qs("#description");
+  const honeypotInput = qs('input[name="website"]', form);
+  const submitBtn = qs("#submit-request");
+
   const requestResult = qs("#request-result");
+  const requestRefBanner = qs("#request-ref-banner");
+  const requestRefEl = qs("#request-ref");
+  const copyRefBtn = qs("#copy-ref");
+  const requestText = qs("#request-text");
+  const whatsappBtn = qs("#whatsapp-request");
+  const copyBtn = qs("#copy-request");
+  const resetBtn = qs("#reset-request");
   const formStatus = qs("#form-status");
+
   if (!form || !fullNameInput || !phoneInput || !serviceSelect) return;
+
+  let startedAt = Date.now();
+  let isSubmitting = false;
+
+  const setStatus = (message, isError = false) => {
+    if (!formStatus) return;
+    formStatus.textContent = message;
+    formStatus.classList.toggle("is-error", isError);
+    formStatus.hidden = !message;
+  };
 
   fullNameInput.addEventListener("input", () => {
     fullNameInput.setCustomValidity(
-      fullNameInput.value && !fullNameInput.value.trim() ? MSG.nameRequired : ""
+      fullNameInput.value && fullNameInput.value.trim().length < 2 ? MSG.nameRequired : ""
     );
   });
 
@@ -353,56 +468,174 @@ function initQuoteForm() {
     );
   });
 
-  form.addEventListener("input", () => {
-    requestResult.hidden = true;
-    formStatus.textContent = "";
+  serviceSelect.addEventListener("change", () => {
+    serviceSelect.setCustomValidity(serviceSelect.value ? "" : UI_EXTRA.serviceRequired);
   });
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("input", () => {
+    if (requestResult) requestResult.hidden = true;
+    if (requestRefBanner) requestRefBanner.hidden = true;
+    setStatus("");
+  });
+
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
+
     fullNameInput.setCustomValidity(
-      fullNameInput.value.trim() ? "" : MSG.nameRequired
+      fullNameInput.value.trim().length >= 2 ? "" : MSG.nameRequired
     );
     phoneInput.setCustomValidity(
       isValidPhoneInput(cleanPhone(phoneInput.value)) ? "" : MSG.phoneInvalid
     );
+    serviceSelect.setCustomValidity(serviceSelect.value ? "" : UI_EXTRA.serviceRequired);
 
     if (!form.reportValidity()) return;
 
-    const selectedServiceLabel = serviceSelect.selectedOptions[0].textContent;
-    const description = qs("#description").value.trim();
+    const selectedServiceLabel = serviceSelect.selectedOptions[0]?.textContent || "";
+    const selectedKindLabel =
+      requestKindSelect?.value && requestKindSelect.selectedOptions[0]
+        ? requestKindSelect.selectedOptions[0].textContent
+        : "";
+    const preferredTimeLabel =
+      preferredTimeSelect?.value && preferredTimeSelect.selectedOptions[0]
+        ? preferredTimeSelect.selectedOptions[0].textContent
+        : "";
+    const district = districtInput?.value.trim() || "";
+    const dimensions = dimensionsInput?.value.trim() || "";
+    const description = descriptionInput?.value.trim() || "";
+    const normalizedPhone = cleanPhone(phoneInput.value);
 
-    qs("#request-text").value = [
-      MSG.requestTitle,
+    const payload = {
+      lang: IS_EN ? "en" : "fa",
+      source_page: IS_EN ? "en-index" : "index",
+      started_at: startedAt,
+      website: honeypotInput?.value || "",
+      name: fullNameInput.value.trim(),
+      phone: normalizedPhone,
+      service: serviceSelect.value,
+      service_label: selectedServiceLabel,
+      kind: requestKindSelect?.value || "",
+      preferred_time: preferredTimeSelect?.value || "",
+      district,
+      dimensions,
+      description,
+    };
+
+    isSubmitting = true;
+    if (submitBtn) submitBtn.disabled = true;
+    setStatus(UI_EXTRA.submittingStatus);
+
+    let savedRefCode = "";
+    let backendHandled = false;
+    let serverError = "";
+
+    try {
+      const response = await fetch(INQUIRY_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const contentType = response.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        const data = await response.json();
+        backendHandled = true;
+        if (response.ok && data?.ok && data?.ref_code) {
+          savedRefCode = String(data.ref_code);
+        } else {
+          serverError = String(data?.error || UI_EXTRA.serverErrorFallback);
+        }
+      }
+    } catch {
+      backendHandled = false;
+    } finally {
+      isSubmitting = false;
+      if (submitBtn) submitBtn.disabled = false;
+    }
+
+    if (backendHandled && serverError) {
+      setStatus(serverError, true);
+      return;
+    }
+
+    const summaryText = [
+      savedRefCode ? `${MSG.requestTitle} (${savedRefCode})` : MSG.requestTitle,
       `${MSG.nameLabel}: ${fullNameInput.value.trim()}`,
-      `${MSG.phoneLabel}: ${cleanPhone(phoneInput.value)}`,
+      `${MSG.phoneLabel}: ${normalizedPhone}`,
       `${MSG.serviceLabel}: ${selectedServiceLabel}`,
+      selectedKindLabel ? `${UI_EXTRA.kindLabel}: ${selectedKindLabel}` : "",
+      district ? `${UI_EXTRA.districtLabel}: ${district}` : "",
+      preferredTimeLabel ? `${UI_EXTRA.timeLabel}: ${preferredTimeLabel}` : "",
+      dimensions ? `${UI_EXTRA.dimensionsLabel}: ${dimensions}` : "",
       description ? `${MSG.noteLabel}: ${description}` : "",
     ]
       .filter(Boolean)
       .join("\n");
 
-    requestResult.hidden = false;
-    formStatus.textContent = MSG.readyStatus;
-    qs("#request-text").focus();
+    if (requestText) {
+      requestText.value = summaryText;
+    }
+
+    if (whatsappBtn) {
+      whatsappBtn.href = buildWhatsAppUrl(summaryText);
+    }
+
+    if (requestRefBanner && requestRefEl) {
+      if (savedRefCode) {
+        requestRefEl.textContent = savedRefCode;
+        requestRefBanner.hidden = false;
+      } else {
+        requestRefEl.textContent = "";
+        requestRefBanner.hidden = true;
+      }
+    }
+
+    if (requestResult) requestResult.hidden = false;
+    setStatus(savedRefCode ? UI_EXTRA.savedStatus(savedRefCode) : UI_EXTRA.fallbackStatus);
+    requestResult?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
 
-  qs("#copy-request")?.addEventListener("click", async () => {
-    const requestText = qs("#request-text");
-    try {
-      if (!navigator.clipboard) throw new Error("Clipboard unavailable");
-      await navigator.clipboard.writeText(requestText.value);
-      formStatus.textContent = MSG.copiedStatus;
-    } catch {
+  copyRefBtn?.addEventListener("click", () => {
+    if (!requestRefEl?.textContent) return;
+    copyTextFeedback(requestRefEl.textContent, copyRefBtn, UI_EXTRA.copyRefLabel);
+  });
+
+  copyBtn?.addEventListener("click", async () => {
+    if (!requestText) return;
+    const copied = await copyTextFeedback(
+      requestText.value,
+      copyBtn,
+      UI_EXTRA.copyTextLabel
+    );
+    if (copied) {
+      setStatus(MSG.copiedStatus);
+    } else {
       requestText.focus();
       requestText.select();
-      formStatus.textContent = MSG.copyFallbackStatus;
+      setStatus(MSG.copyFallbackStatus);
     }
+  });
+
+  resetBtn?.addEventListener("click", () => {
+    form.reset();
+    startedAt = Date.now();
+    fullNameInput.setCustomValidity("");
+    phoneInput.setCustomValidity("");
+    serviceSelect.setCustomValidity("");
+    if (requestResult) requestResult.hidden = true;
+    if (requestRefBanner) requestRefBanner.hidden = true;
+    setStatus("");
+    fullNameInput.focus();
   });
 }
 
 export function initUI() {
   applyContactLinks(document);
+  initHomePhoneCopyButtons();
   initServiceDialog();
   initQuoteForm();
 }

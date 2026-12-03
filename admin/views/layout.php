@@ -22,8 +22,10 @@ $username = (string) ($user['username'] ?? 'مدیر');
 $avatarInitial = mb_strtoupper(mb_substr($username, 0, 1, 'UTF-8'), 'UTF-8');
 $todayJalali = JalaliDate::formatDate(time(), $timezone, true);
 $bodyClass = trim((string) ($bodyClass ?? ''));
+$newInquiriesCount = max(0, (int) ($newInquiriesCount ?? 0));
 
 $primaryNav = [
+    ['id' => 'inquiries', 'label' => 'درخواست‌ها', 'href' => Router::url($config, 'inquiries'), 'badge' => $newInquiriesCount, 'icon' => '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>'],
     ['id' => 'products', 'label' => 'محصولات', 'href' => Router::url($config, 'products'), 'icon' => '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/>'],
     ['id' => 'articles', 'label' => 'مقالات', 'href' => Router::url($config, 'articles'), 'icon' => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>'],
     ['id' => 'content', 'label' => 'متن صفحات', 'href' => Router::url($config, 'content'), 'icon' => '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'],
@@ -32,7 +34,7 @@ $primaryNav = [
     ['id' => 'publish', 'label' => 'انتشار روی سایت', 'href' => Router::url($config, 'publish'), 'icon' => '<path d="M12 2v10"/><path d="m17 7-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>', 'highlight' => true],
 ];
 
-$mobileNav = array_values(array_filter($primaryNav, static fn (array $it): bool => $it['id'] !== 'global'));
+$mobileNav = array_values(array_filter($primaryNav, static fn (array $it): bool => !in_array($it['id'], ['global', 'media'], true)));
 
 $toolsNav = [
     ['id' => 'dashboard', 'label' => 'پیشخوان وضعیت', 'href' => Router::url($config, 'dashboard'), 'icon' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'],
@@ -92,6 +94,9 @@ $toolsGroupOpen = in_array($activeNav, $toolsActiveIds, true);
               <a class="nav-link<?= !empty($item['highlight']) ? ' nav-link--publish' : '' ?>" href="<?= View::e($item['href']) ?>"<?= $activeNav === $item['id'] ? ' aria-current="page"' : '' ?>>
                 <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= $item['icon'] ?></svg>
                 <span class="nav-label"><?= View::e($item['label']) ?></span>
+                <?php if (!empty($item['badge'])): ?>
+                  <span class="nav-badge nav-badge--alert"><?= View::faNum((int) $item['badge']) ?></span>
+                <?php endif; ?>
               </a>
             </li>
           <?php endforeach; ?>

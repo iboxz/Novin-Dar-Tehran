@@ -78,7 +78,7 @@ if ($editCatKey !== '') {
   </div>
   <div class="page-actions">
     <button type="button" class="btn btn--secondary" data-open-modal="article-categories-modal">
-      دسته‌بندی‌ها (<?= View::faNum(count($categories)) ?>)
+      <?= $categories === [] ? '+ ساخت دسته‌بندی' : 'دسته‌بندی‌ها (' . View::faNum(count($categories)) . ')' ?>
     </button>
     <a class="btn btn--secondary" href="<?= View::e($publishUrl) ?>">
       انتشار روی سایت
@@ -173,8 +173,8 @@ if ($editCatKey !== '') {
             $d = is_array($art['draft_data'] ?? null) ? $art['draft_data'] : [];
             $title = (string) ($d['title'] ?? $art['title']);
             $cover = (string) ($d['cover_image'] ?? '');
-            $catKey = (string) ($d['category'] ?? ($art['category'] ?? 'guide'));
-            $catTitle = $catTitles[$catKey] ?? $catKey;
+            $catKey = (string) ($d['category'] ?? ($art['category'] ?? ''));
+            $catTitle = $catKey !== '' ? (string) ($catTitles[$catKey] ?? '') : '';
             $prodKey = (string) ($d['related_product_key'] ?? ($art['related_product_key'] ?? ''));
             $status = (string) ($art['status'] ?? ArticleStore::STATUS_DRAFT);
             $isFeatured = !empty($d['featured']);
@@ -211,12 +211,14 @@ if ($editCatKey !== '') {
                     <?php endif; ?>
                   </div>
                   <div class="list-item-sub">
-                    <span><?= View::e($catTitle) ?></span>
-                    <?php if ($prodKey !== ''): ?>
+                    <?php if ($catTitle !== ''): ?>
+                      <span><?= View::e($catTitle) ?></span>
                       <span>•</span>
-                      <span><?= View::e($prodTitles[$prodKey] ?? $prodKey) ?></span>
                     <?php endif; ?>
-                    <span>•</span>
+                    <?php if ($prodKey !== ''): ?>
+                      <span><?= View::e($prodTitles[$prodKey] ?? $prodKey) ?></span>
+                      <span>•</span>
+                    <?php endif; ?>
                     <?php if ($status === ArticleStore::STATUS_LEGACY_CARD): ?>
                       <span>حدود <?= View::faNum((int) $metrics['reading_minutes']) ?> دقیقه</span>
                     <?php else: ?>
@@ -378,17 +380,17 @@ if ($editCatKey !== '') {
         </div>
 
         <div class="field">
-          <label for="cat-key">شناسهٔ انگلیسی دسته *</label>
+          <label for="cat-key">شناسهٔ انگلیسی دسته (اختیاری — در صورت خالی بودن خودکار ساخته می‌شود)</label>
           <input
             class="input mono"
             id="cat-key"
             name="key"
             type="text"
-            required
-            pattern="^[a-z][a-z0-9_-]{1,40}$"
+            dir="ltr"
+            pattern="[a-z][a-z0-9_-]{1,40}"
             value="<?= View::e((string) ($editCatRow['key'] ?? '')) ?>"
             <?= $editCatRow ? 'readonly' : '' ?>
-            placeholder="مثلاً: guide"
+            placeholder="مثلاً: maintenance (اختیاری)"
           >
         </div>
 
@@ -415,6 +417,11 @@ if ($editCatKey !== '') {
             </tr>
           </thead>
           <tbody>
+            <?php if ($categories === []): ?>
+              <tr>
+                <td colspan="3" class="text-sm text-muted">هنوز دسته‌بندی‌ای ساخته نشده است. تا زمانی که دسته‌بندی نسازید، بخش فیلتر دسته‌ها در سایت نمایش داده نمی‌شود.</td>
+              </tr>
+            <?php endif; ?>
             <?php foreach ($categories as $idx => $cat): ?>
               <?php $ck = (string) $cat['key']; $cnt = (int) ($cat['article_count'] ?? 0); ?>
               <tr>

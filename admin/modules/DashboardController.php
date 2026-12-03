@@ -224,6 +224,8 @@ final class DashboardController
             }
         }
 
+        $inquiryStats = $this->app->inquiries->statusCounts();
+
         echo $this->app->view->render('dashboard', [
             'pageTitle' => 'داشبورد مدیریت',
             'activeNav' => 'dashboard',
@@ -231,6 +233,8 @@ final class DashboardController
             'timezone' => $timezone,
             'stats' => $stats,
             'articleStats' => $articleStats,
+            'inquiryStats' => $inquiryStats,
+            'newInquiriesCount' => (int) ($inquiryStats['new'] ?? 0),
             'settings' => $settings,
             'warnings' => $warnings,
             'recentLogs' => $recentLogs,

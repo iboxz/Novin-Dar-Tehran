@@ -2218,12 +2218,101 @@
 
   // Sync sidebar meta & aside previews from drawer inputs
   catIn?.addEventListener('change', () => {
-    const label = catIn.options[catIn.selectedIndex]?.textContent?.trim() || '';
+    const label = catIn.value === ''
+      ? 'بدون دسته‌بندی'
+      : (catIn.options[catIn.selectedIndex]?.textContent?.trim() || 'بدون دسته‌بندی');
     const mCat = qs('#canvas-meta-cat');
     const sCat = qs('#aside-spec-cat');
     if (mCat) mCat.textContent = label;
     if (sCat) sCat.textContent = label;
     markDirty(true);
+  });
+
+  // Inline quick category creator inside Settings drawer
+  const quickCatToggleBtn = qs('#quick-cat-toggle-btn');
+  const quickCatPanel = qs('#quick-cat-panel');
+  const quickCatTitleIn = qs('#quick-cat-title');
+  const quickCatSaveBtn = qs('#quick-cat-save-btn');
+  const quickCatCancelBtn = qs('#quick-cat-cancel-btn');
+  const quickCatStatus = qs('#quick-cat-status');
+
+  quickCatToggleBtn?.addEventListener('click', () => {
+    if (!quickCatPanel) return;
+    quickCatPanel.hidden = !quickCatPanel.hidden;
+    if (!quickCatPanel.hidden) {
+      if (quickCatStatus) quickCatStatus.hidden = true;
+      quickCatTitleIn?.focus();
+    }
+  });
+
+  quickCatCancelBtn?.addEventListener('click', () => {
+    if (quickCatPanel) quickCatPanel.hidden = true;
+    if (quickCatTitleIn) quickCatTitleIn.value = '';
+    if (quickCatStatus) quickCatStatus.hidden = true;
+  });
+
+  async function submitQuickCategory() {
+    const title = (quickCatTitleIn?.value || '').trim();
+    if (!title) {
+      if (quickCatStatus) {
+        quickCatStatus.textContent = 'نام دسته‌بندی را وارد کنید.';
+        quickCatStatus.hidden = false;
+      }
+      quickCatTitleIn?.focus();
+      return;
+    }
+    const url = form.getAttribute('data-autosave-url') || form.action;
+    const csrf = form.getAttribute('data-csrf') || '';
+    if (quickCatSaveBtn) quickCatSaveBtn.disabled = true;
+    if (quickCatStatus) {
+      quickCatStatus.textContent = 'در حال ثبت...';
+      quickCatStatus.hidden = false;
+    }
+    try {
+      const fd = new FormData();
+      fd.set('csrf_token', csrf);
+      fd.set('action', 'cat-save');
+      fd.set('ajax', '1');
+      fd.set('title_fa', title);
+      const res = await fetch(url, { method: 'POST', body: fd, credentials: 'same-origin' });
+      const data = await res.json();
+      if (!data || !data.ok || !data.key) {
+        if (quickCatStatus) {
+          quickCatStatus.textContent = (data && data.error) ? data.error : 'خطا در ساخت دسته‌بندی.';
+          quickCatStatus.hidden = false;
+        }
+        return;
+      }
+      if (catIn) {
+        let opt = Array.from(catIn.options).find((o) => o.value === data.key);
+        if (!opt) {
+          opt = document.createElement('option');
+          opt.value = data.key;
+          catIn.appendChild(opt);
+        }
+        opt.textContent = data.title_fa || title;
+        catIn.value = data.key;
+        catIn.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (quickCatTitleIn) quickCatTitleIn.value = '';
+      if (quickCatPanel) quickCatPanel.hidden = true;
+      if (quickCatStatus) quickCatStatus.hidden = true;
+    } catch {
+      if (quickCatStatus) {
+        quickCatStatus.textContent = 'خطا در ارتباط با سرور.';
+        quickCatStatus.hidden = false;
+      }
+    } finally {
+      if (quickCatSaveBtn) quickCatSaveBtn.disabled = false;
+    }
+  }
+
+  quickCatSaveBtn?.addEventListener('click', submitQuickCategory);
+  quickCatTitleIn?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      submitQuickCategory();
+    }
   });
   audIn?.addEventListener('input', () => {
     const sAud = qs('#aside-spec-aud');

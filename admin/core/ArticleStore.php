@@ -84,11 +84,6 @@ final class ArticleStore implements ContentStoreInterface
     public function ensureSeeded(): array
     {
         $pdo = $this->db->pdo();
-        $catCount = (int) $pdo->query("SELECT COUNT(*) FROM categories WHERE type = 'article'")->fetchColumn();
-        if ($catCount === 0) {
-            $this->seedDefaultCategories();
-        }
-
         $count = (int) $pdo->query('SELECT COUNT(*) FROM articles')->fetchColumn();
         if ($count > 0) {
             return ['seeded' => false, 'count' => $count, 'warnings' => []];
@@ -204,10 +199,6 @@ final class ArticleStore implements ContentStoreInterface
     public function categories(): array
     {
         $pdo = $this->db->pdo();
-        $catCount = (int) $pdo->query("SELECT COUNT(*) FROM categories WHERE type = 'article'")->fetchColumn();
-        if ($catCount === 0) {
-            $this->seedDefaultCategories();
-        }
         $rows = $pdo->query(
             "SELECT c.*, (SELECT COUNT(*) FROM articles a WHERE a.category = c.key) AS article_count
              FROM categories c
@@ -221,21 +212,22 @@ final class ArticleStore implements ContentStoreInterface
      * Save or update an article category.
      *
      * @param array<string, mixed> $payload
-     * @return array{ok: bool, error?: string}
+     * @return array{ok: bool, key?: string, title_fa?: string, error?: string}
      */
     public function saveCategory(string $key, array $payload, int $actorUserId, string $actorUsername): array
     {
-        $cleanKey = $this->normalizeSlug($key);
         $titleFa = trim(strip_tags((string) ($payload['title_fa'] ?? '')));
+        $rawKey = trim($key) !== '' ? $key : self::transliterateSlug($titleFa);
+        $cleanKey = str_replace('-', '_', $this->normalizeSlug($rawKey));
         $titleEn = trim(strip_tags((string) ($payload['title_en'] ?? '')));
         $metaFa = trim(strip_tags((string) ($payload['meta_label_fa'] ?? $titleFa)));
         $sortOrder = (int) ($payload['sort_order'] ?? 0);
 
-        if ($cleanKey === '' || !preg_match('/^[a-z][a-z0-9_-]{1,40}$/', $cleanKey)) {
-            return ['ok' => false, 'error' => 'کلید دسته‌بندی باید انگلیسی کوچک (۲ تا ۴۱ کاراکتر) باشد.'];
-        }
         if ($titleFa === '' || mb_strlen($titleFa, 'UTF-8') < 2) {
             return ['ok' => false, 'error' => 'عنوان فارسی دسته‌بندی الزامی است.'];
+        }
+        if ($cleanKey === '' || !preg_match('/^[a-z][a-z0-9_-]{1,40}$/', $cleanKey)) {
+            $cleanKey = 'cat_' . substr(hash('crc32b', $titleFa . microtime(true)), 0, 6);
         }
 
         // Prevent collision with product category key of different type
@@ -272,7 +264,7 @@ final class ArticleStore implements ContentStoreInterface
             'title_fa' => $titleFa,
         ]);
 
-        return ['ok' => true];
+        return ['ok' => true, 'key' => $cleanKey, 'title_fa' => $titleFa];
     }
 
     /**
@@ -1421,7 +1413,7 @@ final class ArticleStore implements ContentStoreInterface
             $slug = $m[1];
             $cls = (string) $cardNode->getAttribute('class');
             $featured = str_contains($cls, 'article-card--featured');
-            $cat = trim((string) $cardNode->getAttribute('data-category')) ?: 'guide';
+            $cat = trim((string) $cardNode->getAttribute('data-category'));
             $imgNode = $xp->query('.//img', $cardNode)->item(0);
             $imgSrc = $imgNode instanceof DOMElement ? basename((string) $imgNode->getAttribute('src')) : '';
             $imgAlt = $imgNode instanceof DOMElement ? trim((string) $imgNode->getAttribute('alt')) : '';
@@ -1507,7 +1499,7 @@ final class ArticleStore implements ContentStoreInterface
         $coverCap = trim((string) ($xp->query('//figure[contains(@class,"article-cover")]/figcaption')->item(0)?->textContent ?? ''));
 
         $authorShort = trim((string) ($xp->query('//div[contains(@class,"article-detail-meta")]/span[last()]')->item(0)?->textContent ?? ($card['author'] ?? 'تیم فنی نوین درب')));
-        $catKey = (string) ($card['category'] ?? 'guide');
+        $catKey = (string) ($card['category'] ?? '');
 
         // Aside spec card & note
         $relatedProdHref = trim((string) ($xp->query('//div[contains(@class,"article-spec-card")]//a/@href')->item(0)?->nodeValue ?? ''));
@@ -1621,49 +1613,194 @@ final class ArticleStore implements ContentStoreInterface
                 if (!$child instanceof DOMElement) {
                     continue;
                 }
-                $tag = strtolower($child->nodeName);
-                $childCls = (string) $child->getAttribute('class');
+
+                // Unwrap optional inspector wrapper (<div class="ndt-blk-...">)
+                $props = [];
+                $targetNode = $child;
+                $rawTag = strtolower($targetNode->nodeName);
+                $rawCls = (string) $targetNode->getAttribute('class');
+                if ($rawTag === 'div' && preg_match('/\bndt-blk-/', $rawCls)) {
+                    if (preg_match('/\bndt-blk-align-(start|center|end)\b/', $rawCls, $m)) {
+                        $props['align'] = $m[1];
+                    }
+                    if (preg_match('/\bndt-blk-w-(normal|wide|full)\b/', $rawCls, $m)) {
+                        $props['width'] = $m[1];
+                    }
+                    if (preg_match('/\bndt-blk-bg-(surface|tint|accent)\b/', $rawCls, $m)) {
+                        $props['bg'] = $m[1];
+                    }
+                    if (preg_match('/\bndt-blk-py-(sm|md|lg)\b/', $rawCls, $m)) {
+                        $props['py'] = $m[1];
+                    }
+                    $anchorAttr = trim((string) $targetNode->getAttribute('id'));
+                    if ($anchorAttr !== '') {
+                        $props['anchor'] = $anchorAttr;
+                    }
+                    foreach ($targetNode->childNodes as $inner) {
+                        if ($inner instanceof DOMElement) {
+                            $targetNode = $inner;
+                            break;
+                        }
+                    }
+                }
+
+                $tag = strtolower($targetNode->nodeName);
+                $childCls = (string) $targetNode->getAttribute('class');
+                $parsed = null;
 
                 if ($tag === 'h2') {
-                    $raw = trim(preg_replace('/\s+/u', ' ', (string) $child->textContent) ?? '');
+                    $raw = trim(preg_replace('/\s+/u', ' ', (string) $targetNode->textContent) ?? '');
                     $clean = preg_replace('/^[۰-۹0-9]+\s*[\.:\-–—]\s*/u', '', $raw) ?? $raw;
-                    $blocks[] = ['id' => $nextId(), 'type' => 'h2', 'text' => $clean];
+                    $parsed = ['id' => $nextId(), 'type' => 'h2', 'text' => $clean, 'runs' => BlockRegistry::markdownToRuns($clean)];
                 } elseif ($tag === 'h3') {
-                    $blocks[] = ['id' => $nextId(), 'type' => 'h3', 'text' => $this->domNodesToInlineMarkdown($child)];
+                    $txt = $this->domNodesToInlineMarkdown($targetNode);
+                    $parsed = ['id' => $nextId(), 'type' => 'h3', 'text' => $txt, 'runs' => BlockRegistry::markdownToRuns($txt)];
+                } elseif ($tag === 'h4') {
+                    $txt = $this->domNodesToInlineMarkdown($targetNode);
+                    $parsed = ['id' => $nextId(), 'type' => 'h4', 'text' => $txt, 'runs' => BlockRegistry::markdownToRuns($txt)];
+                } elseif ($tag === 'hr') {
+                    $style = 'solid';
+                    if (str_contains($childCls, 'article-divider--dashed')) {
+                        $style = 'dashed';
+                    } elseif (str_contains($childCls, 'article-divider--accent')) {
+                        $style = 'accent';
+                    }
+                    $parsed = ['id' => $nextId(), 'type' => 'divider', 'style' => $style];
+                } elseif ($tag === 'div' && str_contains($childCls, 'article-spacer')) {
+                    $h = 'md';
+                    if (str_contains($childCls, 'article-spacer--sm')) {
+                        $h = 'sm';
+                    } elseif (str_contains($childCls, 'article-spacer--lg')) {
+                        $h = 'lg';
+                    }
+                    $parsed = ['id' => $nextId(), 'type' => 'spacer', 'height' => $h];
                 } elseif ($tag === 'p') {
-                    $blocks[] = [
+                    $txt = $this->domNodesToInlineMarkdown($targetNode);
+                    $parsed = [
                         'id' => $nextId(),
                         'type' => 'paragraph',
                         'lead_intro' => str_contains($childCls, 'article-prose-intro'),
-                        'text' => $this->domNodesToInlineMarkdown($child),
+                        'text' => $txt,
+                        'runs' => BlockRegistry::markdownToRuns($txt),
                     ];
+                } elseif ($tag === 'ul' && str_contains($childCls, 'article-checklist')) {
+                    $items = [];
+                    foreach ($xp->query('./li', $targetNode) ?: [] as $li) {
+                        if (!$li instanceof DOMElement) {
+                            continue;
+                        }
+                        $liCls = (string) $li->getAttribute('class');
+                        $textSpan = $xp->query('./span[not(contains(@class,"article-checklist-mark"))]', $li)->item(0) ?? $li;
+                        $txt = $this->domNodesToInlineMarkdown($textSpan);
+                        if ($txt !== '') {
+                            $items[] = [
+                                'text' => $txt,
+                                'runs' => BlockRegistry::markdownToRuns($txt),
+                                'checked' => str_contains($liCls, 'is-checked'),
+                            ];
+                        }
+                    }
+                    $parsed = ['id' => $nextId(), 'type' => 'checklist', 'items' => $items];
+                } elseif ($tag === 'ol' && str_contains($childCls, 'article-steps')) {
+                    $items = [];
+                    foreach ($xp->query('./li', $targetNode) ?: [] as $li) {
+                        $stTitle = trim((string) ($xp->query('.//h4[contains(@class,"article-step-title")]', $li)->item(0)?->textContent ?? ''));
+                        $stP = $xp->query('.//div[contains(@class,"article-step-body")]/p | ./div/p | ./p', $li)->item(0);
+                        $stTxt = $stP ? $this->domNodesToInlineMarkdown($stP) : '';
+                        if ($stTitle !== '' || $stTxt !== '') {
+                            $items[] = [
+                                'title' => $stTitle,
+                                'text' => $stTxt,
+                                'runs' => BlockRegistry::markdownToRuns($stTxt),
+                            ];
+                        }
+                    }
+                    $parsed = ['id' => $nextId(), 'type' => 'steps', 'items' => $items];
                 } elseif ($tag === 'ul' || $tag === 'ol') {
                     $items = [];
-                    foreach ($xp->query('./li', $child) ?: [] as $li) {
-                        $items[] = $this->domNodesToInlineMarkdown($li);
+                    foreach ($xp->query('./li', $targetNode) ?: [] as $li) {
+                        $txt = $this->domNodesToInlineMarkdown($li);
+                        if ($txt !== '') {
+                            $items[] = [
+                                'text' => $txt,
+                                'runs' => BlockRegistry::markdownToRuns($txt),
+                            ];
+                        }
                     }
-                    $blocks[] = [
+                    $parsed = [
                         'id' => $nextId(),
-                        'type' => 'list',
-                        'style' => $tag === 'ol' ? 'ordered' : 'bullet',
+                        'type' => $tag === 'ol' ? 'ordered_list' : 'bullet_list',
                         'items' => $items,
                     ];
                 } elseif ($tag === 'blockquote') {
-                    $qText = $this->domNodesToInlineMarkdown($xp->query('./p', $child)->item(0) ?? $child);
-                    $cite = trim((string) ($xp->query('./cite', $child)->item(0)?->textContent ?? ''));
-                    $blocks[] = [
+                    $qText = $this->domNodesToInlineMarkdown($xp->query('./p', $targetNode)->item(0) ?? $targetNode);
+                    $cite = trim((string) ($xp->query('./cite', $targetNode)->item(0)?->textContent ?? ''));
+                    $parsed = [
                         'id' => $nextId(),
                         'type' => 'quote',
                         'text' => $qText,
+                        'runs' => BlockRegistry::markdownToRuns($qText),
                         'cite' => $cite,
                     ];
+                } elseif ($tag === 'aside' && str_contains($childCls, 'article-aside-note')) {
+                    $tone = 'info';
+                    if (preg_match('/\barticle-callout--(info|tip|warn|danger)\b/', $childCls, $tm)) {
+                        $tone = $tm[1];
+                    }
+                    $cTitle = trim((string) ($xp->query('./h3|./h2|./h4', $targetNode)->item(0)?->textContent ?? ''));
+                    $cTxt = $this->domNodesToInlineMarkdown($xp->query('./p', $targetNode)->item(0));
+                    $parsed = [
+                        'id' => $nextId(),
+                        'type' => 'callout',
+                        'tone' => $tone,
+                        'title' => $cTitle,
+                        'text' => $cTxt,
+                        'runs' => BlockRegistry::markdownToRuns($cTxt),
+                    ];
+                } elseif ($tag === 'aside' && str_contains($childCls, 'article-product-card')) {
+                    $pHref = trim((string) ($xp->query('.//h3//a/@href | .//a/@href', $targetNode)->item(0)?->nodeValue ?? ''));
+                    $pSlug = '';
+                    if (preg_match('/products\/([a-z0-9-]+)/', $pHref, $pm)) {
+                        $pSlug = $pm[1];
+                    }
+                    $pNote = trim((string) ($xp->query('.//div[contains(@class,"article-product-card-body")]/p', $targetNode)->item(0)?->textContent ?? ''));
+                    $parsed = [
+                        'id' => $nextId(),
+                        'type' => 'product_card',
+                        'product_slug' => $pSlug,
+                        'custom_note' => $pNote,
+                    ];
+                } elseif ($tag === 'aside' && str_contains($childCls, 'article-inline-related')) {
+                    $rHead = trim((string) ($xp->query('./h3', $targetNode)->item(0)?->textContent ?? 'همچنین بخوانید'));
+                    $rSlugs = [];
+                    foreach ($xp->query('.//a/@href', $targetNode) ?: [] as $ra) {
+                        if (preg_match('/([a-z0-9-]+)(?:\.html)?$/', (string) $ra->nodeValue, $rm)) {
+                            $rSlugs[] = $rm[1];
+                        }
+                    }
+                    $parsed = [
+                        'id' => $nextId(),
+                        'type' => 'related_articles',
+                        'heading' => $rHead,
+                        'slugs' => array_slice(array_values(array_unique($rSlugs)), 0, 3),
+                    ];
+                } elseif ($tag === 'nav' && str_contains($childCls, 'article-inline-toc')) {
+                    $tHead = trim((string) ($xp->query('./h3', $targetNode)->item(0)?->textContent ?? 'در این راهنما می‌خوانید'));
+                    $parsed = [
+                        'id' => $nextId(),
+                        'type' => 'toc',
+                        'title' => $tHead,
+                    ];
                 } elseif ($tag === 'div' && str_contains($childCls, 'article-table-wrap')) {
+                    $tblNode = $xp->query('.//table', $targetNode)->item(0);
+                    $tblCls = $tblNode instanceof DOMElement ? (string) $tblNode->getAttribute('class') : '';
+                    $tCap = trim((string) ($xp->query('.//caption', $targetNode)->item(0)?->textContent ?? ''));
                     $headers = [];
-                    foreach ($xp->query('.//thead//th', $child) ?: [] as $th) {
+                    foreach ($xp->query('.//thead//th', $targetNode) ?: [] as $th) {
                         $headers[] = $this->domNodesToInlineMarkdown($th);
                     }
                     $rows = [];
-                    foreach ($xp->query('.//tbody/tr', $child) ?: [] as $tr) {
+                    foreach ($xp->query('.//tbody/tr', $targetNode) ?: [] as $tr) {
                         $rowCells = [];
                         foreach ($xp->query('./th|./td', $tr) ?: [] as $cell) {
                             $rowCells[] = $this->domNodesToInlineMarkdown($cell);
@@ -1672,56 +1809,172 @@ final class ArticleStore implements ContentStoreInterface
                             $rows[] = $rowCells;
                         }
                     }
-                    $blocks[] = [
+                    $parsed = [
                         'id' => $nextId(),
                         'type' => 'table',
+                        'caption' => $tCap,
+                        'striped' => str_contains($tblCls, 'article-table--striped'),
+                        'compact' => str_contains($tblCls, 'article-table--compact'),
                         'headers' => $headers,
                         'rows' => $rows,
                     ];
+                } elseif ($tag === 'div' && str_contains($childCls, 'article-faq')) {
+                    $items = [];
+                    foreach ($xp->query('./details[contains(@class,"article-faq-item")]', $targetNode) ?: [] as $det) {
+                        $q = trim((string) ($xp->query('./summary', $det)->item(0)?->textContent ?? ''));
+                        $aNode = $xp->query('./div[contains(@class,"article-faq-a")]/p | ./div[contains(@class,"article-faq-a")]', $det)->item(0);
+                        $a = $aNode ? $this->domNodesToInlineMarkdown($aNode) : '';
+                        if ($q !== '' && $a !== '') {
+                            $items[] = [
+                                'q' => $q,
+                                'a' => $a,
+                                'a_runs' => BlockRegistry::markdownToRuns($a),
+                            ];
+                        }
+                    }
+                    $parsed = ['id' => $nextId(), 'type' => 'faq', 'items' => $items];
+                } elseif ($tag === 'div' && str_contains($childCls, 'article-stats')) {
+                    $items = [];
+                    foreach ($xp->query('./div[contains(@class,"article-stat-card")]', $targetNode) ?: [] as $sc) {
+                        $val = trim((string) ($xp->query('.//*[contains(@class,"article-stat-val")]', $sc)->item(0)?->textContent ?? ''));
+                        $lbl = trim((string) ($xp->query('.//*[contains(@class,"article-stat-label")]', $sc)->item(0)?->textContent ?? ''));
+                        $note = trim((string) ($xp->query('.//*[contains(@class,"article-stat-note")]', $sc)->item(0)?->textContent ?? ''));
+                        if ($val !== '' || $lbl !== '') {
+                            $items[] = ['value' => $val, 'label' => $lbl, 'note' => $note];
+                        }
+                    }
+                    $parsed = ['id' => $nextId(), 'type' => 'stats', 'items' => $items];
+                } elseif ($tag === 'div' && str_contains($childCls, 'article-pros-cons')) {
+                    $prosCol = $xp->query('./div[contains(@class,"article-pc-col--pros")]', $targetNode)->item(0);
+                    $consCol = $xp->query('./div[contains(@class,"article-pc-col--cons")]', $targetNode)->item(0);
+                    $pTitle = $prosCol ? trim((string) ($xp->query('.//h4', $prosCol)->item(0)?->textContent ?? 'نقاط قوت و مزایا')) : 'نقاط قوت و مزایا';
+                    $cTitle = $consCol ? trim((string) ($xp->query('.//h4', $consCol)->item(0)?->textContent ?? 'محدودیت‌ها و نکات احتیاطی')) : 'محدودیت‌ها و نکات احتیاطی';
+                    $pros = [];
+                    if ($prosCol) {
+                        foreach ($xp->query('.//li', $prosCol) ?: [] as $li) {
+                            $t = $this->domNodesToInlineMarkdown($li);
+                            if ($t !== '') {
+                                $pros[] = $t;
+                            }
+                        }
+                    }
+                    $cons = [];
+                    if ($consCol) {
+                        foreach ($xp->query('.//li', $consCol) ?: [] as $li) {
+                            $t = $this->domNodesToInlineMarkdown($li);
+                            if ($t !== '') {
+                                $cons[] = $t;
+                            }
+                        }
+                    }
+                    $parsed = [
+                        'id' => $nextId(),
+                        'type' => 'pros_cons',
+                        'pros_title' => $pTitle,
+                        'cons_title' => $cTitle,
+                        'pros' => $pros,
+                        'cons' => $cons,
+                    ];
+                } elseif ($tag === 'div' && str_contains($childCls, 'article-gallery')) {
+                    $cols = str_contains($childCls, 'article-gallery--3') ? 3 : 2;
+                    $items = [];
+                    foreach ($xp->query('./figure', $targetNode) ?: [] as $fig) {
+                        $img = $xp->query('.//img', $fig)->item(0);
+                        $src = $img instanceof DOMElement ? basename((string) $img->getAttribute('src')) : '';
+                        if ($src === '') {
+                            continue;
+                        }
+                        $alt = $img instanceof DOMElement ? trim((string) $img->getAttribute('alt')) : '';
+                        $w = $img instanceof DOMElement ? (int) ($img->getAttribute('width') ?: 1200) : 1200;
+                        $h = $img instanceof DOMElement ? (int) ($img->getAttribute('height') ?: 896) : 896;
+                        $cap = trim((string) ($xp->query('./figcaption', $fig)->item(0)?->textContent ?? ''));
+                        $items[] = ['src' => $src, 'alt' => $alt, 'caption' => $cap, 'width' => $w, 'height' => $h];
+                    }
+                    $parsed = ['id' => $nextId(), 'type' => 'gallery', 'columns' => $cols, 'items' => $items];
+                } elseif ($tag === 'div' && str_contains($childCls, 'article-columns')) {
+                    $ratio = '50-50';
+                    if (preg_match('/\barticle-columns--(50-50|60-40|40-60)\b/', $childCls, $rm)) {
+                        $ratio = $rm[1];
+                    }
+                    $boxes = $xp->query('./div[contains(@class,"article-column-box")]', $targetNode);
+                    $box0 = $boxes && $boxes->length > 0 ? $boxes->item(0) : null;
+                    $box1 = $boxes && $boxes->length > 1 ? $boxes->item(1) : null;
+                    $lTitle = $box0 ? trim((string) ($xp->query('./h4', $box0)->item(0)?->textContent ?? '')) : '';
+                    $lTxt = $box0 ? $this->domNodesToInlineMarkdown($xp->query('./p', $box0)->item(0)) : '';
+                    $rTitle = $box1 ? trim((string) ($xp->query('./h4', $box1)->item(0)?->textContent ?? '')) : '';
+                    $rTxt = $box1 ? $this->domNodesToInlineMarkdown($xp->query('./p', $box1)->item(0)) : '';
+                    $parsed = [
+                        'id' => $nextId(),
+                        'type' => 'columns',
+                        'ratio' => $ratio,
+                        'left_title' => $lTitle,
+                        'left_text' => $lTxt,
+                        'left_runs' => BlockRegistry::markdownToRuns($lTxt),
+                        'right_title' => $rTitle,
+                        'right_text' => $rTxt,
+                        'right_runs' => BlockRegistry::markdownToRuns($rTxt),
+                    ];
                 } elseif ($tag === 'figure') {
-                    $img = $xp->query('.//img', $child)->item(0);
+                    $frameNode = $xp->query('./div[contains(@class,"article-inline-figure-frame")]', $targetNode)->item(0);
+                    $frameCls = $frameNode instanceof DOMElement ? (string) $frameNode->getAttribute('class') : '';
+                    $img = $xp->query('.//img', $targetNode)->item(0);
                     $src = $img instanceof DOMElement ? basename((string) $img->getAttribute('src')) : '';
                     $alt = $img instanceof DOMElement ? trim((string) $img->getAttribute('alt')) : '';
                     $w = $img instanceof DOMElement ? (int) ($img->getAttribute('width') ?: 1200) : 1200;
                     $h = $img instanceof DOMElement ? (int) ($img->getAttribute('height') ?: 896) : 896;
-                    $cap = $this->domNodesToInlineMarkdown($xp->query('./figcaption', $child)->item(0));
-                    $blocks[] = [
+                    $cap = $this->domNodesToInlineMarkdown($xp->query('./figcaption', $targetNode)->item(0));
+                    $parsed = [
                         'id' => $nextId(),
                         'type' => 'image',
                         'src' => $src,
                         'alt' => $alt,
                         'caption' => $cap,
+                        'caption_runs' => BlockRegistry::markdownToRuns($cap),
                         'width' => $w,
                         'height' => $h,
+                        'rounded' => !str_contains($frameCls, 'article-inline-figure-frame--square'),
+                        'shadow' => str_contains($frameCls, 'article-inline-figure-frame--shadow'),
                     ];
                 } elseif ($tag === 'div' && str_contains($childCls, 'article-inline-cta')) {
-                    $cTitle = trim((string) ($xp->query('./h3', $child)->item(0)?->textContent ?? ''));
-                    $cText = $this->domNodesToInlineMarkdown($xp->query('./p', $child)->item(0));
+                    $cTitle = trim((string) ($xp->query('./h3', $targetNode)->item(0)?->textContent ?? ''));
+                    $cText = $this->domNodesToInlineMarkdown($xp->query('./p', $targetNode)->item(0));
                     $btns = [];
-                    foreach ($xp->query('.//a', $child) ?: [] as $a) {
+                    foreach ($xp->query('.//a', $targetNode) ?: [] as $a) {
                         if (!$a instanceof DOMElement) {
                             continue;
                         }
                         $bCls = (string) $a->getAttribute('class');
+                        $bTarget = trim((string) $a->getAttribute('target'));
+                        $bRel = strtolower(trim((string) $a->getAttribute('rel')));
                         $btns[] = [
                             'label' => trim((string) $a->textContent),
                             'href' => $this->publicHrefToCanonical((string) $a->getAttribute('href')),
                             'variant' => str_contains($bCls, 'btn--primary') ? 'primary' : 'secondary',
+                            'target' => $bTarget === '_blank' ? '_blank' : '',
+                            'nofollow' => str_contains($bRel, 'nofollow'),
                         ];
                     }
-                    $blocks[] = [
+                    $parsed = [
                         'id' => $nextId(),
                         'type' => 'cta',
                         'title' => $cTitle,
                         'text' => $cText,
+                        'runs' => BlockRegistry::markdownToRuns($cText),
                         'buttons' => $btns,
                     ];
                 } else {
                     // Fallback locked raw HTML node
-                    $rawHtml = $child->ownerDocument ? (string) $child->ownerDocument->saveHTML($child) : '';
+                    $rawHtml = $targetNode->ownerDocument ? (string) $targetNode->ownerDocument->saveHTML($targetNode) : '';
                     if (trim($rawHtml) !== '') {
-                        $blocks[] = ['id' => $nextId(), 'type' => 'raw_locked', 'html' => $rawHtml];
+                        $parsed = ['id' => $nextId(), 'type' => 'raw_locked', 'html' => $rawHtml];
                     }
+                }
+
+                if ($parsed !== null) {
+                    if ($props !== []) {
+                        $parsed['props'] = $props;
+                    }
+                    $blocks[] = $parsed;
                 }
             }
         }
@@ -1924,7 +2177,8 @@ final class ArticleStore implements ContentStoreInterface
             : !empty($prev['summary_custom']);
         $excerpt = $cleanText($d['excerpt'] ?? null, (string) ($prev['excerpt'] ?? ''));
 
-        $category = preg_replace('/[^a-z0-9_-]/', '', strtolower(trim((string) ($d['category'] ?? ($prev['category'] ?? 'guide'))))) ?: 'guide';
+        $rawCat = (string) ($d['category'] ?? ($prev['category'] ?? ''));
+        $category = preg_replace('/[^a-z0-9_-]/', '', strtolower(trim($rawCat))) ?? '';
         $author = $cleanText($d['author'] ?? null, (string) ($prev['author'] ?? 'تیم فنی نوین درب'));
         if ($author === '') {
             $author = 'تیم فنی نوین درب';

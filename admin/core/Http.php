@@ -206,8 +206,10 @@ final class Router
  */
 final class View
 {
-    public function __construct(private readonly Config $config)
-    {
+    public function __construct(
+        private readonly Config $config,
+        private readonly ?Database $db = null
+    ) {
     }
 
     public static function e(mixed $value): string
@@ -254,9 +256,26 @@ final class View
             return $content;
         }
 
+        if (!isset($data['newInquiriesCount'])) {
+            $data['newInquiriesCount'] = $this->countNewInquiries();
+        }
         $data['content'] = $content;
         $layoutFile = $this->resolveViewPath('layout');
         return $this->renderFile($layoutFile, $data);
+    }
+
+    private function countNewInquiries(): int
+    {
+        if ($this->db === null) {
+            return 0;
+        }
+        try {
+            $stmt = $this->db->pdo()->prepare('SELECT COUNT(*) FROM inquiries WHERE status = :st');
+            $stmt->execute([':st' => InquiryStore::STATUS_NEW]);
+            return (int) $stmt->fetchColumn();
+        } catch (\Throwable) {
+            return 0;
+        }
     }
 
     /**
