@@ -721,7 +721,7 @@ html[dir="ltr"] .door-link-arrow {
 
 .hero.is-pinned .hero-intro .hero-arc.hero-arc--tunnel {
   inset-block-end: calc(var(--hero-bar-h, 0px) + .6rem);
-  block-size: clamp(14.5rem, 36svh, 20.5rem);
+  block-size: clamp(18.5rem, 48svh, 30rem);
 }
 
 .hero.is-pinned .hero-statement {
@@ -780,7 +780,7 @@ html[lang="en"] .hero .hero-title {
 
   .hero.is-pinned .hero-intro .hero-arc.hero-arc--tunnel {
     inset-block-end: .4rem;
-    block-size: clamp(7.5rem, 28svh, 10rem);
+    block-size: clamp(9rem, 36svh, 12.5rem);
   }
 
   .hero.is-pinned .hero-statement {

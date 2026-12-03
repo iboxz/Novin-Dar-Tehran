@@ -20,7 +20,7 @@ const IMAGES = [
 ].map((src) => new URL(`../${src}`, import.meta.url).href);
 
 // تنظیمات اصلی موتور اسلایدر تونلی (WebGL2)
-const AR = 1.24;            // نسبت مستطیلی افقی کارت‌ها (عرض به ارتفاع)
+const AR = 1.15;            // نسبت متعادل کارت‌ها (عرض به ارتفاع) با ارتفاع بیشتر و بدون کشیدگی تصویر
 const DRIFT_SPEED = 0.44;   // سرعت ثابت و پیوستهٔ سایکل حرکت کارت‌ها (کارت در ثانیه)
 const MOTION_GHOST = 0.075; // مقدار ثابت گوست حرکتی ملایم در لبه‌ها (بدون نویز)
 
@@ -188,8 +188,8 @@ void main(){
 precision highp float;
 precision highp sampler2DArray;
 uniform sampler2DArray tex;
-uniform vec2 res;
-uniform float S,vel,blurAmt,CHt,x0u,h0u,tiltU;
+uniform vec2 res,ptr;
+uniform float S,vel,blurAmt,CHt,x0u,h0u,tiltU,ptrPow;
 uniform vec3 bg;
 out vec4 o;
 const float AR=${AR};
@@ -207,7 +207,7 @@ void main(){
   float ax=abs(xn);
   float y=px.y/res.y-.5;
   float x0=x0u,h0=h0u;
-  float yDip=clamp((.60-x0)*.30,0.,.055);
+  float yDip=clamp((.62-x0)*.38,0.,.085);
   float yc=y+yDip*(1.-ax*ax);
   float H=h0*(1.+(ax/x0)*(ax/x0));
   float dy=yc/H;
@@ -219,7 +219,10 @@ void main(){
   float soft=1.5/(res.y*H)+.045*ax*ax*ax;
   float a=1.-smoothstep(1.-soft,1.+soft,ady);
   float lod=log2(max(1.,CHt/(2.*H*res.y)))+1.25*smoothstep(.80,1.,ax);
-  vec3 col=bg;
+  float ambientDist=length(vec2((xn-ptr.x)*.75,(y-.18-ptr.y)*1.25));
+  float ambientGlow=exp(-ambientDist*ambientDist*2.6)*(.018+.030*ptrPow);
+  vec3 baseBg=mix(bg,vec3(.604,.776,.325),ambientGlow);
+  vec3 col=baseBg;
   if(ady<1.+soft){
     float v=clamp(dy,-1.,1.)*.5+.5;
     vec4 acc=vec4(0.);
@@ -229,7 +232,7 @@ void main(){
       acc+=samp(Q+t*sp,v,lod);
     }
     acc/=7.;
-    col=bg*(1.-acc.a*a)+acc.rgb*a;
+    col=baseBg*(1.-acc.a*a)+acc.rgb*a;
   }
   if(ady>1.){
     float v=dy>0.?.995:.005;
@@ -309,6 +312,8 @@ void main(){
 
   const uTex = gl.getUniformLocation(prog, "tex");
   const uRes = gl.getUniformLocation(prog, "res");
+  const uPtr = gl.getUniformLocation(prog, "ptr");
+  const uPtrPow = gl.getUniformLocation(prog, "ptrPow");
   const uS = gl.getUniformLocation(prog, "S");
   const uVel = gl.getUniformLocation(prog, "vel");
   const uBlur = gl.getUniformLocation(prog, "blurAmt");
@@ -361,16 +366,27 @@ void main(){
   let coasting = false;
   let coastVel = DRIFT_SPEED;
 
+  let ptrTargetX = 0;
+  let ptrTargetY = 0;
+  let ptrTargetPow = 0;
+  let ptrX = 0;
+  let ptrY = 0;
+  let ptrPow = 0;
+  let shinePhase = 0.6;
+  let breathPhase = 0;
+
   const drawFrame = () => {
     if (gl.isContextLost() || !canvas.width || !canvas.height) return;
     const asp = cssW / Math.max(1, cssH);
-    const narrow = clampN(1 - (asp - 1.35) / 1.85, 0, 1);
-    const x0u = 0.40 + 0.11 * narrow;
-    const maxH = (0.465 - 0.03 * narrow) / (1 + Math.abs(tiltPos) * 1.0);
+    const narrow = clampN(1 - (asp - 0.95) / 1.25, 0, 1);
+    const x0u = 0.40 + 0.10 * narrow;
+    const maxH = (0.475 - 0.03 * narrow) / (1 + Math.abs(tiltPos) * 1.0);
     const h0u = maxH / (1 + 1 / (x0u * x0u));
     const Smod = ((S % N) + N) % N;
 
     gl.uniform2f(uRes, canvas.width, canvas.height);
+    gl.uniform2f(uPtr, ptrX, ptrY);
+    gl.uniform1f(uPtrPow, ptrPow);
     gl.uniform1f(uS, Smod);
     gl.uniform1f(uVel, vel);
     gl.uniform1f(uBlur, MOTION_GHOST);
@@ -391,6 +407,61 @@ void main(){
     document.documentElement.classList.contains("motion-paused");
 
   const introLayer = el.closest(".hero-intro");
+  const heroStage = el.closest(".hero-stage");
+
+  if (heroStage) {
+    heroStage.addEventListener(
+      "pointermove",
+      (e) => {
+        if (e.pointerType === "touch" || isPaused()) return;
+        const r = heroStage.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        ptrTargetX = clampN(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
+        ptrTargetY = clampN(1 - ((e.clientY - r.top) / r.height) * 2, -1, 1);
+        ptrTargetPow = 1;
+      },
+      { passive: true }
+    );
+    heroStage.addEventListener("pointerleave", () => {
+      ptrTargetX = 0;
+      ptrTargetY = 0;
+      ptrTargetPow = 0;
+    });
+  }
+
+  const syncTitleFx = (reset = false) => {
+    if (!introLayer) return;
+    if (reset) {
+      introLayer.style.removeProperty("--ht-x");
+      introLayer.style.removeProperty("--ht-y");
+      introLayer.style.removeProperty("--ht-shine");
+      introLayer.style.removeProperty("--ndt-x");
+      introLayer.style.removeProperty("--ndt-y");
+      introLayer.style.removeProperty("--ndt-s");
+      introLayer.style.removeProperty("--ndt-op");
+      introLayer.style.removeProperty("--ndt-glow");
+      return;
+    }
+    const dragEnergy = clampN(Math.abs(vel - DRIFT_SPEED) / 5.5, 0, 1);
+    const dragShift = clampN((vel - DRIFT_SPEED) / 6, -1, 1);
+    const htX = -ptrX * 5.5 + dragShift * 4.5;
+    const htY = -ptrY * 3.0;
+    const ndtX = ptrX * 11.5 - dragShift * 8.5;
+    const ndtY = ptrY * 6.0;
+    const ndtScale = 1 + 0.012 * Math.sin(breathPhase) + dragEnergy * 0.02;
+    const ndtOp = 0.25 + 0.035 * (0.5 + 0.5 * Math.sin(breathPhase)) + dragEnergy * 0.08;
+    const shinePct = 50 - 50 * Math.cos(shinePhase);
+    const ndtGlow = 0.22 + 0.24 * dragEnergy + 0.16 * ptrPow;
+
+    introLayer.style.setProperty("--ht-x", htX.toFixed(2) + "px");
+    introLayer.style.setProperty("--ht-y", htY.toFixed(2) + "px");
+    introLayer.style.setProperty("--ht-shine", shinePct.toFixed(2) + "%");
+    introLayer.style.setProperty("--ndt-x", ndtX.toFixed(2) + "px");
+    introLayer.style.setProperty("--ndt-y", ndtY.toFixed(2) + "px");
+    introLayer.style.setProperty("--ndt-s", ndtScale.toFixed(4));
+    introLayer.style.setProperty("--ndt-op", ndtOp.toFixed(3));
+    introLayer.style.setProperty("--ndt-glow", ndtGlow.toFixed(3));
+  };
 
   const stepPhysics = (dt) => {
     if (dragging) {
@@ -419,6 +490,16 @@ void main(){
     const tiltAcc = (targetTilt - tiltPos) * 130 - tiltVel * 16;
     tiltVel += tiltAcc * dt;
     tiltPos += tiltVel * dt;
+
+    const dragEnergy = clampN(Math.abs(vel - DRIFT_SPEED) / 5.5, 0, 1);
+    const kPtr = 1 - Math.exp(-5.5 * dt);
+    ptrX += (ptrTargetX - ptrX) * kPtr;
+    ptrY += (ptrTargetY - ptrY) * kPtr;
+    const goalPow = Math.max(ptrTargetPow, dragEnergy * 0.9);
+    ptrPow += (goalPow - ptrPow) * (1 - Math.exp(-4.5 * dt));
+
+    breathPhase += dt * 0.9;
+    shinePhase += dt * 0.45 + (vel - DRIFT_SPEED) * dt * 0.16;
   };
 
   const tick = (now) => {
@@ -427,6 +508,10 @@ void main(){
       vel = 0;
       tiltPos = 0;
       tiltVel = 0;
+      ptrX = 0;
+      ptrY = 0;
+      ptrPow = 0;
+      syncTitleFx(true);
       drawFrame();
       return;
     }
@@ -435,6 +520,7 @@ void main(){
 
     if (!introLayer || parseFloat(getComputedStyle(introLayer).opacity) > 0.015) {
       stepPhysics(dt);
+      syncTitleFx(false);
       drawFrame();
     }
     raf = requestAnimationFrame(tick);
@@ -454,6 +540,10 @@ void main(){
       vel = 0;
       tiltPos = 0;
       tiltVel = 0;
+      ptrX = 0;
+      ptrY = 0;
+      ptrPow = 0;
+      syncTitleFx(true);
       drawFrame();
     }
   };
