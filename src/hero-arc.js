@@ -1118,12 +1118,20 @@ export function initHeroScroll(gsap, ST, reduced, opts = {}) {
   const items = qa(".hero-reel__list li");
 
   const perfCfg = getPerfConfig();
-  const useScrollBlur = perfCfg.enableScrollBlur;
+  const useScrollBlur = perfCfg.enableScrollBlur !== false;
+  const wordBlurPx = perfCfg.scrollBlurMax ?? 10;
+  const fadeBlurPx = perfCfg.fadeBlurMax ?? 0;
   const useReelBlur = perfCfg.enableReelBlur;
 
-  gsap.set(words, useScrollBlur ? { opacity: 0.12, filter: "blur(12px)" } : { opacity: 0.12, y: 10 });
+  gsap.set(
+    words,
+    useScrollBlur && wordBlurPx > 0
+      ? { opacity: 0.12, filter: `blur(${wordBlurPx}px)` }
+      : { opacity: 0.12, y: 10 }
+  );
   gsap.set(actions, { autoAlpha: 0, y: 14 });
-  gsap.set(stmt, { autoAlpha: 1 });
+  // Keep statement hidden at t=0 so words never bleed over the hero intro before dissolve
+  gsap.set(stmt, { autoAlpha: 0 });
   gsap.set(reel, { autoAlpha: 0 });
   if (intro) intro.dataset.introHidden = "false";
 
@@ -1172,7 +1180,7 @@ export function initHeroScroll(gsap, ST, reduced, opts = {}) {
     intro,
     {
       opacity: 0,
-      ...(useScrollBlur ? { filter: "blur(14px)" } : {}),
+      ...(fadeBlurPx > 0 ? { filter: `blur(${fadeBlurPx}px)` } : {}),
       y: -40,
       scale: 0.97,
       duration: 0.8,
@@ -1185,20 +1193,21 @@ export function initHeroScroll(gsap, ST, reduced, opts = {}) {
     },
     0.2
   );
-  // 2) statement is revealed word by word
+  // 2) statement fades into view once intro clears, then reveals word-by-word with blur
+  tl.to(stmt, { autoAlpha: 1, duration: 0.22 }, 0.78);
   tl.to(
     words,
-    useScrollBlur
-      ? { opacity: 1, filter: "blur(0px)", duration: 0.3, stagger: 0.045 }
-      : { opacity: 1, y: 0, duration: 0.3, stagger: 0.045 },
-    0.9
+    useScrollBlur && wordBlurPx > 0
+      ? { opacity: 1, filter: "blur(0px)", duration: 0.32, stagger: 0.045 }
+      : { opacity: 1, y: 0, duration: 0.32, stagger: 0.045 },
+    0.92
   );
   tl.to(actions, { autoAlpha: 1, y: 0, duration: 0.3 }, 1.8);
   tl.to(
     stmt,
     {
       autoAlpha: 0,
-      ...(useScrollBlur ? { filter: "blur(16px)" } : {}),
+      ...(fadeBlurPx > 0 ? { filter: `blur(${fadeBlurPx}px)` } : {}),
       y: -30,
       duration: 0.5,
       ease: "power1.in",
@@ -1208,8 +1217,12 @@ export function initHeroScroll(gsap, ST, reduced, opts = {}) {
   // 3) reel: "خدمات ما:"
   tl.fromTo(
     reel,
-    useScrollBlur ? { autoAlpha: 0, filter: "blur(12px)" } : { autoAlpha: 0, y: 18 },
-    useScrollBlur ? { autoAlpha: 1, filter: "blur(0px)", duration: 0.45 } : { autoAlpha: 1, y: 0, duration: 0.45 },
+    useScrollBlur && wordBlurPx > 0
+      ? { autoAlpha: 0, filter: `blur(${Math.min(10, wordBlurPx)}px)` }
+      : { autoAlpha: 0, y: 18 },
+    useScrollBlur && wordBlurPx > 0
+      ? { autoAlpha: 1, filter: "blur(0px)", duration: 0.45 }
+      : { autoAlpha: 1, y: 0, duration: 0.45 },
     3.0
   );
   if (reelArcCtl) {
@@ -1231,7 +1244,7 @@ export function initHeroScroll(gsap, ST, reduced, opts = {}) {
   const tLast = t0 + (items.length - 2) * gap + swap + 0.4;
   tl.to(
     story,
-    { opacity: 0, ...(useScrollBlur ? { filter: "blur(14px)" } : {}), duration: FADE * 0.5, ease: "power1.in" },
+    { opacity: 0, ...(fadeBlurPx > 0 ? { filter: `blur(${fadeBlurPx}px)` } : {}), duration: FADE * 0.5, ease: "power1.in" },
     tLast + 0.1
   );
   tl.to(stage, {
@@ -1289,9 +1302,10 @@ export function initHeroScroll(gsap, ST, reduced, opts = {}) {
     const aside = services.querySelector(".catalog-aside");
     const pages = services.querySelector(".catalog-pages");
     const isDesktop = opts.desktop ?? innerWidth >= 1024;
-    if (isDesktop && aside && pages) {
-      // Keep aside inside .catalog-layout CSS Grid and transform-pin cleanly relative to pinnedContainer: services
-      // so both smoother=on and smoother=off hand off at servicesPin.end without column collapse or jumps.
+    // Only use GSAP transform pinning for .catalog-aside when ScrollSmoother is active
+    // (#smooth-content has a CSS transform). When smoother is OFF, native CSS position: sticky
+    // runs on the compositor thread with zero JS scroll lag.
+    if (isDesktop && opts.smootherActive && aside && pages) {
       ST.create({
         trigger: aside,
         pinnedContainer: services,

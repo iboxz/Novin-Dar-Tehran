@@ -80,24 +80,34 @@ export function initScroll() {
     if (index === 0) markReadyMilestone("firstStage");
   };
 
+  const evictFarthestIdle = (keepIndex) => {
+    let victimPos = -1;
+    let maxDist = -1;
+    for (let i = 0; i < activePool.length; i++) {
+      const idx = activePool[i];
+      if (idx === keepIndex || intersectingIndices.has(idx)) continue;
+      const dist = keepIndex >= 0 ? Math.abs(idx - keepIndex) : 0;
+      if (dist > maxDist) {
+        maxDist = dist;
+        victimPos = i;
+      }
+    }
+    if (victimPos === -1) return false;
+    const victimIndex = activePool.splice(victimPos, 1)[0];
+    const victimState = states[victimIndex];
+    if (victimState?.stage) {
+      victimState.rotationY = victimState.stage.getRotationY?.() ?? victimState.rotationY;
+      victimState.stage.dispose?.();
+      victimState.stage = null;
+    }
+    return true;
+  };
+
   const evictPoolIfNeeded = (keepIndex) => {
-    const maxActive = Math.max(1, getPerfConfig().maxActiveModels || 2);
+    const maxActive = Math.max(2, getPerfConfig().maxActiveModels || 3);
     while (activePool.length > maxActive) {
-      // Prefer evicting an off-screen stage that isn't currently intersecting
-      let evictPos = activePool.findIndex(
-        (idx) => idx !== keepIndex && !intersectingIndices.has(idx)
-      );
-      if (evictPos === -1) {
-        evictPos = activePool.findIndex((idx) => idx !== keepIndex);
-      }
-      if (evictPos === -1) break;
-      const victimIndex = activePool.splice(evictPos, 1)[0];
-      const victimState = states[victimIndex];
-      if (victimState?.stage) {
-        victimState.rotationY = victimState.stage.getRotationY?.() ?? victimState.rotationY;
-        victimState.stage.dispose?.();
-        victimState.stage = null;
-      }
+      // Never evict an intersecting/visible stage while on screen
+      if (!evictFarthestIdle(keepIndex)) break;
     }
   };
 
@@ -118,13 +128,22 @@ export function initScroll() {
       return;
     }
 
-    // If stage is already live, bump LRU recency and refresh
+    if (state.stage && state.stage.isLost?.()) {
+      state.rotationY = state.stage.getRotationY?.() ?? state.rotationY;
+      state.stage.dispose?.();
+      state.stage = null;
+      const poolPos = activePool.indexOf(index);
+      if (poolPos !== -1) activePool.splice(poolPos, 1);
+    }
+
+    // If stage is already live, bump LRU recency and refresh dimensions/frame
     if (state.stage) {
       const poolPos = activePool.indexOf(index);
       if (poolPos !== -1) {
         activePool.splice(poolPos, 1);
         activePool.push(index);
       }
+      state.stage.refresh?.();
       updateModelState(index);
       if (index === 0) markReadyMilestone("firstStage");
       return;
@@ -138,10 +157,28 @@ export function initScroll() {
       state.photoFallback = false;
 
       const models = { [key]: factory() };
-      state.stage = createProductStage(host, models, {
+      let stage = createProductStage(host, models, {
         initialRotationY: state.rotationY,
-        onContextLost: () => applyPhotoFallback(index),
+        onContextLost: () => {
+          state.stage = null;
+          const pos = activePool.indexOf(index);
+          if (pos !== -1) activePool.splice(pos, 1);
+          if (intersectingIndices.has(index)) {
+            applyPhotoFallback(index);
+          }
+        },
       });
+      if (!stage && evictFarthestIdle(index)) {
+        stage = createProductStage(host, { [key]: factory() }, {
+          initialRotationY: state.rotationY,
+          onContextLost: () => {
+            state.stage = null;
+            const pos = activePool.indexOf(index);
+            if (pos !== -1) activePool.splice(pos, 1);
+          },
+        });
+      }
+      state.stage = stage;
       state.stage?.select(key);
     }
 
@@ -184,7 +221,7 @@ export function initScroll() {
         }
       });
     },
-    { rootMargin: "320px 0px" }
+    { rootMargin: "420px 0px" }
   );
 
   serviceItems.forEach((item, index) => {
@@ -210,7 +247,7 @@ export function initScroll() {
     if (!nextCfg.enable3D) {
       serviceItems.forEach((_, idx) => applyPhotoFallback(idx));
     } else {
-      evictPoolIfNeeded(activePool[activePool.length - 1]);
+      evictPoolIfNeeded(activePool[activePool.length - 1] ?? -1);
     }
   });
 
@@ -313,6 +350,7 @@ export function initScroll() {
             onToggle(self) {
               if (self.isActive) {
                 setActiveCatalogItem(idx);
+                ensureModelStage(idx);
               } else {
                 states[idx].manual = null;
               }
@@ -337,6 +375,13 @@ export function initScroll() {
                   start: isDesktop ? "top 80%" : "top 85%",
                   end: isDesktop ? "bottom 35%" : "bottom 25%",
                   scrub: 0.65,
+                  onEnter: () => ensureModelStage(idx),
+                  onEnterBack: () => ensureModelStage(idx),
+                  onUpdate: () => {
+                    if (!states[idx].stage && !states[idx].photoFallback) {
+                      ensureModelStage(idx);
+                    }
+                  },
                 },
                 onUpdate: () => updateModelState(idx),
               }
@@ -360,6 +405,8 @@ export function initScroll() {
                   start: "top bottom",
                   end: isDesktop ? "top 38%" : "top 45%",
                   scrub: 0.7,
+                  onEnter: () => ensureModelStage(idx),
+                  onEnterBack: () => ensureModelStage(idx),
                 },
               }
             );
@@ -431,4 +478,4 @@ export function initScroll() {
   }
 
   startFrameBudgetMonitor();
-}
+}

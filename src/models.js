@@ -826,6 +826,14 @@ export function createProductStage(host, models, { initialRotationY = 0, onConte
     getRotationY() {
       return activeModel?.root.rotation.y || initialRotationY || 0;
     },
+    isLost() {
+      if (disposed) return true;
+      try {
+        return Boolean(renderer.getContext()?.isContextLost?.());
+      } catch {
+        return true;
+      }
+    },
     refresh,
     dispose,
   };
