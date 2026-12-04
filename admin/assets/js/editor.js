@@ -598,7 +598,7 @@
     const left = Math.min(window.innerWidth - w - 12, Math.max(12, rect.left));
     slashMenu.style.top = Math.round(top) + 'px';
     slashMenu.style.left = Math.round(left) + 'px';
-    slashSearch?.focus();
+    slashSearch?.focus({ preventScroll: true });
   }
 
   function closeSlashMenu() {
@@ -1728,12 +1728,8 @@
       dragBtn.className = 'ndt-blk-btn ndt-blk-drag';
       dragBtn.title = 'بکشید و جابه‌جا کنید';
       dragBtn.textContent = '⋮⋮';
-      dragBtn.addEventListener('mousedown', () => {
-        card.draggable = true;
-      });
-      dragBtn.addEventListener('mouseup', () => {
-        card.draggable = false;
-      });
+      dragBtn.draggable = true;
+      dragBtn.setAttribute('aria-label', 'جابجایی بلوک');
 
       const kebabWrap = document.createElement('div');
       kebabWrap.className = 'ndt-blk-kebab-wrap';
@@ -1780,16 +1776,20 @@
       card.addEventListener('dragstart', (e) => {
         dragStartIdx = idx;
         card.classList.add('is-dragging');
-        if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', String(idx));
+        }
       });
       card.addEventListener('dragend', () => {
-        card.draggable = false;
         card.classList.remove('is-dragging');
+        dragStartIdx = -1;
         qsa('.ndt-block-card', canvas).forEach((el) => el.classList.remove('is-drop-target'));
       });
       card.addEventListener('dragover', (e) => {
         if (dragStartIdx !== -1 && dragStartIdx !== idx) {
           e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
           card.classList.add('is-drop-target');
         }
       });
@@ -1812,7 +1812,7 @@
     if (typeof focusIdx === 'number' && focusIdx >= 0 && focusIdx < canvas.children.length) {
       const targetCard = canvas.children[focusIdx];
       const ed = qs('[contenteditable="true"], input', targetCard);
-      if (ed) ed.focus();
+      if (ed) ed.focus({ preventScroll: true });
     }
   }
 

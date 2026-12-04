@@ -2,7 +2,7 @@ import { gsap, ScrollTrigger, ScrollSmoother } from "./motion.js";
 import { MODEL_FACTORIES, createProductStage } from "./models.js";
 import { initHeroScroll } from "./hero-arc.js";
 
-gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
+gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
 
 export function initScroll() {
@@ -151,7 +151,7 @@ export function initScroll() {
         const heroCleanup = initHeroScroll(gsap, ScrollTrigger, isReduced, {
           desktop: context.conditions.desktop,
           anticipatePin: isSmootherActive ? 0 : 1,
-          firstItemPinVh: context.conditions.desktop ? 0.5 : 1.15, // طول پین سکشن برای پخش انیمیشن جک
+          firstItemPinVh: 0.5, // Give the first-item scroll animation half a viewport on every device.
           onApproachServices: () => ensureModelStage(0),
           onFirstItemProgress: (p) => {
             ensureModelStage(0);

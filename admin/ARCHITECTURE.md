@@ -61,7 +61,7 @@ An inspection of the public static website revealed that product, article, navig
 │   ├── SitemapController.php     # Sitemap preview/diff/rebuild, robots.txt editor, GSC guide
 │   └── SettingsController.php    # settings(), security() (2FA + checklist + username), system() (self-test), audit() (+ BOM CSV)
 ├── views/
-│   ├── layout.php                # Shared RTL admin shell (Phase 6 4-item primary nav + collapsible Tools, quick search, theme, modals)
+│   ├── layout.php                # Shared RTL admin shell (5-item primary nav + collapsible Tools, quick search, theme, modals)
 │   ├── auth.php                  # Unified setup (+ locked state), login (+ optional TOTP prompt), and file-token reset view
 │   ├── error.php                 # Unified branded 403 / 404 / 500 error view
 │   ├── dashboard.php             # [Phase 5] Pending publish alert, KPI grid, Launch Readiness Checklist, security & recent logs
@@ -188,6 +188,7 @@ An inspection of the public static website revealed that product, article, navig
 ## 8. Phase 3: Full Articles & Technical Blog Management
 
 - **Hosting / Output Target Clarification:** The live cPanel site deploys the static root directory directly (`index.html`, `products.html`, `articles.html`, `products/*.html`, `articles/*.html`, `src/*`, `assets/*`, `llms*.txt`, `sitemap.xml`) with **no `dist/` build pipeline**. *Workspace Note:* In this development container, root `/index.html` is a placeholder Vite starter (`<div id="root"></div>`) without NDT markers; `Generator` updates `index.html:home_articles` when markers exist and surfaces a non-blocking warning otherwise, while `scope='articles'` publishes cleanly.
+- **Manual cPanel Article Changes:** Use **«همگام‌سازی از سایت»** on the Articles page after updating public files. It imports new article pages and card-only entries, refreshes published records only when no admin draft is pending, and leaves conflicting drafts untouched. The sync requires PHP DOM/XML, available through the cPanel PHP Extensions selector.
 - **Database Migration `003`:**
   - Adds `categories.type TEXT NOT NULL DEFAULT 'product'` (isolating `'product'` and `'article'` categories cleanly in `ProductStore` and `ArticleStore`).
   - Adds `articles` table (`slug`, `title`, `category`, `related_product_key`, `cover_media_id`, `status`, `featured`, `is_sample`, `published_at`, `version`, `data_json`, `published_data_json`, `published_hash`) and `article_revisions` table (`ON DELETE CASCADE`, retaining up to the latest 20 revisions per article).
@@ -263,13 +264,16 @@ An inspection of the public static website revealed that product, article, navig
 - **Full Zip Backup, Verified Restore, Cron & Security Hardening (`core/Backup.php`, `cron.php`, `core/Auth.php`):**
   - `Backup` creates self-contained Zip archives combining WAL-safe SQLite (`VACUUM INTO` + checkpoint/copy fallback) and all public site files with per-entry SHA-256 `manifest.json`, 14-archive rotation, one-time download tokens, verified pre-restore safety backup, and `cron.php` CLI / `hash_equals` `?token=` entrypoint.
   - Security additions include pure-PHP RFC 6238 TOTP with GF(256) SVG QR generation and 8 hashed recovery codes, username change, spreadsheet-safe UTF-8 BOM CSV audit export (`?p=audit&export=csv`), and live Launch Readiness + Security Checklists.
+- **Public Inquiry Submission (`/inquiry.php`):**
+  - The root JSON endpoint accepts same-site `POST` requests from `src/contact.js` and `src/ui.js`, boots with `Bootstrap::bootPublic()` (no admin session), and stores submissions in the same SQLite CRM through `InquiryStore::createPublicInquiry()`.
+  - It validates JSON shape and body size, returns JSON with an HTTP status for validation, rate-limit, and storage errors, and relies on the CRM's honeypot and per-IP rate limits. Deploy the root `inquiry.php` file alongside the public pages for the cPanel form to reach the admin CRM.
 
 ---
 
 ## 10. بازطراحی ساده و درجای ویرایشگرهای پنل (مرحلهٔ ۶ — ممیزی و چک‌لیست اجرا)
 
 ### ممیزی فایل‌ها و بخش‌های تغییریافته
-- **منوی اصلی (`views/layout.php`)**: ساده‌سازی ناوبری اصلی به ۴ بخش محوری (`محصولات`، `مقالات`، `رسانه`، `تنظیمات`) به‌همراه گروه تاشوی `ابزارهای سایت` و حفظ کامل مسیرهای قبلی (`?p=...`) و آزمون سلامت `runSystemSelfTest()`.
+- **منوی اصلی (`views/layout.php`)**: دسترسی اصلی به ۵ کار پرتکرار (`پیشخوان`، `درخواست‌ها`، `محصولات`، `مقالات`، `انتشار روی سایت`) و انتقال ویرایش متن، تماس، رسانه و ابزارهای کم‌مصرف به گروه تاشوی `بخش‌های دیگر و تنظیمات`؛ مسیرهای قبلی (`?p=...`) حفظ شده‌اند.
 - **رسانهٔ یکپارچه (`modules/MediaController.php` + `views/media.php`)**: حذف تب‌های تکراری «کتابخانهٔ رسانه» از بالای صفحات `products.php` و `articles.php` و تمرکز مدیریت تصاویر (آپلود چندتایی با کشیدن و رها کردن، فیلتر استفاده، پاکسازی ایمن) در مسیر مستقل `?p=media`.
 - **فهرست محصولات و مقالات (`views/products.php` و `views/articles.php`)**: حذف ستون‌های فنی (`اسلاگ`، `نمایش سه‌بعدی/قفل اسلاگ`، فلش‌های ↑/↓ در سطر)، افزودن فیلتر وضعیتی ساده با «زباله‌دان» (`archived`)، منوی `⋯`، مرتب‌سازی تک‌حالتهٔ درگ‌انداپ، نوار عملیات گروهی پویا فقط هنگام انتخاب، و محدودسازی «حذف دائم» (+ ریدایرکت ۳۰۱) به داخل «زباله‌دان».
 - **موتور ویرایش درجای مشترک (`assets/js/inline-engine.js`)**: موتور مشترک نرمال‌سازی متن، تبدیل ساختاریافتهٔ `runs`، نوار شناور انتخاب متن، پنجرهٔ واحد درج لینک (صفحات، محصولات، مقالات، لنگرها، لینک بیرونی، تلفن/واتساپ)، پاک‌سازی Paste از Word/Docs، کلیدهای Undo/Redo و اتصال به ویرایشگر متن صفحات (`content-editor.js`).

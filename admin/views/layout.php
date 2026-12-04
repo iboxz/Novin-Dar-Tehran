@@ -25,19 +25,19 @@ $bodyClass = trim((string) ($bodyClass ?? ''));
 $newInquiriesCount = max(0, (int) ($newInquiriesCount ?? 0));
 
 $primaryNav = [
+    ['id' => 'dashboard', 'label' => 'پیشخوان', 'href' => Router::url($config, 'dashboard'), 'icon' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'],
     ['id' => 'inquiries', 'label' => 'درخواست‌ها', 'href' => Router::url($config, 'inquiries'), 'badge' => $newInquiriesCount, 'icon' => '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>'],
     ['id' => 'products', 'label' => 'محصولات', 'href' => Router::url($config, 'products'), 'icon' => '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/>'],
     ['id' => 'articles', 'label' => 'مقالات', 'href' => Router::url($config, 'articles'), 'icon' => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>'],
-    ['id' => 'content', 'label' => 'متن صفحات', 'href' => Router::url($config, 'content'), 'icon' => '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'],
-    ['id' => 'global', 'label' => 'تماس و منو', 'href' => Router::url($config, 'global'), 'icon' => '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>'],
-    ['id' => 'media', 'label' => 'تصاویر', 'href' => Router::url($config, 'media'), 'icon' => '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>'],
     ['id' => 'publish', 'label' => 'انتشار روی سایت', 'href' => Router::url($config, 'publish'), 'icon' => '<path d="M12 2v10"/><path d="m17 7-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>', 'highlight' => true],
 ];
 
-$mobileNav = array_values(array_filter($primaryNav, static fn (array $it): bool => !in_array($it['id'], ['global', 'media'], true)));
+$mobileNav = $primaryNav;
 
 $toolsNav = [
-    ['id' => 'dashboard', 'label' => 'پیشخوان وضعیت', 'href' => Router::url($config, 'dashboard'), 'icon' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'],
+    ['id' => 'content', 'label' => 'متن صفحات', 'href' => Router::url($config, 'content'), 'icon' => '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'],
+    ['id' => 'global', 'label' => 'تماس و منو', 'href' => Router::url($config, 'global'), 'icon' => '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>'],
+    ['id' => 'media', 'label' => 'تصاویر', 'href' => Router::url($config, 'media'), 'icon' => '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>'],
     ['id' => 'quality', 'label' => 'بررسی سئو و کیفیت', 'href' => Router::url($config, 'quality'), 'icon' => '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>'],
     ['id' => 'sitemap', 'label' => 'نقشهٔ سایت', 'href' => Router::url($config, 'sitemap'), 'icon' => '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>'],
     ['id' => 'backup', 'label' => 'نسخهٔ پشتیبان', 'href' => Router::url($config, 'backup'), 'icon' => '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'],
@@ -105,7 +105,7 @@ $toolsGroupOpen = in_array($activeNav, $toolsActiveIds, true);
 
       <details class="sidebar-tools-group"<?= $toolsGroupOpen ? ' open' : '' ?>>
         <summary class="nav-section-title nav-section-toggle">
-          <span>ابزارهای پیشرفته و تنظیمات</span>
+          <span>بخش‌های دیگر و تنظیمات</span>
           <svg class="nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
         <ul class="nav-list nav-list--compact">

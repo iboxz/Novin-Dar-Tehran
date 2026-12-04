@@ -5,7 +5,7 @@ import {
   ScrollSmoother,
 } from "./vendor/libs.js";
 
-gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, ScrollSmoother);
+gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
 ScrollTrigger.config({ ignoreMobileResize: true });
 
 export { gsap, ScrollTrigger, ScrollToPlugin, ScrollSmoother };
@@ -207,17 +207,30 @@ export function initTextRoll(el) {
   };
 }
 
-/**
- * سرعت اسکرول نرم دسکتاپ: کمی سریع‌تر و چابک‌تر از پیش‌فرض (0.8–1.05) برای واکنش فوری و بدون کش‌آمدن
- */
-export const SMOOTH_SCROLL_SPEED = 0.72;
+export const SMOOTH_SCROLL_SPEED = 0.55;
+const SMOOTHER_MIN_CPU_CORES = 8;
+const SMOOTHER_MIN_MEMORY_GB = 8;
 
 export function isDesktopSmootherEligible() {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined" || typeof navigator === "undefined") {
+    return false;
+  }
+
+  const cores = Number(navigator.hardwareConcurrency);
+  const memory = Number(navigator.deviceMemory);
+  const hasCores = Number.isFinite(cores) && cores > 0;
+  const hasMemory = Number.isFinite(memory) && memory > 0;
+  // Require evidence of strong hardware and reject any reported low-end limit.
+  const hasHighPerformanceHardware =
+    (hasCores || hasMemory) &&
+    (!hasCores || cores >= SMOOTHER_MIN_CPU_CORES) &&
+    (!hasMemory || memory >= SMOOTHER_MIN_MEMORY_GB);
+
   return (
     !isMotionReduced() &&
     matchMedia(MEDIA_QUERIES.desktop).matches &&
-    matchMedia(MEDIA_QUERIES.fineHover).matches
+    matchMedia(MEDIA_QUERIES.fineHover).matches &&
+    hasHighPerformanceHardware
   );
 }
 

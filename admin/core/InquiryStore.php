@@ -7,6 +7,10 @@ use InvalidArgumentException;
 use PDO;
 use RuntimeException;
 
+final class InquiryRateLimitException extends RuntimeException
+{
+}
+
 /**
  * Inquiry & Lead CRM Store backed by SQLite WAL.
  * Handles public consultation/visit submissions, rate limiting, status pipeline,
@@ -290,7 +294,7 @@ final class InquiryStore
 
         $rateError = $this->checkRateLimit($ip);
         if ($rateError !== null) {
-            throw new RuntimeException(
+            throw new InquiryRateLimitException(
                 $lang === 'en'
                     ? 'Too many requests from your connection. Please wait a few minutes or call our office directly.'
                     : 'تعداد درخواست‌های ارسالی در بازهٔ کوتاه به سقف مجاز رسیده است. لطفاً چند دقیقه صبر کنید یا مستقیم تماس بگیرید.'

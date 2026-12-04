@@ -43,6 +43,7 @@ final class Bootstrap
         'NdtAdmin\\Core\\Seo'                               => 'core/Seo.php',
         'NdtAdmin\\Core\\Backup'                            => 'core/Backup.php',
         'NdtAdmin\\Core\\InquiryStore'                      => 'core/InquiryStore.php',
+        'NdtAdmin\\Core\\InquiryRateLimitException'          => 'core/InquiryStore.php',
         'NdtAdmin\\Core\\Contracts\\ContentStoreInterface'  => 'core/Contracts.php',
         'NdtAdmin\\Core\\Contracts\\GeneratorInterface'     => 'core/Contracts.php',
 

@@ -703,7 +703,7 @@
         syncThumbInItem(clone);
         autoResizeTextareas();
         markDirty(true);
-        qs('input, textarea', clone)?.focus();
+        qs('input, textarea', clone)?.focus({ preventScroll: true });
       }
       return;
     }
@@ -758,7 +758,7 @@
         reindexCustomSections();
         autoResizeTextareas();
         markDirty(true);
-        qs('[data-ndt-em-only="1"]', clone)?.focus();
+        qs('[data-ndt-em-only="1"]', clone)?.focus({ preventScroll: true });
       }
       return;
     }
@@ -814,7 +814,7 @@
         reindexCustomSections();
         autoResizeTextareas();
         markDirty(true);
-        qs('input, textarea', itemClone)?.focus();
+        qs('input, textarea', itemClone)?.focus({ preventScroll: true });
       }
       return;
     }

@@ -85,6 +85,26 @@ final class ArticlesController
         $uname = (string) ($user['username'] ?? 'admin');
 
         switch ($action) {
+            case 'sync-site': {
+                $res = $this->app->articles->syncFromSiteFiles($uid, $uname);
+                $summary = 'همگام‌سازی سایت انجام شد: '
+                    . JalaliDate::toPersianDigits((int) $res['imported']) . ' مقاله/کارت تازه، '
+                    . JalaliDate::toPersianDigits((int) $res['updated']) . ' مورد به‌روزشده و '
+                    . JalaliDate::toPersianDigits((int) $res['unchanged']) . ' مورد بدون تغییر.';
+                Flash::add('success', $summary);
+                if ((int) $res['conflicts'] > 0) {
+                    Flash::add(
+                        'warning',
+                        JalaliDate::toPersianDigits((int) $res['conflicts'])
+                            . ' مورد به‌دلیل پیش‌نویس یا وضعیت پنلیِ متفاوت دست‌نخورده ماند؛ پیش‌نویس‌های پنل بازنویسی نشدند.'
+                    );
+                }
+                foreach ((array) $res['warnings'] as $warning) {
+                    Flash::add('warning', (string) $warning);
+                }
+                $this->app->router->redirect(Router::url($this->app->config, 'articles'));
+            }
+
             case '':
             case 'save': {
                 $id = isset($_POST['id']) && (int) $_POST['id'] > 0 ? (int) $_POST['id'] : null;

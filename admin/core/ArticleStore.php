@@ -1300,15 +1300,39 @@ final class ArticleStore implements ContentStoreInterface
     /**
      * Parse articles.html cards and articles/*.html files into SQLite accurately.
      *
-     * @return array{imported: int, warnings: array<int, string>}
+     * @return array{imported: int, updated: int, unchanged: int, conflicts: int, warnings: array<int, string>}
      */
     public function importFromSiteFiles(): array
     {
+        return $this->syncSiteFiles(false, 0, 'system');
+    }
+
+    /**
+     * Synchronize public article files without overwriting pending admin drafts.
+     *
+     * @return array{imported: int, updated: int, unchanged: int, conflicts: int, warnings: array<int, string>}
+     */
+    public function syncFromSiteFiles(int $actorUserId, string $actorUsername): array
+    {
+        return $this->syncSiteFiles(true, $actorUserId, $actorUsername);
+    }
+
+    /**
+     * @return array{imported: int, updated: int, unchanged: int, conflicts: int, warnings: array<int, string>}
+     */
+    private function syncSiteFiles(bool $syncExisting, int $actorUserId, string $actorUsername): array
+    {
         $siteRoot = $this->config->siteRoot;
         $warnings = [];
-        $cardsHtml = (string) @file_get_contents($siteRoot . '/articles.html');
-        if ($cardsHtml === '') {
+        $cardsPath = $siteRoot . DIRECTORY_SEPARATOR . 'articles.html';
+        $cardsHtml = is_readable($cardsPath) ? file_get_contents($cardsPath) : false;
+        if ($cardsHtml === false || trim($cardsHtml) === '') {
             $warnings[] = 'فایل articles.html یافت نشد یا خالی است.';
+            $cardsHtml = '';
+        }
+        if (!class_exists(DOMDocument::class)) {
+            $warnings[] = 'همگام‌سازی مقاله‌ها به افزونهٔ PHP DOM نیاز دارد؛ در cPanel افزونهٔ DOM/XML را برای نسخهٔ PHP سایت فعال کنید.';
+            return ['imported' => 0, 'updated' => 0, 'unchanged' => 0, 'conflicts' => 0, 'warnings' => $warnings];
         }
 
         $cards = $this->parseArticlesIndexCards($cardsHtml);
@@ -1334,6 +1358,9 @@ final class ArticleStore implements ContentStoreInterface
         $pdo = $this->db->pdo();
         $now = gmdate('Y-m-d\TH:i:s\Z');
         $imported = 0;
+        $updated = 0;
+        $unchanged = 0;
+        $conflicts = 0;
 
         $insert = $pdo->prepare(
             'INSERT OR IGNORE INTO articles
@@ -1347,13 +1374,25 @@ final class ArticleStore implements ContentStoreInterface
             $absDetail = $detailFiles[$slug] ?? null;
             $hasDetailPage = $absDetail !== null && is_file($absDetail);
 
-            if (!$hasDetailPage) {
+            if ($hasDetailPage) {
+                $detailHtml = is_readable($absDetail) ? file_get_contents($absDetail) : false;
+                if ($detailHtml === false) {
+                    $warnings[] = 'خواندن فایل مقالهٔ ' . $slug . ' ممکن نشد.';
+                    continue;
+                }
+                $payload = $this->parseDetailHtml($slug, $detailHtml, $card);
+                $status = self::STATUS_PUBLISHED;
+            } elseif ($card !== null) {
+                $payload = $this->buildLegacyCardPayload($slug, $card);
+                $status = self::STATUS_LEGACY_CARD;
+            } else {
                 continue;
             }
 
-            $detailHtml = (string) file_get_contents($absDetail);
-            $payload = $this->parseDetailHtml($slug, $detailHtml, $card);
-            $status = self::STATUS_PUBLISHED;
+            if (trim((string) ($payload['title'] ?? '')) === '') {
+                $warnings[] = 'عنوان مقالهٔ ' . $slug . ' از فایل سایت خوانده نشد؛ این مورد وارد نشد.';
+                continue;
+            }
             $isSample = 0;
             $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             if ($json === false) {
@@ -1362,31 +1401,160 @@ final class ArticleStore implements ContentStoreInterface
             }
             $coverMediaId = $this->resolveMediaIdByFilename((string) ($payload['cover_image'] ?? ''));
 
-            $insert->execute([
-                ':slug' => $slug,
-                ':status' => $status,
-                ':title' => (string) $payload['title'],
-                ':lead' => (string) $payload['lead'],
-                ':category' => (string) $payload['category'],
-                ':cover_media_id' => $coverMediaId,
-                ':author' => (string) $payload['author'],
-                ':published_at' => (string) $payload['published_at'],
-                ':created_at' => $now,
-                ':updated_at' => $now,
-                ':related_product_key' => (string) $payload['related_product_key'],
-                ':featured' => !empty($payload['featured']) ? 1 : 0,
-                ':is_sample' => $isSample,
-                ':data_json' => $json,
-                ':pub_json' => $json,
-                ':pub_hash' => hash('sha256', $json),
-            ]);
+            $find = $pdo->prepare('SELECT * FROM articles WHERE slug = :slug LIMIT 1');
+            $find->execute([':slug' => $slug]);
+            $existing = $find->fetch();
+            if (is_array($existing)) {
+                if (!$syncExisting) {
+                    continue;
+                }
+
+                $existingStatus = (string) ($existing['status'] ?? '');
+                $existingJson = (string) ($existing['data_json'] ?? '');
+                $publishedHash = (string) ($existing['published_hash'] ?? '');
+                $hasPendingDraft = $existingStatus === self::STATUS_PUBLISHED
+                    && ($publishedHash === '' || !hash_equals($publishedHash, hash('sha256', $existingJson)));
+
+                if ($hasPendingDraft || !in_array($existingStatus, [self::STATUS_PUBLISHED, self::STATUS_LEGACY_CARD], true)) {
+                    $conflicts++;
+                    continue;
+                }
+
+                $incomingHash = hash('sha256', $json);
+                if (
+                    $existingStatus === $status
+                    && $publishedHash !== ''
+                    && hash_equals($publishedHash, $incomingHash)
+                ) {
+                    $unchanged++;
+                    continue;
+                }
+
+                $version = (int) ($existing['version'] ?? 1) + 1;
+                $update = $pdo->prepare(
+                    'UPDATE articles
+                     SET status = :status,
+                         title = :title,
+                         lead = :lead,
+                         category = :category,
+                         cover_media_id = :cover_media_id,
+                         author = :author,
+                         published_at = :published_at,
+                         updated_at = :updated_at,
+                         related_product_key = :related_product_key,
+                         featured = :featured,
+                         is_sample = 0,
+                         version = :version,
+                         data_json = :data_json,
+                         published_data_json = :pub_json,
+                         published_hash = :pub_hash
+                     WHERE id = :id'
+                );
+                $pdo->beginTransaction();
+                try {
+                    $update->execute([
+                        ':status' => $status,
+                        ':title' => (string) $payload['title'],
+                        ':lead' => (string) ($payload['lead'] ?? ''),
+                        ':category' => (string) ($payload['category'] ?? ''),
+                        ':cover_media_id' => $coverMediaId,
+                        ':author' => (string) ($payload['author'] ?? ''),
+                        ':published_at' => (string) ($payload['published_at'] ?? gmdate('Y-m-d')),
+                        ':updated_at' => $now,
+                        ':related_product_key' => (string) ($payload['related_product_key'] ?? ''),
+                        ':featured' => !empty($payload['featured']) ? 1 : 0,
+                        ':version' => $version,
+                        ':data_json' => $json,
+                        ':pub_json' => $json,
+                        ':pub_hash' => $incomingHash,
+                        ':id' => (int) $existing['id'],
+                    ]);
+                    $this->insertRevision(
+                        (int) $existing['id'],
+                        $version,
+                        (string) $payload['title'],
+                        $slug,
+                        $status,
+                        $json,
+                        $actorUserId,
+                        $actorUsername,
+                        'همگام‌سازی از فایل‌های سایت'
+                    );
+                    $pdo->commit();
+                } catch (\Throwable $e) {
+                    if ($pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
+                    throw $e;
+                }
+                $this->audit->record($actorUserId ?: null, $actorUsername, 'article_synced_from_site', 'article', $slug, [
+                    'id' => (int) $existing['id'],
+                    'version' => $version,
+                    'status' => $status,
+                ]);
+                $updated++;
+                continue;
+            }
+
+            if ($syncExisting) {
+                $pdo->beginTransaction();
+            }
+            try {
+                $insert->execute([
+                    ':slug' => $slug,
+                    ':status' => $status,
+                    ':title' => (string) $payload['title'],
+                    ':lead' => (string) $payload['lead'],
+                    ':category' => (string) $payload['category'],
+                    ':cover_media_id' => $coverMediaId,
+                    ':author' => (string) $payload['author'],
+                    ':published_at' => (string) $payload['published_at'],
+                    ':created_at' => $now,
+                    ':updated_at' => $now,
+                    ':related_product_key' => (string) $payload['related_product_key'],
+                    ':featured' => !empty($payload['featured']) ? 1 : 0,
+                    ':is_sample' => $isSample,
+                    ':data_json' => $json,
+                    ':pub_json' => $json,
+                    ':pub_hash' => hash('sha256', $json),
+                ]);
+                if ($syncExisting && $insert->rowCount() > 0) {
+                    $newId = (int) $pdo->lastInsertId();
+                    $this->insertRevision($newId, 1, (string) $payload['title'], $slug, $status, $json, $actorUserId, $actorUsername, 'واردسازی از فایل‌های سایت');
+                }
+                if ($syncExisting) {
+                    $pdo->commit();
+                }
+            } catch (\Throwable $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                throw $e;
+            }
             if ($insert->rowCount() > 0) {
                 $imported++;
+                if ($syncExisting) {
+                    $this->audit->record($actorUserId ?: null, $actorUsername, 'article_imported_from_site', 'article', $slug, [
+                        'id' => (int) $pdo->lastInsertId(),
+                        'status' => $status,
+                    ]);
+                }
             }
         }
 
-        $this->logger->info('articles', 'Initial articles imported from public files', ['count' => $imported]);
-        return ['imported' => $imported, 'warnings' => $warnings];
+        $this->logger->info('articles', 'Article files synchronized from public site', [
+            'imported' => $imported,
+            'updated' => $updated,
+            'unchanged' => $unchanged,
+            'conflicts' => $conflicts,
+        ]);
+        return [
+            'imported' => $imported,
+            'updated' => $updated,
+            'unchanged' => $unchanged,
+            'conflicts' => $conflicts,
+            'warnings' => $warnings,
+        ];
     }
 
     /**
@@ -1407,10 +1575,10 @@ final class ArticleStore implements ContentStoreInterface
                 continue;
             }
             $href = trim((string) ($xp->query('.//h3//a/@href | .//a[contains(@class,"article-card-media")]/@href', $cardNode)->item(0)?->nodeValue ?? ''));
-            if (!preg_match('/articles\/([a-z0-9-]+)(?:\.html)?$/', $href, $m)) {
+            $slug = $this->articleSlugFromHref($href, true);
+            if ($slug === '') {
                 continue;
             }
-            $slug = $m[1];
             $cls = (string) $cardNode->getAttribute('class');
             $featured = str_contains($cls, 'article-card--featured');
             $cat = trim((string) $cardNode->getAttribute('data-category'));
@@ -1451,6 +1619,27 @@ final class ArticleStore implements ContentStoreInterface
             ];
         }
         return $cards;
+    }
+
+    private function articleSlugFromHref(string $href, bool $requireArticlesPath = false): string
+    {
+        $path = parse_url(trim($href), PHP_URL_PATH);
+        if (!is_string($path) || $path === '') {
+            return '';
+        }
+        $path = rtrim(rawurldecode($path), '/');
+        if ($requireArticlesPath) {
+            if (!preg_match('~(?:^|/)articles/([a-z][a-z0-9-]{1,80})(?:\.html)?$~i', $path, $match)) {
+                return '';
+            }
+            return strtolower($match[1]);
+        }
+
+        $slug = basename($path);
+        if (preg_match('/^([a-z][a-z0-9-]{1,80})(?:\.html)?$/i', $slug, $match)) {
+            return strtolower($match[1]);
+        }
+        return '';
     }
 
     /**
@@ -1524,8 +1713,9 @@ final class ArticleStore implements ContentStoreInterface
         // Related article slugs
         $relatedSlugs = [];
         foreach ($xp->query('//section[contains(@class,"article-related")]//article[contains(@class,"article-card")]//h3//a/@href') ?: [] as $relAttr) {
-            if (preg_match('/([a-z0-9-]+)(?:\.html)?$/', (string) $relAttr->nodeValue, $rm)) {
-                $relatedSlugs[] = $rm[1];
+            $relatedSlug = $this->articleSlugFromHref((string) $relAttr->nodeValue);
+            if ($relatedSlug !== '') {
+                $relatedSlugs[] = $relatedSlug;
             }
         }
 
@@ -1774,8 +1964,9 @@ final class ArticleStore implements ContentStoreInterface
                     $rHead = trim((string) ($xp->query('./h3', $targetNode)->item(0)?->textContent ?? 'همچنین بخوانید'));
                     $rSlugs = [];
                     foreach ($xp->query('.//a/@href', $targetNode) ?: [] as $ra) {
-                        if (preg_match('/([a-z0-9-]+)(?:\.html)?$/', (string) $ra->nodeValue, $rm)) {
-                            $rSlugs[] = $rm[1];
+                        $relatedSlug = $this->articleSlugFromHref((string) $ra->nodeValue);
+                        if ($relatedSlug !== '') {
+                            $rSlugs[] = $relatedSlug;
                         }
                     }
                     $parsed = [
@@ -1961,6 +2152,45 @@ final class ArticleStore implements ContentStoreInterface
                         'text' => $cText,
                         'runs' => BlockRegistry::markdownToRuns($cText),
                         'buttons' => $btns,
+                    ];
+                } elseif ($tag === 'aside' && str_contains($childCls, 'article-download')) {
+                    $title = trim((string) ($xp->query('.//*[contains(@class,"article-download-title")]', $targetNode)->item(0)?->textContent ?? ''));
+                    $description = trim((string) ($xp->query('.//div[contains(@class,"article-download-copy")]/p', $targetNode)->item(0)?->textContent ?? ''));
+                    $downloadLink = $xp->query('.//a[@href]', $targetNode)->item(0);
+                    $downloadUrl = $downloadLink instanceof DOMElement
+                        ? $this->publicHrefToCanonical((string) $downloadLink->getAttribute('href'))
+                        : '';
+                    $buttonLabel = $downloadLink ? trim((string) $downloadLink->textContent) : 'دریافت فایل';
+                    $fileMeta = trim((string) ($xp->query('.//*[contains(@class,"article-download-meta")]', $targetNode)->item(0)?->textContent ?? 'PDF'));
+                    $parsed = [
+                        'id' => $nextId(),
+                        'type' => 'download',
+                        'title' => $title,
+                        'description' => $description,
+                        'file_url' => $downloadUrl,
+                        'button_label' => $buttonLabel,
+                        'file_meta' => $fileMeta,
+                    ];
+                } elseif ($tag === 'figure' && str_contains($childCls, 'article-video')) {
+                    $iframe = $xp->query('.//iframe[@src]', $targetNode)->item(0);
+                    $video = $xp->query('.//video[@src]', $targetNode)->item(0);
+                    $sourceNode = $iframe instanceof DOMElement ? $iframe : ($video instanceof DOMElement ? $video : null);
+                    $videoUrl = $sourceNode instanceof DOMElement ? trim((string) $sourceNode->getAttribute('src')) : '';
+                    if ($videoUrl !== '' && preg_match('~videohash/([a-zA-Z0-9_-]+)~', $videoUrl, $videoMatch)) {
+                        $videoUrl = 'https://www.aparat.com/v/' . $videoMatch[1];
+                    } else {
+                        $videoUrl = $this->publicHrefToCanonical($videoUrl);
+                    }
+                    $videoTitle = $sourceNode instanceof DOMElement
+                        ? trim((string) $sourceNode->getAttribute('title'))
+                        : '';
+                    $videoCaption = trim((string) ($xp->query('./figcaption', $targetNode)->item(0)?->textContent ?? ''));
+                    $parsed = [
+                        'id' => $nextId(),
+                        'type' => 'video',
+                        'url' => $videoUrl,
+                        'title' => $videoTitle,
+                        'caption' => $videoCaption,
                     ];
                 } else {
                     // Fallback locked raw HTML node

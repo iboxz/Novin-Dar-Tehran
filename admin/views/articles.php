@@ -77,6 +77,11 @@ if ($editCatKey !== '') {
     <p class="page-subtitle">نگارش، سازمان‌دهی و انتشار مطالب آموزشی و راهنماهای تخصصی سایت</p>
   </div>
   <div class="page-actions">
+    <form method="post" action="<?= View::e($articlesUrl) ?>" class="inline-form" data-confirm="فایل‌های articles.html و articles/*.html بررسی و مقاله‌های تازه وارد پنل می‌شوند. تغییر مقاله‌های منتشرشده فقط در صورت نداشتن پیش‌نویس معلق اعمال خواهد شد. ادامه می‌دهید؟">
+      <?= Csrf::field() ?>
+      <input type="hidden" name="action" value="sync-site">
+      <button type="submit" class="btn btn--secondary">همگام‌سازی از سایت</button>
+    </form>
     <button type="button" class="btn btn--secondary" data-open-modal="article-categories-modal">
       <?= $categories === [] ? '+ ساخت دسته‌بندی' : 'دسته‌بندی‌ها (' . View::faNum(count($categories)) . ')' ?>
     </button>

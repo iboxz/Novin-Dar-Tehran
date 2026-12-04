@@ -2089,6 +2089,7 @@ function initChromeMotion(menuController) {
         const enableSmoother = isDesktop && !reduced && isDesktopSmootherEligible();
 
         if (enableSmoother) {
+          gsap.registerPlugin(ScrollSmoother);
           ensureSmoothWrapper();
           ScrollSmoother.get()?.kill();
           smoother = ScrollSmoother.create({
@@ -2529,7 +2530,6 @@ export function initChrome() {
   document.documentElement.dataset.chromeInit = "true";
   document.documentElement.classList.add("chrome-js");
 
-  ensureSmoothWrapper();
   mountHeaderMenuAndFooter();
   injectSpeculationRules();
   applyContactLinks(document);
