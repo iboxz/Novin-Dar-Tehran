@@ -1,6 +1,8 @@
 import { gsap, ScrollTrigger, ScrollSmoother } from "./motion.js";
 import { MODEL_FACTORIES, createProductStage } from "./models.js";
 import { initHeroScroll } from "./hero-arc.js";
+import { GALLERY_IMAGES, GALLERY_IMAGES_EN } from "./gallery.js";
+import { getPerfConfig, markReadyMilestone, startFrameBudgetMonitor } from "./perf.js";
 
 gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
@@ -9,71 +11,186 @@ export function initScroll() {
   const qs = (selector) => document.querySelector(selector);
   const qsa = (selector) => [...document.querySelectorAll(selector)];
 
+  const isEn = document.documentElement.lang?.toLowerCase().startsWith("en");
+  const galleryMap = isEn ? GALLERY_IMAGES_EN : GALLERY_IMAGES;
+
   const serviceItems = qsa(".svc-item");
   const catalogLinks = qsa(".catalog-nav a");
 
   const states = serviceItems.map(() => ({
     progress: 0,
     shown: 0,
+    rotationY: 0,
     manual: null,
     stage: null,
-    attempted: false,
+    photoFallback: false,
   }));
 
+  const activePool = [];
+  const intersectingIndices = new Set();
   let manualReduced = false;
   let isReduced = false;
 
   const updateModelState = (index) => {
     const state = states[index];
+    if (!state) return;
     state.shown = state.manual ?? (isReduced ? 0.4 : state.progress);
     state.stage?.update(state.shown);
     const toggleBtn = serviceItems[index]?.querySelector(".model-toggle");
     toggleBtn?.setAttribute("aria-pressed", String(state.shown > 0.5));
   };
 
-  const ensureModelStage = (index) => {
-    const state = states[index];
-    if (state.attempted) return;
-    state.attempted = true;
-
+  const applyPhotoFallback = (index) => {
     const item = serviceItems[index];
+    const state = states[index];
+    if (!item || !state) return;
     const key = item.dataset.service;
-    const factory = MODEL_FACTORIES[key];
     const host = item.querySelector(".render-host");
-    if (factory && host) {
-      const models = { [key]: factory() };
-      state.stage = createProductStage(host, models);
-      state.stage?.select(key);
-    } else {
+    if (!host) return;
+
+    if (state.stage) {
+      state.rotationY = state.stage.getRotationY?.() ?? state.rotationY;
+      state.stage.dispose?.();
       state.stage = null;
+      const poolIdx = activePool.indexOf(index);
+      if (poolIdx !== -1) activePool.splice(poolIdx, 1);
     }
 
-    host?.addEventListener("gallery:activate", () => {
-      state.stage?.refresh();
-      updateModelState(index);
+    const firstImg = galleryMap[key]?.[0];
+    if (firstImg && !host.querySelector(".model-photo-fallback")) {
+      const wire = host.querySelector(".wire-fallback");
+      if (wire) wire.style.display = "none";
+      const img = document.createElement("img");
+      img.className = "model-photo-fallback";
+      img.src = new URL(`../assets/projects-images/${firstImg.src}`, import.meta.url).href;
+      img.alt = firstImg.alt || firstImg.title || "";
+      img.loading = index === 0 ? "eager" : "lazy";
+      img.decoding = "async";
+      img.draggable = false;
+      host.append(img);
+    }
+
+    host.dataset.rendering = "photo";
+    state.photoFallback = true;
+    [".product-controls", ".model-toggle"].forEach((selector) => {
+      const el = item.querySelector(selector);
+      if (el) el.hidden = true;
     });
+
+    if (index === 0) markReadyMilestone("firstStage");
+  };
+
+  const evictPoolIfNeeded = (keepIndex) => {
+    const maxActive = Math.max(1, getPerfConfig().maxActiveModels || 2);
+    while (activePool.length > maxActive) {
+      // Prefer evicting an off-screen stage that isn't currently intersecting
+      let evictPos = activePool.findIndex(
+        (idx) => idx !== keepIndex && !intersectingIndices.has(idx)
+      );
+      if (evictPos === -1) {
+        evictPos = activePool.findIndex((idx) => idx !== keepIndex);
+      }
+      if (evictPos === -1) break;
+      const victimIndex = activePool.splice(evictPos, 1)[0];
+      const victimState = states[victimIndex];
+      if (victimState?.stage) {
+        victimState.rotationY = victimState.stage.getRotationY?.() ?? victimState.rotationY;
+        victimState.stage.dispose?.();
+        victimState.stage = null;
+      }
+    }
+  };
+
+  const ensureModelStage = (index) => {
+    if (index < 0 || index >= serviceItems.length) return;
+    const state = states[index];
+    const item = serviceItems[index];
+    const key = item.dataset.service;
+    const host = item.querySelector(".render-host");
+    if (!host) {
+      if (index === 0) markReadyMilestone("firstStage");
+      return;
+    }
+
+    const perfCfg = getPerfConfig();
+    if (!perfCfg.enable3D) {
+      applyPhotoFallback(index);
+      return;
+    }
+
+    // If stage is already live, bump LRU recency and refresh
+    if (state.stage) {
+      const poolPos = activePool.indexOf(index);
+      if (poolPos !== -1) {
+        activePool.splice(poolPos, 1);
+        activePool.push(index);
+      }
+      updateModelState(index);
+      if (index === 0) markReadyMilestone("firstStage");
+      return;
+    }
+
+    const factory = MODEL_FACTORIES[key];
+    if (factory) {
+      const wire = host.querySelector(".wire-fallback");
+      if (wire) wire.style.display = "";
+      host.querySelector(".model-photo-fallback")?.remove();
+      state.photoFallback = false;
+
+      const models = { [key]: factory() };
+      state.stage = createProductStage(host, models, {
+        initialRotationY: state.rotationY,
+        onContextLost: () => applyPhotoFallback(index),
+      });
+      state.stage?.select(key);
+    }
+
+    if (!state.stage) {
+      applyPhotoFallback(index);
+      return;
+    }
+
+    activePool.push(index);
+    evictPoolIfNeeded(index);
+
+    if (host.dataset.galleryListener !== "1") {
+      host.dataset.galleryListener = "1";
+      host.addEventListener("gallery:activate", () => {
+        ensureModelStage(index);
+        state.stage?.refresh();
+        updateModelState(index);
+      });
+    }
 
     [".product-controls", ".model-toggle"].forEach((selector) => {
       const el = item.querySelector(selector);
       if (el) el.hidden = !state.stage;
     });
     updateModelState(index);
+
+    if (index === 0) markReadyMilestone("firstStage");
   };
 
   const lazyObserver = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        ensureModelStage(serviceItems.indexOf(entry.target));
-        lazyObserver.unobserve(entry.target);
+        const idx = serviceItems.indexOf(entry.target);
+        if (idx === -1) return;
+        if (entry.isIntersecting) {
+          intersectingIndices.add(idx);
+          ensureModelStage(idx);
+        } else {
+          intersectingIndices.delete(idx);
+        }
       });
     },
-    { rootMargin: "500px" }
+    { rootMargin: "320px 0px" }
   );
 
   serviceItems.forEach((item, index) => {
     lazyObserver.observe(item);
     item.querySelector(".model-toggle")?.addEventListener("click", () => {
+      ensureModelStage(index);
       const state = states[index];
       const nextValue = state.shown > 0.5 ? 0 : 1;
       state.manual = state.shown;
@@ -86,6 +203,23 @@ export function initScroll() {
       });
     });
   });
+
+  // React to runtime performance tier drops (e.g. if ultra-low fallback triggers)
+  window.addEventListener("ndt:perftierchange", (e) => {
+    const nextCfg = e.detail || getPerfConfig();
+    if (!nextCfg.enable3D) {
+      serviceItems.forEach((_, idx) => applyPhotoFallback(idx));
+    } else {
+      evictPoolIfNeeded(activePool[activePool.length - 1]);
+    }
+  });
+
+  // Prepare stage 0 (first visible catalog product or photo fallback) immediately for splash sync
+  if (serviceItems.length) {
+    ensureModelStage(0);
+  } else {
+    markReadyMilestone("firstStage");
+  }
 
   qsa("[data-consult]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -150,6 +284,7 @@ export function initScroll() {
 
         const heroCleanup = initHeroScroll(gsap, ScrollTrigger, isReduced, {
           desktop: context.conditions.desktop,
+          smootherActive: isSmootherActive,
           anticipatePin: isSmootherActive ? 0 : 1,
           firstItemPinVh: 0.5, // Give the first-item scroll animation half a viewport on every device.
           onApproachServices: () => ensureModelStage(0),
@@ -264,18 +399,36 @@ export function initScroll() {
 
   document.fonts.ready.then(() => ScrollTrigger.refresh());
   window.addEventListener("load", () => ScrollTrigger.refresh(), { once: true });
+
   const catalogPages = qs(".catalog-pages");
   const contactEl = qs("#contact");
   const quoteForm = qs("#quote-form");
+  const observedSizes = new WeakMap();
   let refreshTimer = 0;
-  const scheduleRefresh = () => {
+  const scheduleRefresh = (entries) => {
+    let changed = false;
+    for (const entry of entries) {
+      const h = Math.round(entry.contentRect.height);
+      const w = Math.round(entry.contentRect.width);
+      const prev = observedSizes.get(entry.target);
+      if (!prev || Math.abs(prev.h - h) > 1 || Math.abs(prev.w - w) > 1) {
+        observedSizes.set(entry.target, { w, h });
+        changed = true;
+      }
+    }
+    if (!changed) return;
     clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 80);
+    refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 140);
   };
   if (catalogPages || contactEl || quoteForm) {
     const ro = new ResizeObserver(scheduleRefresh);
-    if (catalogPages) ro.observe(catalogPages);
-    if (contactEl) ro.observe(contactEl);
-    if (quoteForm) ro.observe(quoteForm);
+    [catalogPages, contactEl, quoteForm].forEach((el) => {
+      if (el) {
+        observedSizes.set(el, { w: el.clientWidth, h: el.clientHeight });
+        ro.observe(el);
+      }
+    });
   }
-}
+
+  startFrameBudgetMonitor();
+}

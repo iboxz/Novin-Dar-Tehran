@@ -17,6 +17,7 @@ import {
   initTextRoll,
   scrollToTop,
 } from "./motion.js";
+import { markReadyMilestone } from "./perf.js";
 
 const SITE_ROOT_URL = new URL("../", import.meta.url);
 const DEFAULT_LOGO_URL = new URL("assets/logo/NDT-logo-mark.svg", SITE_ROOT_URL).href;
@@ -84,13 +85,13 @@ const CHROME_CONFIG_FA = {
     /* NDT:region:chrome_footer_heading_fa:end */
     services: [
       /* NDT:region:chrome_services_fa:start */
-      { id: "jack", title: "جک‌های پارکینگی", href: "products/jack", img: "assets/projects-images/jack-1.png" },
-      { id: "glass", title: "درب‌های شیشه‌ای اتوماتیک", href: "products/glass", img: "assets/projects-images/glass-1.png" },
-      { id: "shutter", title: "درب‌های کرکره‌ای", href: "products/shutter", img: "assets/projects-images/shutter-1.jpg" },
-      { id: "barrier", title: "راهبندهای اتوماتیک", href: "products/barrier", img: "assets/projects-images/barrier-1.jpg" },
-      { id: "balcony", title: "شیشهٔ بالکنی", href: "products/balcony", img: "assets/projects-images/balcony-1.jpg" },
-      { id: "folding", title: "درب‌های فولدینگ", href: "products/folding", img: "assets/projects-images/folding-1.jpg" },
-      { id: "sectional", title: "درب‌های سکشنال", href: "products/sectional", img: "assets/projects-images/sectional-1.jpg" },
+      { id: "jack", title: "جک‌های پارکینگی", href: "products/jack", img: "assets/projects-images/jack-1.webp" },
+      { id: "glass", title: "درب‌های شیشه‌ای اتوماتیک", href: "products/glass", img: "assets/projects-images/glass-1.webp" },
+      { id: "shutter", title: "درب‌های کرکره‌ای", href: "products/shutter", img: "assets/projects-images/shutter-1.webp" },
+      { id: "barrier", title: "راهبندهای اتوماتیک", href: "products/barrier", img: "assets/projects-images/barrier-1.webp" },
+      { id: "balcony", title: "شیشهٔ بالکنی", href: "products/balcony", img: "assets/projects-images/balcony-1.webp" },
+      { id: "folding", title: "درب‌های فولدینگ", href: "products/folding", img: "assets/projects-images/folding-1.webp" },
+      { id: "sectional", title: "درب‌های سکشنال", href: "products/sectional", img: "assets/projects-images/sectional-1.webp" },
       /* NDT:region:chrome_services_fa:end */
     ],
     /* NDT:region:chrome_footer_legal_fa:start */
@@ -156,13 +157,13 @@ const CHROME_CONFIG_EN = {
     /* NDT:region:chrome_footer_heading_en:end */
     services: [
       /* NDT:region:chrome_services_en:start */
-      { id: "jack", title: "Parking Gate Openers", href: "#svc-jack", img: "assets/projects-images/jack-1.png" },
-      { id: "glass", title: "Automatic Glass Doors", href: "#svc-glass", img: "assets/projects-images/glass-1.png" },
-      { id: "shutter", title: "Rolling Shutters", href: "#svc-shutter", img: "assets/projects-images/shutter-1.jpg" },
-      { id: "barrier", title: "Automatic Boom Barriers", href: "#svc-barrier", img: "assets/projects-images/barrier-1.jpg" },
-      { id: "balcony", title: "Balcony Glass Systems", href: "#svc-balcony", img: "assets/projects-images/balcony-1.jpg" },
-      { id: "folding", title: "Folding Doors", href: "#svc-folding", img: "assets/projects-images/folding-1.jpg" },
-      { id: "sectional", title: "Sectional Doors", href: "#svc-sectional", img: "assets/projects-images/sectional-1.jpg" },
+      { id: "jack", title: "Parking Gate Openers", href: "#svc-jack", img: "assets/projects-images/jack-1.webp" },
+      { id: "glass", title: "Automatic Glass Doors", href: "#svc-glass", img: "assets/projects-images/glass-1.webp" },
+      { id: "shutter", title: "Rolling Shutters", href: "#svc-shutter", img: "assets/projects-images/shutter-1.webp" },
+      { id: "barrier", title: "Automatic Boom Barriers", href: "#svc-barrier", img: "assets/projects-images/barrier-1.webp" },
+      { id: "balcony", title: "Balcony Glass Systems", href: "#svc-balcony", img: "assets/projects-images/balcony-1.webp" },
+      { id: "folding", title: "Folding Doors", href: "#svc-folding", img: "assets/projects-images/folding-1.webp" },
+      { id: "sectional", title: "Sectional Doors", href: "#svc-sectional", img: "assets/projects-images/sectional-1.webp" },
       /* NDT:region:chrome_services_en:end */
     ],
     /* NDT:region:chrome_footer_legal_en:start */
@@ -307,6 +308,15 @@ function resolveAssetUrl(rawPath) {
     return rawPath;
   }
   return new URL(rawPath, SITE_ROOT_URL).href;
+}
+
+function resolveThumbAssetUrl(rawPath) {
+  if (!rawPath || isExternalOrSpecialHref(rawPath)) return rawPath;
+  const thumbPath = rawPath.replace(
+    /assets\/projects-images\/([^/]+)\.webp$/i,
+    "assets/projects-images/thumbs/$1.webp"
+  );
+  return resolveAssetUrl(thumbPath);
 }
 
 function resolveHref(rawHref) {
@@ -462,12 +472,13 @@ function renderDoorMenuMarkup() {
     .map((svc) => {
       const href = resolveHref(svc.href);
       const imgUrl = resolveAssetUrl(svc.img);
+      const thumbUrl = resolveThumbAssetUrl(svc.img);
       const isCurrent = isCurrentPageLink(svc.href);
       const isActive = svc.id === activeSvc.id;
       return `
       <div class="door-product-row">
-        <a class="door-product-link${isActive ? " is-active" : ""}" href="${escapeHtml(href)}" data-preview-img="${escapeHtml(imgUrl)}" data-preview-title="${escapeHtml(svc.title)}"${isCurrent ? ' aria-current="page"' : ""}>
-          <img class="door-product-thumb" src="${escapeHtml(imgUrl)}" alt="" width="40" height="40" decoding="async">
+        <a class="door-product-link${isActive ? " is-active" : ""}" href="${escapeHtml(href)}" data-preview-img="${escapeHtml(thumbUrl)}" data-preview-title="${escapeHtml(svc.title)}"${isCurrent ? ' aria-current="page"' : ""}>
+          <img class="door-product-thumb" src="${escapeHtml(thumbUrl)}" alt="" width="40" height="40" loading="lazy" decoding="async" onerror="if(this.dataset.fb!=='1'){this.dataset.fb='1';this.src='${escapeHtml(imgUrl)}';}">
           <span class="door-product-name">${escapeHtml(svc.title)}</span>
           <span class="door-product-current" aria-hidden="true"></span>
           ${SLIDING_DOOR_SVG}
@@ -480,10 +491,11 @@ function renderDoorMenuMarkup() {
     .map((svc) => {
       const href = resolveHref(svc.href);
       const imgUrl = resolveAssetUrl(svc.img);
+      const thumbUrl = resolveThumbAssetUrl(svc.img);
       const isCurrent = isCurrentPageLink(svc.href);
       return `
       <a class="door-mobile-card" href="${escapeHtml(href)}"${isCurrent ? ' aria-current="page"' : ""}>
-        <img class="door-mobile-card-img" src="${escapeHtml(imgUrl)}" alt="" width="480" height="360" loading="lazy" decoding="async">
+        <img class="door-mobile-card-img" src="${escapeHtml(thumbUrl)}" alt="" width="480" height="360" loading="lazy" decoding="async" onerror="if(this.dataset.fb!=='1'){this.dataset.fb='1';this.src='${escapeHtml(imgUrl)}';}">
         <span class="door-mobile-card-name">${escapeHtml(svc.title)}</span>
       </a>`;
     })
@@ -493,7 +505,7 @@ function renderDoorMenuMarkup() {
     ? `<a class="door-contact-secondary" href="${escapeHtml(messengerHref)}" rel="noopener noreferrer">${escapeHtml(UI_TEXT.messengerLabel)}</a>`
     : "";
 
-  const activeImgUrl = resolveAssetUrl(activeSvc.img);
+  const activeImgUrl = resolveThumbAssetUrl(activeSvc.img);
   const initialLayerAAttr = desktopPreviewCapable
     ? `src="${escapeHtml(activeImgUrl)}"`
     : `data-preview-src="${escapeHtml(activeImgUrl)}"`;
@@ -2540,6 +2552,7 @@ export function initChrome() {
 
   const menuController = setupDoorMenuController();
   initChromeMotion(menuController);
+  markReadyMilestone("chrome");
 }
 
 if (typeof window !== "undefined") {

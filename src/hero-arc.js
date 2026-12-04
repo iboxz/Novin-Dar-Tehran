@@ -1,31 +1,42 @@
+import { getPerfConfig, getWebGLInfo, markReadyMilestone } from "./perf.js";
+
 // ▼ مسیر تصاویر خودتان را اینجا بنویسید (هر تعداد که خواستید)
-const IMAGES = [
+const RAW_IMAGES = [
   /* NDT:region:hero_arc_images:start */
-  "assets/projects-images/jack-1.png",
-  "assets/projects-images/glass-1.png",
-  "assets/projects-images/shutter-1.jpg",
-  "assets/projects-images/barrier-1.jpg",
-  "assets/projects-images/balcony-1.jpg",
-  "assets/projects-images/folding-1.jpg",
-  "assets/projects-images/sectional-1.jpg",
-  "assets/projects-images/jack-2.jpg",
-  "assets/projects-images/glass-2.jpg",
-  "assets/projects-images/shutter-2.jpg",
-  "assets/projects-images/barrier-2.jpg",
-  "assets/projects-images/balcony-2.jpg",
-  "assets/projects-images/sectional-2.jpg",
-  "assets/projects-images/jack-3.jpg",
-  "assets/projects-images/glass-3.jpg",
-  "assets/projects-images/shutter-3.jpg",
-  "assets/projects-images/barrier-3.jpg",
-  "assets/projects-images/balcony-3.jpg",
-  "assets/projects-images/sectional-3.jpg",
-  "assets/projects-images/jack-4.jpg",
-  "assets/projects-images/shutter-4.jpg",
-  "assets/projects-images/jack-5.jpg",
-  "assets/projects-images/shutter-5.jpg",
+  "assets/projects-images/jack-1.webp",
+  "assets/projects-images/glass-1.webp",
+  "assets/projects-images/shutter-1.webp",
+  "assets/projects-images/barrier-1.webp",
+  "assets/projects-images/balcony-1.webp",
+  "assets/projects-images/folding-1.webp",
+  "assets/projects-images/sectional-1.webp",
+  "assets/projects-images/jack-2.webp",
+  "assets/projects-images/glass-2.webp",
+  "assets/projects-images/shutter-2.webp",
+  "assets/projects-images/barrier-2.webp",
+  "assets/projects-images/balcony-2.webp",
+  "assets/projects-images/sectional-2.webp",
+  "assets/projects-images/jack-3.webp",
+  "assets/projects-images/glass-3.webp",
+  "assets/projects-images/shutter-3.webp",
+  "assets/projects-images/barrier-3.webp",
+  "assets/projects-images/balcony-3.webp",
+  "assets/projects-images/sectional-3.webp",
+  "assets/projects-images/jack-4.webp",
+  "assets/projects-images/shutter-4.webp",
+  "assets/projects-images/jack-5.webp",
+  "assets/projects-images/shutter-5.webp",
   /* NDT:region:hero_arc_images:end */
-].map((src) => new URL(`../${src}`, import.meta.url).href);
+];
+
+const IMAGES = RAW_IMAGES.map((src) => new URL(`../${src}`, import.meta.url).href);
+const THUMB_IMAGES = RAW_IMAGES.map((src) => {
+  const thumbSrc = src.replace(
+    /assets\/projects-images\/([^/]+)\.webp$/i,
+    "assets/projects-images/thumbs/$1.webp"
+  );
+  return new URL(`../${thumbSrc}`, import.meta.url).href;
+});
 
 // تنظیمات اصلی موتور اسلایدر تونلی (WebGL2)
 const AR = 1.15;            // نسبت متعادل کارت‌ها (عرض به ارتفاع) با ارتفاع بیشتر و بدون کشیدگی تصویر
@@ -68,17 +79,28 @@ function parseBgRgb(el) {
 
 function initFallbackArc(el) {
   const ring = el.querySelector(".hero-arc__ring");
-  if (!ring) return;
+  if (!ring) {
+    markReadyMilestone("heroArc");
+    return;
+  }
 
-  const list = IMAGES.length ? IMAGES : Array(8).fill(null);
-  const count = list.length * Math.max(1, Math.ceil(30 / list.length));
+  const list = THUMB_IMAGES.length ? THUMB_IMAGES : Array(8).fill(null);
+  const fullList = IMAGES.length ? IMAGES : list;
+  const count = list.length * Math.max(1, Math.ceil(24 / list.length));
   const step = 360 / count;
   const arcK = Math.max(1, count / 30);
   el.style.setProperty("--arc-k", arcK.toFixed(3));
   const frag = document.createDocumentFragment();
+  let settled = 0;
+  const eagerGoal = Math.min(4, list.length);
+  const bumpReady = () => {
+    settled += 1;
+    if (settled >= eagerGoal) markReadyMilestone("heroArc");
+  };
 
   for (let i = 0; i < count; i++) {
-    const src = list[i % list.length];
+    const idx = i % list.length;
+    const src = list[idx];
     const card = document.createElement("div");
     card.className = "hero-arc__card";
     card.style.setProperty("--a", (i * step).toFixed(3) + "deg");
@@ -86,22 +108,41 @@ function initFallbackArc(el) {
       const img = new Image();
       img.alt = "";
       img.decoding = "async";
+      img.loading = i < 6 ? "eager" : "lazy";
       img.draggable = false;
+      if (i < eagerGoal) {
+        img.addEventListener("load", bumpReady, { once: true });
+      }
       img.onerror = () => {
+        if (img.dataset.fb !== "1" && fullList[idx] && fullList[idx] !== src) {
+          img.dataset.fb = "1";
+          img.src = fullList[idx];
+          return;
+        }
         img.remove();
         card.classList.add("is-ph");
+        if (i < eagerGoal) bumpReady();
       };
       img.src = src;
       card.append(img);
     } else {
       card.classList.add("is-ph");
+      if (i < eagerGoal) bumpReady();
     }
     frag.append(card);
   }
   ring.replaceChildren(frag);
+  if (!list[0]) markReadyMilestone("heroArc");
+  setTimeout(() => markReadyMilestone("heroArc"), 900);
 }
 
-function createTunnelSlider(el, list) {
+function createTunnelSlider(el, list, fallbackList = list) {
+  let perfCfg = getPerfConfig();
+  const glProbe = getWebGLInfo();
+  if (perfCfg.tier === "ultra-low" && (!glProbe.supported || glProbe.software)) {
+    return false;
+  }
+
   const N = Math.max(1, list.length);
   const canvas = document.createElement("canvas");
   canvas.className = "hero-arc__canvas";
@@ -110,12 +151,12 @@ function createTunnelSlider(el, list) {
   const gl = canvas.getContext("webgl2", {
     antialias: false,
     alpha: false,
-    powerPreference: "high-performance",
+    powerPreference: perfCfg.tier === "low" || perfCfg.tier === "ultra-low" ? "default" : "high-performance",
   });
   if (!gl) return false;
 
   const maxT = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
-  const CW = Math.min(480, maxT);
+  const CW = Math.min(perfCfg.tier === "low" || perfCfg.tier === "ultra-low" ? 360 : 480, maxT);
   const CH = Math.round(CW / AR);
   const BASE_W = 460;
   const BASE_H = Math.round(BASE_W / AR);
@@ -197,7 +238,7 @@ precision highp float;
 precision highp sampler2DArray;
 uniform sampler2DArray tex;
 uniform vec2 res,ptr;
-uniform float S,vel,blurAmt,CHt,x0u,h0u,tiltU,ptrPow;
+uniform float S,vel,blurAmt,CHt,x0u,h0u,tiltU,ptrPow,tapsU;
 uniform vec3 bg;
 out vec4 o;
 const float AR=${AR};
@@ -234,14 +275,22 @@ void main(){
   vec3 col=baseBg;
   if(ady<1.+soft){
     float v=clamp(dy,-1.,1.)*.5+.5;
-    vec4 acc=vec4(0.);
     float sp=vel*blurAmt*smoothstep(.68,1.,ax)*smoothstep(.68,1.,ax);
-    for(int i=0;i<7;i++){
-      float t=float(i)/6.-.5;
-      acc+=samp(Q+t*sp,v,lod);
+    int taps=clamp(int(tapsU+.5),1,7);
+    if(taps<=1||sp<.0008){
+      vec4 acc=samp(Q,v,lod);
+      col=baseBg*(1.-acc.a*a)+acc.rgb*a;
+    }else{
+      vec4 acc=vec4(0.);
+      float denom=max(1.,float(taps-1));
+      for(int i=0;i<7;i++){
+        if(i>=taps) break;
+        float t=float(i)/denom-.5;
+        acc+=samp(Q+t*sp,v,lod);
+      }
+      acc/=float(taps);
+      col=baseBg*(1.-acc.a*a)+acc.rgb*a;
     }
-    acc/=7.;
-    col=baseBg*(1.-acc.a*a)+acc.rgb*a;
   }
   if(ady>1.){
     float v=dy>0.?.995:.005;
@@ -301,19 +350,36 @@ void main(){
   const mipLevels = Math.floor(Math.log2(Math.max(CW, CH))) + 1;
   gl.texStorage3D(gl.TEXTURE_2D_ARRAY, mipLevels, gl.RGBA8, CW, CH, N);
 
-  const uploadLayer = (i, regenMipmap = true) => {
+  const uploadSingleCanvasToLayer = (i) => {
     if (gl.isContextLost()) return;
-    drawCardToCanvas(i);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, CW, CH, 1, gl.RGBA, gl.UNSIGNED_BYTE, tc);
+  };
+
+  const uploadLayer = (i, regenMipmap = true) => {
+    if (gl.isContextLost()) return;
+    drawCardToCanvas(i);
+    uploadSingleCanvasToLayer(i);
     if (regenMipmap) gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   };
 
   const uploadAllLayers = () => {
     if (gl.isContextLost()) return;
-    for (let i = 0; i < N; i++) uploadLayer(i, false);
+    // Draw the shared placeholder once if no images have decoded yet to avoid 22 redundant 2D draws
+    const anyLoaded = loadedImgs.some(Boolean);
+    if (!anyLoaded) {
+      drawCardToCanvas(0);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      for (let i = 0; i < N; i++) {
+        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, CW, CH, 1, gl.RGBA, gl.UNSIGNED_BYTE, tc);
+      }
+    } else {
+      for (let i = 0; i < N; i++) uploadLayer(i, false);
+    }
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
   };
@@ -330,6 +396,7 @@ void main(){
   const uX0 = gl.getUniformLocation(prog, "x0u");
   const uH0 = gl.getUniformLocation(prog, "h0u");
   const uTilt = gl.getUniformLocation(prog, "tiltU");
+  const uTaps = gl.getUniformLocation(prog, "tapsU");
   const uBg = gl.getUniformLocation(prog, "bg");
   gl.uniform1i(uTex, 0);
 
@@ -342,10 +409,11 @@ void main(){
   let bg = parseBgRgb(el);
 
   const resize = () => {
+    perfCfg = getPerfConfig();
     const r = el.getBoundingClientRect();
     cssW = Math.max(1, Math.round(r.width || el.clientWidth || innerWidth));
     cssH = Math.max(1, Math.round(r.height || el.clientHeight || 340));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, perfCfg.heroDprCap);
     const pw = Math.max(1, Math.round(cssW * dpr));
     const ph = Math.max(1, Math.round(cssH * dpr));
     if (canvas.width !== pw || canvas.height !== ph) {
@@ -411,6 +479,7 @@ void main(){
     gl.uniform1f(uX0, x0u);
     gl.uniform1f(uH0, h0u);
     gl.uniform1f(uTilt, tiltPos);
+    gl.uniform1f(uTaps, perfCfg.heroBlurTaps);
     gl.uniform3f(uBg, bg[0], bg[1], bg[2]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
@@ -430,7 +499,7 @@ void main(){
     heroStage.addEventListener(
       "pointermove",
       (e) => {
-        if (e.pointerType === "touch" || isPaused()) return;
+        if (e.pointerType === "touch" || isPaused() || !perfCfg.enableHeroCssVars) return;
         const r = heroStage.getBoundingClientRect();
         if (!r.width || !r.height) return;
         ptrTargetX = clampN(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
@@ -446,19 +515,30 @@ void main(){
     });
   }
 
+  let cssVarsCleared = false;
+  let lastShineTick = 0;
   const syncTitleFx = (reset = false) => {
     if (!introLayer) return;
-    if (reset) {
-      introLayer.style.removeProperty("--ht-x");
-      introLayer.style.removeProperty("--ht-y");
-      introLayer.style.removeProperty("--ht-shine");
-      introLayer.style.removeProperty("--ndt-x");
-      introLayer.style.removeProperty("--ndt-y");
-      introLayer.style.removeProperty("--ndt-s");
-      introLayer.style.removeProperty("--ndt-op");
-      introLayer.style.removeProperty("--ndt-glow");
+    if (reset || !perfCfg.enableHeroCssVars) {
+      if (!cssVarsCleared) {
+        introLayer.style.removeProperty("--ht-x");
+        introLayer.style.removeProperty("--ht-y");
+        introLayer.style.removeProperty("--ht-shine");
+        introLayer.style.removeProperty("--ndt-x");
+        introLayer.style.removeProperty("--ndt-y");
+        introLayer.style.removeProperty("--ndt-s");
+        introLayer.style.removeProperty("--ndt-op");
+        introLayer.style.removeProperty("--ndt-glow");
+        cssVarsCleared = true;
+      }
       return;
     }
+    // On mid tier, throttle CSS custom property shine updates to ~24Hz to reduce text clip repaints
+    const now = performance.now();
+    if (perfCfg.tier !== "high" && now - lastShineTick < 40) return;
+    lastShineTick = now;
+    cssVarsCleared = false;
+
     const dragEnergy = clampN(Math.abs(vel - DRIFT_SPEED) / 5.5, 0, 1);
     const dragShift = clampN((vel - DRIFT_SPEED) / 6, -1, 1);
     const htX = -ptrX * 5.5 + dragShift * 4.5;
@@ -535,7 +615,8 @@ void main(){
     const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
     last = now;
 
-    if (!introLayer || parseFloat(getComputedStyle(introLayer).opacity) > 0.015) {
+    // Track intro visibility via dataset flag instead of forcing getComputedStyle every RAF frame
+    if (!introLayer || introLayer.dataset.introHidden !== "true") {
       stepPhysics(dt);
       syncTitleFx(false);
       drawFrame();
@@ -565,16 +646,106 @@ void main(){
     }
   };
 
-  // بارگذاری هم‌زمان تصاویر محصولات و به‌روزرسانی لایهٔ مربوطه در بافت WebGL2
-  list.forEach((src, i) => {
+  // Priority batched loading & mipmap generation: avoids 23 synchronous mipmap stalls at startup
+  const prioritySet = new Set([0, 1, 2, 3, 4, N - 1, N - 2].filter((idx) => idx >= 0 && idx < N));
+  let priorityResolved = 0;
+  const priorityGoal = prioritySet.size;
+  const pendingUploadIndices = [];
+  let flushScheduled = 0;
+  let readyNotified = false;
+
+  const notifyHeroReady = () => {
+    if (readyNotified) return;
+    readyNotified = true;
+    markReadyMilestone("heroArc");
+  };
+
+  const flushLayerBatch = () => {
+    flushScheduled = 0;
+    if (!pendingUploadIndices.length || gl.isContextLost()) return;
+    // Process up to 4 layers per frame so main thread never blocks
+    const batch = pendingUploadIndices.splice(0, 4);
+    for (const idx of batch) {
+      uploadLayer(idx, false);
+    }
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    drawFrame();
+    if (pendingUploadIndices.length) {
+      flushScheduled = requestAnimationFrame(flushLayerBatch);
+    } else if (!readyNotified && priorityResolved >= priorityGoal) {
+      notifyHeroReady();
+    }
+  };
+
+  const scheduleLayerUpload = (idx) => {
+    pendingUploadIndices.push(idx);
+    if (!flushScheduled) {
+      flushScheduled = requestAnimationFrame(flushLayerBatch);
+    }
+  };
+
+  const loadSlide = (i, isPriority) => {
     const img = new Image();
-    img.onload = () => {
-      loadedImgs[i] = img;
-      uploadLayer(i, true);
-      drawFrame();
+    img.decoding = "async";
+    const done = (ok) => {
+      if (ok && img.naturalWidth > 0) {
+        loadedImgs[i] = img;
+        scheduleLayerUpload(i);
+      }
+      if (isPriority) {
+        priorityResolved++;
+        if (priorityResolved >= priorityGoal) {
+          // Flush any priority uploads immediately then signal hero readiness
+          if (flushScheduled) {
+            cancelAnimationFrame(flushScheduled);
+            flushScheduled = 0;
+          }
+          if (pendingUploadIndices.length && !gl.isContextLost()) {
+            const batch = pendingUploadIndices.splice(0, pendingUploadIndices.length);
+            for (const idx of batch) uploadLayer(idx, false);
+            gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+            gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+            drawFrame();
+          }
+          notifyHeroReady();
+        }
+      }
     };
-    img.src = src;
-  });
+    img.onload = () => done(true);
+    img.onerror = () => {
+      if (img.dataset.fb !== "1" && fallbackList[i] && fallbackList[i] !== list[i]) {
+        img.dataset.fb = "1";
+        img.src = fallbackList[i];
+        return;
+      }
+      done(false);
+    };
+    img.src = list[i];
+  };
+
+  prioritySet.forEach((idx) => loadSlide(idx, true));
+
+  const remaining = [];
+  for (let i = 0; i < N; i++) {
+    if (!prioritySet.has(i)) remaining.push(i);
+  }
+  const loadRemainingBatch = () => {
+    const chunk = remaining.splice(0, 4);
+    chunk.forEach((idx) => loadSlide(idx, false));
+    if (remaining.length) {
+      if (typeof requestIdleCallback === "function") {
+        requestIdleCallback(loadRemainingBatch, { timeout: 600 });
+      } else {
+        setTimeout(loadRemainingBatch, 80);
+      }
+    }
+  };
+  if (remaining.length) {
+    setTimeout(loadRemainingBatch, 180);
+  }
+  // Safety guarantee: never block splash beyond 1.4s on slow networks
+  setTimeout(notifyHeroReady, 1400);
 
   // تعامل لمسی و ماوس بدون مسدود کردن اسکرول عمودی صفحه
   canvas.addEventListener("pointerdown", (e) => {
@@ -711,6 +882,11 @@ void main(){
 
   document.addEventListener("visibilitychange", syncRun);
   reducedMq.addEventListener?.("change", syncRun);
+  window.addEventListener("ndt:perftierchange", () => {
+    resize();
+    if (!perfCfg.enableHeroCssVars) syncTitleFx(true);
+    drawFrame();
+  });
 
   resize();
   drawFrame();
@@ -781,15 +957,27 @@ function createReelArc(el) {
     const frag = document.createDocumentFragment();
     cards = [];
     for (let i = 0; i < count; i++) {
+      const idx = (i + 3) % Math.max(1, THUMB_IMAGES.length);
+      const thumbSrc = THUMB_IMAGES[idx];
+      const fullSrc = IMAGES[idx];
       const card = document.createElement("div");
       card.className = "hero-arc__card";
       card.style.visibility = "hidden";
       const img = new Image();
       img.alt = "";
+      img.loading = "lazy";
       img.decoding = "async";
       img.draggable = false;
-      img.onerror = () => { img.remove(); card.classList.add("is-ph"); };
-      img.src = IMAGES[(i + 3) % IMAGES.length];
+      img.onerror = () => {
+        if (img.dataset.fb !== "1" && fullSrc && fullSrc !== thumbSrc) {
+          img.dataset.fb = "1";
+          img.src = fullSrc;
+          return;
+        }
+        img.remove();
+        card.classList.add("is-ph");
+      };
+      img.src = thumbSrc;
       card.append(img);
       cards.push(card);
       frag.append(card);
@@ -879,8 +1067,10 @@ function createReelArc(el) {
 export function initHeroArc() {
   const el = document.getElementById("hero-arc");
   if (el) {
-    const ok = createTunnelSlider(el, IMAGES);
+    const ok = createTunnelSlider(el, THUMB_IMAGES, IMAGES);
     if (!ok) initFallbackArc(el);
+  } else {
+    markReadyMilestone("heroArc");
   }
 
   const hero = document.getElementById("home");
@@ -927,10 +1117,15 @@ export function initHeroScroll(gsap, ST, reduced, opts = {}) {
   const arcState = { p: 0, u: 0 };
   const items = qa(".hero-reel__list li");
 
-  gsap.set(words, { opacity: 0.12, filter: "blur(12px)" });
+  const perfCfg = getPerfConfig();
+  const useScrollBlur = perfCfg.enableScrollBlur;
+  const useReelBlur = perfCfg.enableReelBlur;
+
+  gsap.set(words, useScrollBlur ? { opacity: 0.12, filter: "blur(12px)" } : { opacity: 0.12, y: 10 });
   gsap.set(actions, { autoAlpha: 0, y: 14 });
   gsap.set(stmt, { autoAlpha: 1 });
   gsap.set(reel, { autoAlpha: 0 });
+  if (intro) intro.dataset.introHidden = "false";
 
   const st = { p: 0 };
   const render = () => {
@@ -939,10 +1134,14 @@ export function initHeroScroll(gsap, ST, reduced, opts = {}) {
       const d = i - st.p;
       const a = Math.abs(d);
       const g = 24 + Math.min(a, 1) * 150;
-      li.style.transform = `translateY(${(d * lh).toFixed(1)}px)`;
+      li.style.transform = `translate3d(0,${(d * lh).toFixed(1)}px,0)`;
       li.style.opacity = Math.max(0, 1 - a * 0.55).toFixed(3);
       li.style.color = `rgb(${g},${g},${g})`;
-      li.style.filter = a < 0.05 ? "none" : `blur(${(Math.min(a, 2) * 1.5).toFixed(1)}px)`;
+      if (useReelBlur) {
+        li.style.filter = a < 0.05 ? "none" : `blur(${(Math.min(a, 2) * 1.5).toFixed(1)}px)`;
+      } else if (li.style.filter) {
+        li.style.filter = "";
+      }
     });
   };
   render();
@@ -969,13 +1168,50 @@ export function initHeroScroll(gsap, ST, reduced, opts = {}) {
   });
 
   // 1) intro (title + tunnel slider) dissolves
-  tl.to(intro, { opacity: 0, filter: "blur(14px)", y: -40, scale: 0.97, duration: 0.8, ease: "power1.in" }, 0.2);
+  tl.to(
+    intro,
+    {
+      opacity: 0,
+      ...(useScrollBlur ? { filter: "blur(14px)" } : {}),
+      y: -40,
+      scale: 0.97,
+      duration: 0.8,
+      ease: "power1.in",
+      onUpdate() {
+        if (intro) {
+          intro.dataset.introHidden = Number(gsap.getProperty(intro, "opacity")) <= 0.015 ? "true" : "false";
+        }
+      },
+    },
+    0.2
+  );
   // 2) statement is revealed word by word
-  tl.to(words, { opacity: 1, filter: "blur(0px)", duration: 0.3, stagger: 0.045 }, 0.9);
+  tl.to(
+    words,
+    useScrollBlur
+      ? { opacity: 1, filter: "blur(0px)", duration: 0.3, stagger: 0.045 }
+      : { opacity: 1, y: 0, duration: 0.3, stagger: 0.045 },
+    0.9
+  );
   tl.to(actions, { autoAlpha: 1, y: 0, duration: 0.3 }, 1.8);
-  tl.to(stmt, { autoAlpha: 0, filter: "blur(16px)", y: -30, duration: 0.5, ease: "power1.in" }, 2.6);
+  tl.to(
+    stmt,
+    {
+      autoAlpha: 0,
+      ...(useScrollBlur ? { filter: "blur(16px)" } : {}),
+      y: -30,
+      duration: 0.5,
+      ease: "power1.in",
+    },
+    2.6
+  );
   // 3) reel: "خدمات ما:"
-  tl.fromTo(reel, { autoAlpha: 0, filter: "blur(12px)" }, { autoAlpha: 1, filter: "blur(0px)", duration: 0.45 }, 3.0);
+  tl.fromTo(
+    reel,
+    useScrollBlur ? { autoAlpha: 0, filter: "blur(12px)" } : { autoAlpha: 0, y: 18 },
+    useScrollBlur ? { autoAlpha: 1, filter: "blur(0px)", duration: 0.45 } : { autoAlpha: 1, y: 0, duration: 0.45 },
+    3.0
+  );
   if (reelArcCtl) {
     tl.fromTo(
       arcState,
@@ -993,7 +1229,11 @@ export function initHeroScroll(gsap, ST, reduced, opts = {}) {
   // 4) the reel fades out while the services section is already pinned at the top underneath it
   const FADE = 1.0;
   const tLast = t0 + (items.length - 2) * gap + swap + 0.4;
-  tl.to(story, { opacity: 0, filter: "blur(14px)", duration: FADE * 0.5, ease: "power1.in" }, tLast + 0.1);
+  tl.to(
+    story,
+    { opacity: 0, ...(useScrollBlur ? { filter: "blur(14px)" } : {}), duration: FADE * 0.5, ease: "power1.in" },
+    tLast + 0.1
+  );
   tl.to(stage, {
     autoAlpha: 0,
     duration: FADE * 0.5,
@@ -1050,13 +1290,17 @@ export function initHeroScroll(gsap, ST, reduced, opts = {}) {
     const pages = services.querySelector(".catalog-pages");
     const isDesktop = opts.desktop ?? innerWidth >= 1024;
     if (isDesktop && aside && pages) {
+      // Keep aside inside .catalog-layout CSS Grid and transform-pin cleanly relative to pinnedContainer: services
+      // so both smoother=on and smoother=off hand off at servicesPin.end without column collapse or jumps.
       ST.create({
         trigger: aside,
         pinnedContainer: services,
         start: () => servicesPin.end,
         end: () => servicesPin.end + Math.max(0, pages.offsetHeight - aside.offsetHeight),
         pin: aside,
+        pinType: "transform",
         pinSpacing: false,
+        pinReparent: false,
         invalidateOnRefresh: true,
       });
     }
@@ -1065,6 +1309,7 @@ export function initHeroScroll(gsap, ST, reduced, opts = {}) {
   return () => {
     reelArcCtl?.stop();
     if (onRefreshInit) ST.removeEventListener("refreshInit", onRefreshInit);
+    if (intro) intro.dataset.introHidden = "false";
     stage.style.pointerEvents = "";
     const pinSpacer = stage.closest(".pin-spacer");
     if (pinSpacer) pinSpacer.style.pointerEvents = "";

@@ -208,7 +208,7 @@ export function initTextRoll(el) {
 }
 
 export const SMOOTH_SCROLL_SPEED = 0.55;
-const SMOOTHER_MIN_CPU_CORES = 8;
+const SMOOTHER_MIN_LOGICAL_PROCESSORS = 16;
 const SMOOTHER_MIN_MEMORY_GB = 8;
 
 export function isDesktopSmootherEligible() {
@@ -216,14 +216,16 @@ export function isDesktopSmootherEligible() {
     return false;
   }
 
-  const cores = Number(navigator.hardwareConcurrency);
+  const logicalProcessors = Number(navigator.hardwareConcurrency);
   const memory = Number(navigator.deviceMemory);
-  const hasCores = Number.isFinite(cores) && cores > 0;
+  const hasLogicalProcessorCount =
+    Number.isFinite(logicalProcessors) && logicalProcessors > 0;
   const hasMemory = Number.isFinite(memory) && memory > 0;
   // Require evidence of strong hardware and reject any reported low-end limit.
   const hasHighPerformanceHardware =
-    (hasCores || hasMemory) &&
-    (!hasCores || cores >= SMOOTHER_MIN_CPU_CORES) &&
+    (hasLogicalProcessorCount || hasMemory) &&
+    (!hasLogicalProcessorCount ||
+      logicalProcessors >= SMOOTHER_MIN_LOGICAL_PROCESSORS) &&
     (!hasMemory || memory >= SMOOTHER_MIN_MEMORY_GB);
 
   return (

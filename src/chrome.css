@@ -475,3 +475,31 @@
     .to-top{inline-size:42px;block-size:42px}
   }
 }
+
+/* Tiered GPU & Paint Optimizations for Chrome */
+html[data-perf-tier="low"] .header-drop-bg,
+html[data-perf-tier="low"] .header-capsule,
+html[data-perf-tier="low"] .lang-switch,
+html[data-perf-tier="low"] .menu-btn,
+html[data-perf-tier="low"] .door-backdrop,
+html[data-perf-tier="low"] .door-panel,
+html[data-perf-tier="ultra-low"] .header-drop-bg,
+html[data-perf-tier="ultra-low"] .header-capsule,
+html[data-perf-tier="ultra-low"] .lang-switch,
+html[data-perf-tier="ultra-low"] .menu-btn,
+html[data-perf-tier="ultra-low"] .door-backdrop,
+html[data-perf-tier="ultra-low"] .door-panel{
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+html[data-perf-tier="low"] .header-capsule,
+html[data-perf-tier="ultra-low"] .header-capsule{
+  background:color-mix(in oklch,var(--surface) 92%,transparent);
+  box-shadow:0 8px 20px -16px color-mix(in oklch,var(--ink) 28%,transparent);
+}
+html[data-perf-tier="low"] .door-panel,
+html[data-perf-tier="low"] .header-drop-bg,
+html[data-perf-tier="ultra-low"] .door-panel,
+html[data-perf-tier="ultra-low"] .header-drop-bg{
+  background:var(--ink-raised);
+}

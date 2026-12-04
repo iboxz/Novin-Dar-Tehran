@@ -2354,7 +2354,7 @@ final class TextSlots
             $newImg = trim((string) ($params['primary_text'] ?? ''));
             if ($newImg === '') {
                 $srcIdx = isset($list[$idx]) ? $idx : (count($list) - 1);
-                $newImg = $list[$srcIdx] ?? 'assets/projects-images/jack-1.png';
+                $newImg = $list[$srcIdx] ?? 'assets/projects-images/jack-1.webp';
             }
             if (preg_match('/^\s*(javascript|data):/i', $newImg)) {
                 return ['ok' => false, 'error' => 'مسیر تصویر نامعتبر است.'];

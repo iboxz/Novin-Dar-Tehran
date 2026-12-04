@@ -320,3 +320,14 @@ html[lang="en"] .ndt-splash-label {
     display: none !important;
   }
 }
+
+html[data-perf-tier="ultra-low"] .ndt-stream-svg,
+html[data-perf-tier="ultra-low"] .ndt-wordmark-outline,
+html[data-perf-tier="low"] .ndt-wordmark-outline {
+  display: none !important;
+}
+
+#ndt-splash {
+  contain: layout style paint;
+}
+

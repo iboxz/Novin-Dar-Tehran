@@ -1,3 +1,10 @@
+import {
+  areCoreMilestonesReady,
+  getPerfConfig,
+  getReadyMilestones,
+  onReadyChange,
+} from "./perf.js";
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 const SITE_ROOT_URL = new URL("../", import.meta.url);
 const normalizePath = (p) =>
@@ -16,18 +23,24 @@ const SINE_INOUT = "cubic-bezier(0.37, 0, 0.63, 1)";
 const THEME_DEFAULT = "#eeede6";
 const THEME_SPLASH = "#17251d";
 
-const FONT_WAIT_CAP_MS = 600;
-const WORDMARK_DELAY_MS = 560;
-const SETTLE_DELAY_MS = 360;
+const FONT_WAIT_CAP_MS = 650;
+const WORDMARK_DELAY_MS = 480;
+const SETTLE_DELAY_MS = 280;
 const COMPACT_FAST_CAP_MS = 600;
-const FULL_MIN_MS = 3500;
-const TRACE_DUR_MS = 1750;
-const FINISH_SWEEP_MS = 460;
-const DOOR_OPEN_MS = 1200;
-const DOOR_CLOSE_MS = 800;
-const IMAGE_CAP_MS = 2500;
-const HARD_CAP_MS = 7800;
+const FULL_MIN_MS = 3200;
+const TRACE_DUR_MS = 1650;
+const FINISH_SWEEP_MS = 440;
+const DOOR_OPEN_MS = 1150;
+const DOOR_CLOSE_MS = 780;
+const READINESS_CAP_MS = 4800;
+const HARD_CAP_MS = 8200;
 const LEAVE_FAILSAFE_MS = 3000;
+
+const getMinFullWaitMs = () => {
+  const cfg = getPerfConfig();
+  if (cfg.splashTraceStrokes) return FULL_MIN_MS;
+  return cfg.splashStreamRows > 0 ? 2200 : 1450;
+};
 
 const easePower2Out = (t) => {
   const c = t <= 0 ? 0 : t >= 1 ? 1 : t;
@@ -227,12 +240,16 @@ function buildSplashDom(mode, reduced = false) {
   let hudEl = null;
   let counterEl = null;
 
+  const perfCfg = getPerfConfig();
+  const allowTrace = !reduced && perfCfg.splashTraceStrokes;
+
   const createLiveWordmarkLayer = (fullEffects) => {
     const comp = document.createElement("div");
     comp.className = "ndt-live-comp";
+    const useTrace = Boolean(fullEffects && allowTrace);
 
     const liveSvg = svgEl("svg", { class: "ndt-live-svg" });
-    if (fullEffects) {
+    if (useTrace) {
       const liveDefs = svgEl("defs");
 
       const traceClip = svgEl("clipPath", { id: "ndt-trace-clip" });
@@ -257,16 +274,16 @@ function buildSplashDom(mode, reduced = false) {
     wordmarkGroup = svgEl("g", {
       class: fullEffects && !reduced ? "ndt-wordmark-group" : "ndt-wordmark-group is-revealed",
     });
-    if (fullEffects) {
+    if (useTrace) {
       wordmarkOutline = createWordmarkTextEl({
         className: "ndt-wordmark-outline",
         outline: true,
-        clipPathUrl: reduced ? "" : "url(#ndt-trace-clip)",
+        clipPathUrl: "url(#ndt-trace-clip)",
       });
       wordmarkFill = createWordmarkTextEl({
         id: "ndt-wordmark-fill",
         className: "ndt-wordmark-fill",
-        clipPathUrl: reduced ? "" : "url(#ndt-fill-clip)",
+        clipPathUrl: "url(#ndt-fill-clip)",
       });
       wordmarkGroup.append(wordmarkOutline, wordmarkFill);
     } else {
@@ -438,7 +455,9 @@ function initSplashSystem() {
 
   const clearMotionState = ({ restoreTheme = true, refreshScroll = false } = {}) => {
     const header = document.querySelector(".site-header");
+    const headerLogo = header?.querySelector(".logo");
     const heroArc = document.getElementById("hero-arc");
+    const heroTitle = document.getElementById("hero-title");
     root.classList.remove("sp-hold", "is-loading", "is-leaving", "sp-hide-hero-title", "sp-hide-header-logo");
     cancelAllPending();
     if (header) {
@@ -452,6 +471,15 @@ function initSplashSystem() {
       header.style.willChange = "";
       header.style.transform = "";
       header.style.opacity = "";
+      header.style.visibility = "";
+    }
+    if (headerLogo) {
+      headerLogo.style.visibility = "";
+      headerLogo.style.opacity = "";
+    }
+    if (heroTitle) {
+      heroTitle.style.visibility = "";
+      heroTitle.style.opacity = "";
     }
     if (heroArc) {
       heroArc.getAnimations?.().forEach((a) => {
@@ -464,6 +492,7 @@ function initSplashSystem() {
       heroArc.style.willChange = "";
       heroArc.style.transform = "";
       heroArc.style.opacity = "";
+      heroArc.style.visibility = "";
     }
     document.getElementById("ndt-splash")?.remove();
     if (restoreTheme) setThemeColor(THEME_DEFAULT);
@@ -515,11 +544,19 @@ function initSplashSystem() {
       return;
     }
 
-    const startDoors = () => {
-      if (stageEl) stageEl.hidden = true;
-      doorsEl.hidden = false;
+    let doneCalled = false;
+    const finishSafe = () => {
+      if (doneCalled) return;
+      doneCalled = true;
+      onDone?.();
+    };
+    setManagedTimeout(finishSafe, DOOR_OPEN_MS + 1400);
 
-      {
+    const startDoors = () => {
+      try {
+        if (stageEl) stageEl.hidden = true;
+        doorsEl.hidden = false;
+
         const doorTiming = { duration: DOOR_OPEN_MS, easing: DOOR_EASE, fill: "forwards" };
 
         const leftAnim = trackAnim(
@@ -555,6 +592,7 @@ function initSplashSystem() {
         // On index, keep center wordmark + NDT unbroken while doors part behind it,
         // morph light->dark & micro-align 1:1 onto #hero-title, then hand off invisibly.
         if (onIndex && liveComp && wordmarkFill) {
+          wordmarkFill.removeAttribute("clip-path");
           const heroTitle = document.getElementById("hero-title");
           let dx = 0;
           let dy = 0;
@@ -635,8 +673,6 @@ function initSplashSystem() {
           entrancePromises.push(ha.finished);
         }
 
-        // Top-right logo + "نوین درب تهران" stays stationary in place above opening doors,
-        // morphs light->dark as right door sweeps clear, then hands off seamlessly to .site-header .logo.
         if (liveBrandBar && liveBrand) {
           const brandMorphOpts = {
             duration: 420,
@@ -673,7 +709,8 @@ function initSplashSystem() {
           }
 
           const brandHandoff = Promise.allSettled([headerFinishPromise, ...brandAnims]).then(() => {
-            const headerLogo = header?.querySelector(".logo");
+            const curHeader = document.querySelector(".site-header");
+            const headerLogo = curHeader?.querySelector(".logo");
             let bdx = 0;
             let bdy = 0;
             if (headerLogo) {
@@ -718,7 +755,9 @@ function initSplashSystem() {
           entrancePromises.push(arca.finished);
         }
 
-        Promise.allSettled(entrancePromises).then(onDone);
+        Promise.allSettled(entrancePromises).then(finishSafe, finishSafe);
+      } catch {
+        finishSafe();
       }
     };
 
@@ -731,7 +770,7 @@ function initSplashSystem() {
         fades.push(trackAnim(wordmarkOutline.animate([{ opacity: 1 }, { opacity: 0 }], fadeOpts)).finished);
       }
       if (finishPromise) fades.push(finishPromise);
-      Promise.allSettled(fades).then(startDoors);
+      Promise.allSettled(fades).then(startDoors, startDoors);
     } else {
       startDoors();
     }
@@ -748,13 +787,17 @@ function initSplashSystem() {
       root.classList.remove("sp-hold");
 
       const startTime = performance.now();
+      const perfCfg = getPerfConfig();
+      const onIndex = Boolean(dom.onIndex);
+      const useTrace = mode === "full" && !reduced && perfCfg.splashTraceStrokes;
       const faFormatter = new Intl.NumberFormat(IS_EN ? "en-US" : "fa-IR");
       let finished = false;
       let exitStarted = false;
       let readyToExit = false;
+      let readinessTimedOut = false;
       let fontDone = false;
       let loadDone = document.readyState === "complete";
-      let imagesProgress = mode === "full" && isIndexPage() ? 0 : 1;
+      let imagesProgress = onIndex ? 0 : 1;
       let fontProgress = 0;
       let loadProgress = loadDone ? 1 : document.readyState === "interactive" ? 0.25 : 0;
       let displayPct = 0;
@@ -768,6 +811,7 @@ function initSplashSystem() {
       let streamAnims = [];
       let traceAnim = null;
       let resizeRaf = 0;
+      let unsubReady = () => {};
 
       const applyFillState = (u) => {
         if (!fillSlices.length || !fillBounds) return;
@@ -790,11 +834,20 @@ function initSplashSystem() {
       };
 
       const buildFillAndTrace = () => {
-        if (finished || exitStarted || reduced || !dom.wordmarkFill || !dom.fillClip || !dom.traceRect) {
+        if (finished || exitStarted || !useTrace || !dom.wordmarkFill || !dom.fillClip || !dom.traceRect) {
           return;
         }
-        const bbox = dom.wordmarkFill.getBBox();
-        if (!bbox || bbox.width <= 0) return;
+        let bbox;
+        try {
+          bbox = dom.wordmarkFill.getBBox();
+        } catch {
+          dom.wordmarkFill.removeAttribute("clip-path");
+          return;
+        }
+        if (!bbox || bbox.width <= 0) {
+          dom.wordmarkFill.removeAttribute("clip-path");
+          return;
+        }
 
         const padX = 28;
         const padY = 24;
@@ -908,7 +961,7 @@ function initSplashSystem() {
       };
 
       const startTracePhase = () => {
-        if (finished || exitStarted || reduced || !dom.traceRect || !dom.wordmarkOutline) return;
+        if (finished || exitStarted || !useTrace || !dom.traceRect || !dom.wordmarkOutline) return;
         const traceEase = "cubic-bezier(0.25, 0.1, 0.25, 1)";
         const w = Number(dom.traceRect.getAttribute("width")) || 0;
         if (w > 0) {
@@ -933,14 +986,17 @@ function initSplashSystem() {
       };
 
       const runFinishPhase = () => {
-        if (reduced || !dom.wordmarkFill) return Promise.resolve();
+        if (reduced || !useTrace || !dom.wordmarkFill) {
+          dom.wordmarkFill?.removeAttribute("clip-path");
+          return Promise.resolve();
+        }
         if (!fillSlices.length || fillU >= 0.999) {
           dom.wordmarkFill.removeAttribute("clip-path");
           return Promise.resolve();
         }
         const startU = fillU;
         const startTs = performance.now();
-        const dur = Math.max(300, Math.min(540, Math.round(FINISH_SWEEP_MS * (0.65 + (1 - startU)))));
+        const dur = Math.max(260, Math.min(480, Math.round(FINISH_SWEEP_MS * (0.65 + (1 - startU)))));
         return new Promise((resolve) => {
           const step = (now) => {
             if (finished) {
@@ -967,7 +1023,7 @@ function initSplashSystem() {
         window.cancelAnimationFrame(resizeRaf);
         resizeRaf = trackRaf(() => {
           if (streamStarted) buildStream();
-          if (effectStarted) {
+          if (effectStarted && useTrace) {
             buildFillAndTrace();
             if (traceAnim?.playState === "finished" && dom.traceRect) {
               dom.traceRect.style.transform = "translateX(0px)";
@@ -978,6 +1034,7 @@ function initSplashSystem() {
 
       activeCleanup = () => {
         finished = true;
+        unsubReady();
         window.removeEventListener("resize", onResize);
         window.cancelAnimationFrame(resizeRaf);
       };
@@ -986,6 +1043,7 @@ function initSplashSystem() {
         if (finished) return;
         finished = true;
         activeCleanup = null;
+        unsubReady();
         window.removeEventListener("resize", onResize);
         window.cancelAnimationFrame(resizeRaf);
 
@@ -998,8 +1056,10 @@ function initSplashSystem() {
       const startExit = () => {
         if (exitStarted || finished) return;
         exitStarted = true;
+        unsubReady();
 
         if (dom.counterEl) dom.counterEl.textContent = faFormatter.format(100);
+        if (dom.wordmarkFill) dom.wordmarkFill.removeAttribute("clip-path");
 
         if (mode === "full" && !reduced) {
           streamAnims.forEach((a) => {
@@ -1011,7 +1071,7 @@ function initSplashSystem() {
           });
         }
 
-        const finishPromise = mode === "full" && !reduced ? runFinishPhase() : null;
+        const finishPromise = mode === "full" && useTrace ? runFinishPhase() : null;
         playDoorOpenSequence(dom, {
           preFade: mode === "full",
           finishPromise,
@@ -1020,13 +1080,16 @@ function initSplashSystem() {
         });
       };
 
+      const isAppCoreReady = () => !onIndex || areCoreMilestonesReady() || readinessTimedOut;
+
       const checkReady = () => {
-        const minWait = mode === "full" ? FULL_MIN_MS : 0;
-        const allTasksDone = fontDone && loadDone && imagesProgress >= 1;
+        if (finished || exitStarted) return;
+        const minWait = mode === "full" ? (reduced ? 280 : getMinFullWaitMs()) : 0;
+        const allTasksDone = fontDone && loadDone && imagesProgress >= 1 && isAppCoreReady();
         const effectReady = mode !== "full" || reduced || effectStarted;
         if (allTasksDone && effectReady && performance.now() - startTime >= minWait) {
           readyToExit = true;
-          if (mode === "full" && !reduced && !exitStarted) {
+          if (!exitStarted) {
             startExit();
           }
         }
@@ -1038,7 +1101,7 @@ function initSplashSystem() {
         const dt = Math.min(40, Math.max(8, ts - lastLoopTs));
         lastLoopTs = ts;
 
-        const rawTarget = (fontProgress * 0.3 + imagesProgress * 0.35 + loadProgress * 0.35) * 100;
+        const rawTarget = (fontProgress * 0.25 + imagesProgress * 0.45 + loadProgress * 0.3) * 100;
         const cappedTarget = Math.min(99, rawTarget);
         const pctAlpha = 1 - Math.exp(-dt / 120);
         const nextDisplay = displayPct + (cappedTarget - displayPct) * pctAlpha;
@@ -1048,9 +1111,9 @@ function initSplashSystem() {
           dom.counterEl.textContent = faFormatter.format(Math.min(99, Math.round(displayPct)));
         }
 
-        if (mode === "full" && !reduced && effectStarted && fillSlices.length) {
+        if (mode === "full" && useTrace && effectStarted && fillSlices.length) {
           effectElapsed += dt;
-          const elapsedMin = Math.max(1200, FULL_MIN_MS - WORDMARK_DELAY_MS - 360);
+          const elapsedMin = Math.max(900, getMinFullWaitMs() - WORDMARK_DELAY_MS - 320);
           const timeGate = Math.min(1, Math.max(0, (effectElapsed - 90) / elapsedMin));
           const powerOutGate = easePower2Out(timeGate);
           const targetU = Math.min(0.92, (displayPct / 100) * 0.92 * (0.14 + 0.86 * powerOutGate));
@@ -1076,10 +1139,15 @@ function initSplashSystem() {
         streamAnims = [];
         dom.streamSvg.replaceChildren();
 
+        const liveCfg = getPerfConfig();
+        const isMobile = window.matchMedia("(max-width: 47.99em)").matches;
+        const maxRows = Math.max(0, liveCfg.splashStreamRows || 0);
+        const rowCount = isMobile ? Math.min(3, maxRows) : maxRows;
+        if (rowCount <= 0) return;
+
         const vw = window.innerWidth || 1440;
         const vh = window.innerHeight || 900;
-        const isMobile = window.matchMedia("(max-width: 47.99em)").matches;
-        const rowCount = isMobile ? 3 : 5;
+        const useStrokeText = Boolean(liveCfg.splashTraceStrokes);
         const fontSize = IS_EN
           ? isMobile
             ? Math.max(44, Math.min(72, vh * 0.12))
@@ -1092,6 +1160,13 @@ function initSplashSystem() {
         const yMin = isMobile ? vh * 0.17 : vh * 0.13;
         const yMax = isMobile ? vh * 0.83 : vh * 0.87;
         const centerIdx = (rowCount - 1) / 2;
+
+        // Pass 1: Build and append all rows & text nodes in one DOM fragment (zero interleaved reflow)
+        const frag = document.createDocumentFragment();
+        const rowsMeta = [];
+        const textStyle = IS_EN
+          ? `font-family:"Bricolage Grotesque","Manrope",system-ui,sans-serif;font-weight:800;font-size:${fontSize.toFixed(1)}px`
+          : `font-family:Ayandeh,Vazirmatn,system-ui,sans-serif;font-weight:900;font-size:${fontSize.toFixed(1)}px`;
 
         for (let r = 0; r < rowCount; r++) {
           const dist = Math.abs(r - centerIdx);
@@ -1107,34 +1182,62 @@ function initSplashSystem() {
           const unitA = svgEl("g");
           rowGroup.append(trackGroup);
           trackGroup.append(unitA);
-          dom.streamSvg.append(rowGroup);
 
-          let cursor = 0;
+          const rowTexts = [];
           const shift = (r * 2) % STREAM_ITEMS.length;
           for (let k = 0; k < STREAM_ITEMS.length; k++) {
             const label = STREAM_ITEMS[(k + shift) % STREAM_ITEMS.length];
-            const textEl = svgEl("text", {
+            const textAttrs = {
               y: "0",
               "text-anchor": "middle",
               "dominant-baseline": "central",
               direction: IS_EN ? "ltr" : "rtl",
               "unicode-bidi": "plaintext",
-              fill: "none",
-              stroke: "rgba(245, 245, 237, 0.12)",
-              "stroke-width": "1",
-              "vector-effect": "non-scaling-stroke",
-              style: IS_EN
-                ? `font-family:"Bricolage Grotesque","Manrope",system-ui,sans-serif;font-weight:800;font-size:${fontSize.toFixed(1)}px`
-                : `font-family:Ayandeh,Vazirmatn,system-ui,sans-serif;font-weight:900;font-size:${fontSize.toFixed(1)}px`,
-            });
+              style: textStyle,
+            };
+            if (useStrokeText) {
+              textAttrs.fill = "none";
+              textAttrs.stroke = "rgba(245, 245, 237, 0.12)";
+              textAttrs["stroke-width"] = "1";
+              textAttrs["vector-effect"] = "non-scaling-stroke";
+            } else {
+              textAttrs.fill = "rgba(245, 245, 237, 0.08)";
+            }
+            const textEl = svgEl("text", textAttrs);
             textEl.textContent = label;
             unitA.append(textEl);
+            rowTexts.push({ textEl, label });
+          }
 
-            const textLen = textEl.getComputedTextLength() || fontSize * label.length * 0.52;
-            textEl.setAttribute("x", (cursor + textLen / 2).toFixed(2));
+          frag.append(rowGroup);
+          rowsMeta.push({ r, dir, trackGroup, unitA, rowTexts });
+        }
+
+        dom.streamSvg.append(frag);
+
+        // Pass 2: Read all text widths together (single synchronous layout pass max)
+        const measuredWidths = rowsMeta.map(({ rowTexts }) =>
+          rowTexts.map(({ textEl, label }) => {
+            try {
+              return textEl.getComputedTextLength() || fontSize * label.length * 0.52;
+            } catch {
+              return fontSize * label.length * 0.52;
+            }
+          })
+        );
+
+        // Pass 3: Batch write coordinates, separator squares, clones & animations
+        rowsMeta.forEach(({ r, dir, trackGroup, unitA, rowTexts }, rowIdx) => {
+          const widths = measuredWidths[rowIdx];
+          let cursor = 0;
+          const extraEls = [];
+
+          for (let k = 0; k < rowTexts.length; k++) {
+            const textLen = widths[k];
+            rowTexts[k].textEl.setAttribute("x", (cursor + textLen / 2).toFixed(2));
             cursor += textLen + gap;
 
-            unitA.append(
+            extraEls.push(
               svgEl("rect", {
                 x: cursor.toFixed(2),
                 y: (-sqSize / 2).toFixed(2),
@@ -1146,6 +1249,7 @@ function initSplashSystem() {
             );
             cursor += sqSize + gap;
           }
+          unitA.append(...extraEls);
 
           const unitW = Math.max(vw, cursor);
           const copies = Math.max(2, Math.ceil((vw * 1.5) / unitW) + 1);
@@ -1156,7 +1260,7 @@ function initSplashSystem() {
           }
 
           trackGroup.style.willChange = "transform";
-          const speedPxPerSec = 10.5 + (r % 3) * 2.5; // gentle calm ~10.5..15.5 px/s
+          const speedPxPerSec = 10.5 + (r % 3) * 2.5;
           const anim = trackAnim(
             trackGroup.animate(
               [
@@ -1167,10 +1271,10 @@ function initSplashSystem() {
             )
           );
           streamAnims.push(anim);
-        }
+        });
       };
 
-      // Font readiness (never block animation start; reveal wordmark <= 600ms)
+      // Font readiness (never block animation start; reveal wordmark <= 650ms)
       let fontRevealed = false;
       const startWordmarkEffect = () => {
         if (effectStarted || finished || exitStarted) return;
@@ -1178,16 +1282,18 @@ function initSplashSystem() {
         effectElapsed = 0;
         lastLoopTs = performance.now();
 
-        if (mode === "full" && !reduced) {
+        if (useTrace) {
           buildFillAndTrace();
           startTracePhase();
+        } else {
+          dom.wordmarkFill?.removeAttribute("clip-path");
         }
 
         if (dom.wordmarkGroup) {
           dom.wordmarkGroup.classList.add("is-revealed");
           trackAnim(
             dom.wordmarkGroup.animate([{ opacity: 0 }, { opacity: 1 }], {
-              duration: reduced ? 240 : 220,
+              duration: reduced ? 200 : 220,
               easing: "ease-out",
               fill: "forwards",
             })
@@ -1234,52 +1340,49 @@ function initSplashSystem() {
         );
       }
 
-      // First visible #hero-arc images readiness (index FULL only, capped at 2.5s)
-      const trackHeroImages = () => {
-        const arcEl = document.getElementById("hero-arc");
-        if (!arcEl || mode !== "full") {
+      // Real Hero Arc, Chrome, and First Stage 3D/Photo readiness synchronization
+      const computeReadinessScore = (m) => {
+        let score = 0;
+        if (m.chrome) score += 0.2;
+        if (m.heroArc) score += 0.45;
+        if (m.firstStage) score += 0.35;
+        return Math.min(1, score);
+      };
+
+      const trackCoreReadiness = () => {
+        if (!onIndex) {
           imagesProgress = 1;
           checkReady();
           return;
         }
-        const imgs = [...arcEl.querySelectorAll("img")].slice(0, 6);
-        if (!imgs.length) {
-          imagesProgress = 1;
-          checkReady();
-          return;
-        }
-        let done = 0;
-        let resolved = false;
-        const markOne = () => {
-          if (resolved) return;
-          done++;
-          imagesProgress = Math.min(1, done / imgs.length);
+
+        const syncMilestones = (snapshot = getReadyMilestones()) => {
+          if (finished || exitStarted) return;
+          const score = computeReadinessScore(snapshot);
+          if (readinessTimedOut || (snapshot.chrome && snapshot.heroArc && snapshot.firstStage)) {
+            imagesProgress = 1;
+          } else {
+            imagesProgress = Math.max(imagesProgress, score);
+          }
           checkReady();
         };
-        setManagedTimeout(() => {
-          if (!resolved && imagesProgress < 1) {
-            resolved = true;
-            imagesProgress = 1;
-            checkReady();
-          }
-        }, IMAGE_CAP_MS);
 
-        imgs.forEach((img) => {
-          const dec = () => {
-            if (typeof img.decode === "function") img.decode().catch(() => {}).finally(markOne);
-            else markOne();
-          };
-          if (img.complete) dec();
-          else {
-            img.addEventListener("load", dec, { once: true });
-            img.addEventListener("error", markOne, { once: true });
-          }
-        });
+        unsubReady = onReadyChange(syncMilestones);
+        syncMilestones(getReadyMilestones());
+
+        setManagedTimeout(() => {
+          if (finished || exitStarted) return;
+          readinessTimedOut = true;
+          imagesProgress = 1;
+          checkReady();
+        }, mode === "full" ? READINESS_CAP_MS : 2800);
       };
 
       window.addEventListener("resize", onResize, { passive: true });
       setManagedTimeout(() => {
         if (!finished && !exitStarted) {
+          readinessTimedOut = true;
+          imagesProgress = 1;
           readyToExit = true;
           startExit();
         }
@@ -1288,49 +1391,44 @@ function initSplashSystem() {
         if (!finished) finishArrival();
       }, HARD_CAP_MS);
 
+      trackCoreReadiness();
+
       if (reduced) {
         if (dom.wordmarkGroup) dom.wordmarkGroup.classList.add("is-revealed");
-        setManagedTimeout(startExit, mode === "full" ? 300 : 120);
+        setManagedTimeout(checkReady, mode === "full" ? 300 : 120);
         return;
       }
 
       if (mode === "compact") {
-        let openedEarly = false;
+        let opened = false;
 
         const tryCompactOpen = () => {
-          if (openedEarly || finished || exitStarted) return;
-          if (fontDone && loadDone) {
-            openedEarly = true;
+          if (opened || finished || exitStarted) return;
+          if (fontDone && loadDone && isAppCoreReady()) {
+            opened = true;
             startExit();
           }
         };
+
+        unsubReady();
+        unsubReady = onReadyChange(() => {
+          if (isAppCoreReady()) imagesProgress = 1;
+          tryCompactOpen();
+        });
 
         Promise.all([
           fontPromise,
           loadDone
             ? Promise.resolve()
             : new Promise((r) => window.addEventListener("load", r, { once: true })),
-        ]).then(() => {
-          if (performance.now() - startTime <= COMPACT_FAST_CAP_MS) {
-            tryCompactOpen();
-          }
-        });
+        ]).then(tryCompactOpen);
 
+        setManagedTimeout(tryCompactOpen, COMPACT_FAST_CAP_MS);
         setManagedTimeout(() => {
-          if (openedEarly || finished || exitStarted) return;
-          if (fontDone && loadDone) startExit();
-          else {
-            const waitFinish = () => {
-              if (!finished && !exitStarted && fontDone && loadDone) startExit();
-            };
-            Promise.all([
-              fontPromise,
-              loadDone
-                ? Promise.resolve()
-                : new Promise((r) => window.addEventListener("load", r, { once: true })),
-            ]).then(waitFinish);
-          }
-        }, COMPACT_FAST_CAP_MS);
+          readinessTimedOut = true;
+          imagesProgress = 1;
+          tryCompactOpen();
+        }, 2800);
         return;
       }
 
@@ -1338,10 +1436,14 @@ function initSplashSystem() {
       // after initial paint frames settle so startup bundle/render lag does not consume them.
       if (dom.liveLogoPaths.length) {
         dom.liveLogoPaths.forEach((p) => {
-          const len = p.getTotalLength();
-          p.dataset.strokeLen = String(len);
-          p.style.strokeDasharray = String(len);
-          p.style.strokeDashoffset = String(len);
+          try {
+            const len = p.getTotalLength();
+            p.dataset.strokeLen = String(len);
+            p.style.strokeDasharray = String(len);
+            p.style.strokeDashoffset = String(len);
+          } catch {
+            /* ignore SVG length error */
+          }
         });
       }
 
@@ -1352,22 +1454,25 @@ function initSplashSystem() {
 
         if (dom.liveLogoPaths.length) {
           dom.liveLogoPaths.forEach((p, idx) => {
-            const len = Number(p.dataset.strokeLen) || p.getTotalLength();
-            trackAnim(
-              p.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], {
-                duration: 2250,
-                delay: idx * 240,
-                easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-                fill: "forwards",
-              })
-            );
+            try {
+              const len = Number(p.dataset.strokeLen) || p.getTotalLength();
+              trackAnim(
+                p.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], {
+                  duration: 2100,
+                  delay: idx * 220,
+                  easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                  fill: "forwards",
+                })
+              );
+            } catch {
+              /* ignore */
+            }
           });
         }
       };
 
-      trackHeroImages();
       trackRaf(updateProgressConsumersLoop);
-      setManagedTimeout(checkReady, FULL_MIN_MS);
+      setManagedTimeout(checkReady, getMinFullWaitMs() + 20);
 
       trackRaf(() => {
         trackRaf(() => {

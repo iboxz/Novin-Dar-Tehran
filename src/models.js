@@ -1,4 +1,5 @@
 import { THREE } from "./vendor/libs.js";
+import { getPerfConfig } from "./perf.js";
 
 const {
   Group,
@@ -557,13 +558,18 @@ export const MODEL_FACTORIES = {
 };
 
 // رندر سه‌بعدی تعاملی برای هر کارت محصول
-export function createProductStage(host, models) {
+export function createProductStage(host, models, { initialRotationY = 0, onContextLost = null } = {}) {
+  const perfCfg = getPerfConfig();
+  if (!perfCfg.enable3D) {
+    return null;
+  }
+
   let renderer;
   try {
     renderer = new WebGLRenderer({
       alpha: true,
-      antialias: true,
-      powerPreference: "low-power",
+      antialias: perfCfg.modelAntialias,
+      powerPreference: perfCfg.tier === "low" ? "default" : "high-performance",
     });
   } catch {
     host.dataset.rendering = "static";
@@ -571,14 +577,17 @@ export function createProductStage(host, models) {
   }
 
   renderer.setPixelRatio(
-    Math.min(devicePixelRatio, matchMedia("(max-width:63.99em)").matches ? 1.25 : 1.5)
+    Math.min(devicePixelRatio || 1, perfCfg.modelDprCap)
   );
   renderer.outputColorSpace = SRGBColorSpace;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.shadowMap.enabled = perfCfg.modelShadows;
+  if (perfCfg.modelShadows) {
+    renderer.shadowMap.type = PCFSoftShadowMap;
+  }
   renderer.domElement.setAttribute("aria-hidden", "true");
   host.append(renderer.domElement);
   host.classList.add("has-renderer");
+  host.dataset.rendering = "webgl";
 
   const scene = new Scene();
   const camera = new OrthographicCamera(-5, 5, 4, -4, 0.1, 60);
@@ -589,23 +598,29 @@ export function createProductStage(host, models) {
 
   const sun = new DirectionalLight(16775400, 3.15);
   sun.position.set(-3, 9, 6);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.camera.left = -7;
-  sun.shadow.camera.right = 7;
-  sun.shadow.camera.top = 7;
-  sun.shadow.camera.bottom = -7;
-  sun.shadow.normalBias = 0.035;
+  sun.castShadow = perfCfg.modelShadows;
+  if (perfCfg.modelShadows) {
+    const sSize = perfCfg.modelShadowSize || 512;
+    sun.shadow.mapSize.set(sSize, sSize);
+    sun.shadow.camera.left = -7;
+    sun.shadow.camera.right = 7;
+    sun.shadow.camera.top = 7;
+    sun.shadow.camera.bottom = -7;
+    sun.shadow.normalBias = 0.035;
+  }
   scene.add(sun);
 
-  const shadowFloor = new Mesh(
-    new PlaneGeometry(24, 24),
-    new ShadowMaterial({ opacity: 0.12 })
-  );
-  shadowFloor.rotation.x = -Math.PI / 2;
-  shadowFloor.position.y = -0.275;
-  shadowFloor.receiveShadow = true;
-  scene.add(shadowFloor);
+  let shadowFloor = null;
+  if (perfCfg.modelShadows) {
+    shadowFloor = new Mesh(
+      new PlaneGeometry(24, 24),
+      new ShadowMaterial({ opacity: 0.12 })
+    );
+    shadowFloor.rotation.x = -Math.PI / 2;
+    shadowFloor.position.y = -0.275;
+    shadowFloor.receiveShadow = true;
+    scene.add(shadowFloor);
+  }
 
   Object.values(models).forEach((model) => {
     scene.add(model.root);
@@ -616,29 +631,33 @@ export function createProductStage(host, models) {
   let activeModel;
   let rafId = 0;
   let isVisible = true;
+  let disposed = false;
   let dragStartX = null;
   let startRotationY = 0;
+  let cachedW = 0;
+  let cachedH = 0;
 
   host.tabIndex = 0;
   host.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight Home");
 
   const scheduleRender = () => {
-    if (rafId || !isVisible || document.hidden) return;
+    if (disposed || rafId || !isVisible || document.hidden) return;
     rafId = requestAnimationFrame(() => {
       rafId = 0;
-      renderer.render(scene, camera);
+      if (!disposed) renderer.render(scene, camera);
     });
   };
 
   const setRotationY = (angle) => {
-    if (!activeModel) return;
+    if (!activeModel || disposed) return;
     activeModel.root.rotation.y = clamp(angle, -0.6, 0.6);
     host.dataset.rotation = activeModel.root.rotation.y.toFixed(3);
     scheduleRender();
   };
 
-  host.addEventListener("pointerdown", (event) => {
+  const onPointerDown = (event) => {
     if (
+      disposed ||
       !event.isPrimary ||
       event.button !== 0 ||
       event.target.closest("button,a") ||
@@ -648,35 +667,50 @@ export function createProductStage(host, models) {
     }
     dragStartX = event.clientX;
     startRotationY = activeModel?.root.rotation.y || 0;
-    host.setPointerCapture(event.pointerId);
-  });
+    try {
+      host.setPointerCapture(event.pointerId);
+    } catch {
+      /* ignore */
+    }
+  };
 
-  host.addEventListener("pointermove", (event) => {
-    if (dragStartX !== null) {
+  const onPointerMove = (event) => {
+    if (dragStartX !== null && !disposed) {
       setRotationY(startRotationY + (event.clientX - dragStartX) * 0.005);
     }
-  });
+  };
 
   const endDrag = () => {
     dragStartX = null;
   };
-  host.addEventListener("pointerup", endDrag);
-  host.addEventListener("pointercancel", endDrag);
 
-  host.addEventListener("keydown", (event) => {
-    if (!["ArrowLeft", "ArrowRight", "Home"].includes(event.key)) return;
+  const onKeyDown = (event) => {
+    if (disposed || !["ArrowLeft", "ArrowRight", "Home"].includes(event.key)) return;
     event.preventDefault();
     const nextAngle =
       event.key === "Home"
         ? 0
         : (activeModel?.root.rotation.y || 0) + (event.key === "ArrowLeft" ? -0.12 : 0.12);
     setRotationY(nextAngle);
-  });
+  };
+
+  host.addEventListener("pointerdown", onPointerDown);
+  host.addEventListener("pointermove", onPointerMove);
+  host.addEventListener("pointerup", endDrag);
+  host.addEventListener("pointercancel", endDrag);
+  host.addEventListener("keydown", onKeyDown);
 
   const refresh = () => {
+    if (disposed) return;
     const width = host.clientWidth;
     const height = host.clientHeight;
     if (!width || !height) return;
+    if (Math.abs(width - cachedW) < 1 && Math.abs(height - cachedH) < 1 && cachedW > 0) {
+      scheduleRender();
+      return;
+    }
+    cachedW = width;
+    cachedH = height;
 
     const aspect = width / height;
     const frustumHeight = Math.max(STAGE_BASE_HEIGHT, STAGE_BASE_WIDTH / aspect);
@@ -691,44 +725,108 @@ export function createProductStage(host, models) {
     scheduleRender();
   };
 
-  new ResizeObserver(refresh).observe(host);
-  new IntersectionObserver(
+  const ro = new ResizeObserver(refresh);
+  ro.observe(host);
+  const io = new IntersectionObserver(
     (entries) => {
-      isVisible = entries[0].isIntersecting;
+      isVisible = entries[0]?.isIntersecting ?? true;
       if (isVisible) scheduleRender();
     },
     { rootMargin: "150px" }
-  ).observe(host);
+  );
+  io.observe(host);
   document.addEventListener("visibilitychange", scheduleRender);
 
-  renderer.domElement.addEventListener("webglcontextlost", (event) => {
+  const onTierChange = () => {
+    if (disposed) return;
+    const nextCfg = getPerfConfig();
+    if (!nextCfg.enable3D) return;
+    const nextPr = Math.min(devicePixelRatio || 1, nextCfg.modelDprCap);
+    if (Math.abs(renderer.getPixelRatio() - nextPr) > 0.05) {
+      renderer.setPixelRatio(nextPr);
+      cachedW = 0;
+      refresh();
+    }
+  };
+  window.addEventListener("ndt:perftierchange", onTierChange);
+
+  const onLost = (event) => {
     event.preventDefault();
     host.classList.remove("has-renderer");
     host.dataset.rendering = "static";
-  });
-  renderer.domElement.addEventListener("webglcontextrestored", () => {
+    onContextLost?.();
+  };
+  const onRestored = () => {
+    if (disposed) return;
     host.classList.add("has-renderer");
     host.dataset.rendering = "webgl";
     scheduleRender();
-  });
+  };
+  renderer.domElement.addEventListener("webglcontextlost", onLost);
+  renderer.domElement.addEventListener("webglcontextrestored", onRestored);
+
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    ro.disconnect();
+    io.disconnect();
+    document.removeEventListener("visibilitychange", scheduleRender);
+    window.removeEventListener("ndt:perftierchange", onTierChange);
+    host.removeEventListener("pointerdown", onPointerDown);
+    host.removeEventListener("pointermove", onPointerMove);
+    host.removeEventListener("pointerup", endDrag);
+    host.removeEventListener("pointercancel", endDrag);
+    host.removeEventListener("keydown", onKeyDown);
+    renderer.domElement.removeEventListener("webglcontextlost", onLost);
+    renderer.domElement.removeEventListener("webglcontextrestored", onRestored);
+
+    if (shadowFloor) {
+      shadowFloor.geometry.dispose();
+      shadowFloor.material.dispose();
+      shadowFloor = null;
+    }
+    try {
+      const glCtx = renderer.getContext();
+      glCtx?.getExtension("WEBGL_lose_context")?.loseContext();
+    } catch {
+      /* ignore */
+    }
+    renderer.dispose();
+    renderer.domElement.remove();
+    host.classList.remove("has-renderer");
+    delete host.dataset.rendering;
+  };
 
   return {
     select(key) {
+      if (disposed) return;
       const next = models[key];
       if (activeModel !== next) {
         if (activeModel) activeModel.root.visible = false;
         activeModel = next;
         activeModel.root.visible = true;
+        if (initialRotationY) {
+          activeModel.root.rotation.y = clamp(initialRotationY, -0.6, 0.6);
+        }
         host.dataset.model = key;
+        cachedW = 0;
         refresh();
       }
     },
     update(progress) {
-      if (!activeModel) return;
+      if (disposed || !activeModel) return;
       activeModel.update(progress);
       host.dataset.progress = progress.toFixed(3);
       scheduleRender();
     },
+    getRotationY() {
+      return activeModel?.root.rotation.y || initialRotationY || 0;
+    },
     refresh,
+    dispose,
   };
 }
